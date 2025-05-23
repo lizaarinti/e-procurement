@@ -1,94 +1,69 @@
-<!-- Begin Page Content -->
-<div class="container-fluid">
+<div class="modal fade bs-example-modal-xl" id="modal_form_investasi" role="dialog" aria-labelledby="modalInvestasiLabel" aria-hidden="true" style="display: none;">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header badge-primary">
+                <h4 class="modal-title mt-0" id="modalInvestasiLabel">Form Investasi</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
 
-    <!-- Page Heading -->
-    <div class="row mb-4">
-        <div class="col-md-12">
-            <h4 class="page-title">Purchase Request</h4>
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="#">Purchase Request</a></li>
-                <li class="breadcrumb-item active">Tambah Form</li>
-            </ol>
-        </div>
-    </div>
+            <div class="modal-body form">
+                <form action="#" id="form_investasi" class="form-horizontal">
+                    <div class="form-body">
+                        <div class="row">
 
-    <!-- Form Card -->
-    <div class="card">
-        <div class="card-body">
-            <form action="<?= site_url('purchase_request/save') ?>" method="POST" enctype="multipart/form-data" id="form_pr">
-
-                <div class="row">
-
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="nama_item">Nama Item<span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="nama_item" name="nama_item" placeholder="Ketik disini..." required>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="klasifikasi">Klasifikasi<span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="klasifikasi" name="klasifikasi" placeholder="Ketik disini..." required>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="sifat">Sifat<span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="sifat" name="sifat" placeholder="Ketik disini..." required>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="nilai">Nilai<span class="text-danger">*</span></label>
-                            <input type="number" class="form-control" id="nilai" name="nilai" placeholder="Ketik disini..." required>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="lokasi">Lokasi<span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="lokasi" name="lokasi" placeholder="Ketik disini..." required>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="unit_usaha">Unit Usaha<span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="unit_usaha" name="unit_usaha" placeholder="Ketik disini..." required>
-                        </div>
-                    </div>
-
-                    <div class="col-md-12">
-                        <div class="form-group">
-                            <label for="justifikasi">Justifikasi<span class="text-danger">*</span></label>
-                            <textarea class="form-control" id="justifikasi" name="justifikasi" rows="3" placeholder="Ketik disini..." required></textarea>
-                        </div>
-                    </div>
-
-                    <div class="col-md-12">
-                        <div class="form-group">
-                            <label for="fs_nbd">Upload Excel FS NBD<span class="text-danger">*</span></label>
-                            <div class="custom-file">
-                                <input type="file" class="custom-file-input" id="fs_nbd" name="fs_nbd" accept=".xls,.xlsx" required>
-                                <label class="custom-file-label" for="fs_nbd">Seret file ke sini atau klik untuk mengunggah</label>
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label for="nama_pengadaan">Nama Pengadaan<span class="text-danger">*</span></label>
+                                    <input type="text" name="nama_pengadaan" class="form-control" id="nama_pengadaan" placeholder="Masukkan Nama Pengadaan" required>
+                                    <span class="help-block text-danger"></span>
+                                </div>
                             </div>
+
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label for="jenis_barang">Jenis Barang<span class="text-danger">*</span></label>
+                                    <input type="text" name="jenis_barang" class="form-control" id="jenis_barang" placeholder="Masukkan Jenis Barang" required>
+                                    <span class="help-block text-danger"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label for="jumlah">Jumlah<span class="text-danger">*</span></label>
+                                    <input type="number" name="jumlah" class="form-control" id="jumlah" placeholder="Masukkan Jumlah Barang" required>
+                                    <span class="help-block text-danger"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label for="harga_satuan">Harga Satuan<span class="text-danger">*</span></label>
+                                    <input type="number" name="harga_satuan" class="form-control" id="harga_satuan" placeholder="Masukkan Harga Satuan" required>
+                                    <span class="help-block text-danger"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label for="deskripsi">Deskripsi / Alasan Pengadaan</label>
+                                    <textarea name="deskripsi" class="form-control" id="deskripsi" rows="4" placeholder="Masukkan Alasan atau Deskripsi Tambahan"></textarea>
+                                    <span class="help-block text-danger"></span>
+                                </div>
+                            </div>
+
                         </div>
                     </div>
+                </form>
+            </div>
 
-                </div>
-
-                <!-- Buttons -->
-                <div class="form-group mt-4 text-right">
-                    <a href="<?= site_url('purchase_request') ?>" class="btn btn-secondary">Batal</a>
-                    <button type="submit" class="btn btn-primary">Ajukan</button>
-                </div>
-
-            </form>
+            <div class="modal-footer">
+                <button type="button" id="btnSaveInvestasi" onclick="save_investasi()" class="btn btn-primary">
+                    <i class="fe-save"> </i> Save
+                </button>
+                <button type="button" class="btn btn-danger" data-dismiss="modal">Cancel</button>
+            </div>
         </div>
     </div>
-
 </div>
-<!-- End Page Content -->

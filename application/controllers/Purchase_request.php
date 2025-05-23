@@ -15,39 +15,46 @@ class Purchase_request extends CI_Controller
 
     public function index()
     {
-        $this->data['title']   = 'Purchase Request';
-        $this->data['app']     = $this->App->aplikasi();
-        $this->data['create']  = 'Create PR';
-        $this->data['delete']  = 'Delete PR';
-        $this->data['m']       = 'Purchase Request';
-        $this->data['ml']      = 'Pengajuan PR';
+        $this->data['title'] = 'Purchase Request';
+        $this->data['app']   = $this->App->aplikasi();
 
-        // $this->data['purchase_requests'] = $this->M_purchase_request->get_all();
+        // Tombol Create akan buka modal, bukan langsung redirect
+        $this->data['TombolCreate'] = '
+            <h4 class="page-title">
+                <button type="button" class="btn btn-sm btn-primary waves-effect waves-light" data-toggle="modal" data-target="#modalPilihJenis">
+                    <i class="fe-plus-square"></i> Tambah
+                </button>
+
+                <button type="button" class="btn btn-sm btn-primary waves-effect waves-light" onclick="reload_table()">
+                    <i class="fe-refresh-cw"></i> Reload
+                </button>
+            </h4>';
+
+        $this->data['create'] = 'Create PR';
+        $this->data['delete'] = 'Delete PR';
+        $this->data['m']      = 'Purchase Request';
+        $this->data['ml']     = 'Pengajuan PR';
 
         $this->template->load('templates/master', 'pengaju/purchase_request/list_pr', $this->data);
     }
 
-    public function create()
+    public function create($jenis = null)
     {
+        if (!$jenis || !in_array($jenis, ['investasi', 'non-investasi'])) {
+            show_404();
+        }
+
+        $this->data['title'] = 'Form PR - ' . ucfirst($jenis);
+        $this->data['jenis'] = $jenis;
         $this->data['app']   = $this->App->aplikasi();
-        $this->data['m']     = 'Purchase Request';
 
-        // Tangkap kategori dari URL query
-        $kategori = $this->input->get('kategori');
+        // Ganti strip ke underscore agar sesuai dengan nama file
+        $view_name = 'form_' . str_replace('-', '_', $jenis);
 
-        if ($kategori == 'investasi') {
-            $this->data['title'] = 'Tambah Purchase Request - Investasi';
-            $this->data['ml']    = 'Form Investasi';
-            $this->template->load('templates/master', 'pengaju/purchase_request/form_investasi', $this->data);
-        } elseif ($kategori == 'non-investasi') {
-            $this->data['title'] = 'Tambah Purchase Request - Non-Investasi';
-            $this->data['ml']    = 'Form Non-Investasi';
-            $this->template->load('templates/master', 'pengaju/purchase_request/form_non_investasi', $this->data);
+        if ($this->input->is_ajax_request()) {
+            $this->load->view('pengaju/purchase_request/' . $view_name, $this->data);
         } else {
-            // Jika kategori belum dipilih, tampilkan halaman pilih kategori
-            $this->data['title'] = 'Pilih Kategori PR';
-            $this->data['ml']    = 'Tambah Form';
-            $this->template->load('templates/master', 'pengaju/purchase_request/tambah_pr', $this->data);
+            show_404();
         }
     }
 }
