@@ -9,7 +9,7 @@
             </div>
 
             <div class="modal-body form">
-                <form action="#" id="form_non_investasi" class="form-horizontal">
+                <form action="#" id="form_non_investasi" class="form-horizontal" method="POST">
                     <div class="form-body">
                         <div class="row">
 

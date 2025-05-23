@@ -62,9 +62,12 @@
 
 <!-- Modal Container: akan diisi via AJAX -->
 <div id="modal_content"></div>
-
+<?php //$this->load->view('admin/pengaju/purchase_request/form_non_investasi.php') 
+?>
+<?php $this->load->view('templates/includes/footer') ?>
 <!-- JS: load modal content via AJAX -->
 <script>
+  var save_method; //for save method string
   // Simpan data PR sementara di array
   let prList = [];
 
@@ -77,10 +80,10 @@
     const deskripsi = $('#deskripsi').val();
 
     // Validasi input
-    if (!nama || !jenis || !jumlah || !harga) {
-      alert('Harap lengkapi semua kolom yang wajib diisi!');
-      return;
-    }
+    // if (!nama || !jenis || !jumlah || !harga) {
+    //   alert('Harap lengkapi semua kolom yang wajib diisi!');
+    //   return;
+    // }
 
     // Buat data PR baru
     const nomorPR = 'PR-' + new Date().getTime(); // contoh auto-generate nomor PR
@@ -105,10 +108,11 @@
     // Masukkan ke array & update tabel
     prList.push(data);
     updateTablePR();
-
+    save_method = 'add';
+    save()
     // Tutup modal & reset form
-    $('#modal_form_non_investasi').modal('hide');
-    $('#form_non_investasi')[0].reset();
+    // $('#modal_form_non_investasi').modal('hide');
+    // $('#form_non_investasi')[0].reset();
   }
 
   // Tampilkan semua data di tabel
@@ -166,7 +170,124 @@
 
     $('#modalPilihJenis').modal('hide');
   }
+
+  function save() {
+    $('#btnSave').text('saving...'); //change button text
+    $('#btnSave').attr('disabled', true); //set button disable 
+    var url;
+
+    if (save_method == 'add') {
+      url = "<?php echo site_url('purchase_request/insert') ?>";
+    } else {
+      url = "<?php echo site_url('purchase_request/update') ?>";
+    }
+
+    // ajax adding data to database
+
+    var formData = new FormData($('#form_non_investasi')[0]);
+
+    console.log(formData);
+    $.ajax({
+      url: url,
+      type: "POST",
+      data: formData,
+      contentType: false,
+      processData: false,
+      dataType: "JSON",
+      success: function(data) {
+
+        if (data.status) //if success close modal and reload ajax table
+        {
+          $('#modal_form').modal('hide');
+          reload_table();
+          $.toast({
+            text: "Data berhasil disimpan",
+            heading: 'Success',
+            icon: 'success',
+            showHideTransition: 'fade',
+            allowToastClose: false,
+            hideAfter: 3000,
+            stack: 5,
+            position: 'bottom-right',
+            textAlign: 'left',
+            // loader: true, 
+            // bgColor: '#0040e0',
+          });
+        } else {
+
+          for (var i = 0; i < data.inputerror.length; i++) {
+
+            $('[name="' + data.inputerror[i] + '"]').parent().addClass('has-error');
+            //select parent twice to select div form-group class and add has-error class
+
+            $('[name="' + data.inputerror[i] + '"]').next().text(data.error_string[i]);
+            //select span help-block class set text error string
+
+          }
+          // console.log(data.inputerror);
+        }
+        $('#btnSave').html('<i class="fe-save"> </i> Save'); //change button text
+        $('#btnSave').attr('disabled', false); //set button enable 
+
+
+      },
+      error: function(jqXHR, textStatus, errorThrown) {
+        alert('error');
+        $('#btnSave').text('save'); //change button text
+        $('#btnSave').attr('disabled', false); //set button enable 
+
+      }
+    });
+  }
+
+
+  $(document).ready(function() {
+    //datatables
+    table = $('#table').DataTable({
+      // dom: 'Bfrtip',
+      // "buttons": [ {
+      //     "extend": 'excelHtml5',
+      //      text: 'Ekport Excel',
+      //          customize: function( xlsx ) {
+      //                 var sheet = xlsx.xl.worksheets['sheet1.xml'];                
+      //                 $('row c[r^="C"]', sheet).attr( 's', '2' );
+      //             },
+      //     } ],
+
+
+      "processing": true, //Feature control the processing indicator.
+      "serverSide": true, //Feature control DataTables' server-side processing mode.
+      "order": [], //Initial no order.
+
+      // Load data for the table's content from an Ajax source
+      "ajax": {
+        "url": "<?= site_url('purchase_request/ajax_list') ?>",
+        "type": "POST"
+      },
+
+      //Set column definition initialisation properties.
+      "columnDefs": [{
+          "targets": [-1], //last column
+          "orderable": false, //set not orderable
+        },
+        {
+          "targets": [-2], //2 last column (image)
+          "orderable": false, //set not orderable
+        },
+      ],
+
+    });
+
+    //datepicker
+    // $('.datepicker').datepicker({ dayNames: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Ming'] });
+    $('.datepicker').datepicker({
+      autoclose: true,
+      format: "yyyy-mm-dd",
+      todayHighlight: true,
+      orientation: "auto",
+      locale: "id",
+    });
+
+  });
+
 </script>
-
-
-<?php $this->load->view('templates/includes/footer') ?>
