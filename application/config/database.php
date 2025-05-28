@@ -1,5 +1,5 @@
 <?php
-defined('BASEPATH') OR exit('No direct script access allowed');
+defined('BASEPATH') or exit('No direct script access allowed');
 
 /*
 | -------------------------------------------------------------------
@@ -78,12 +78,10 @@ $db['default'] = array(
 	'hostname' => 'localhost',
 	'username' => 'root',
 	'password' => '',
-	// 'password' => 'dbpasswdRsbt_2020',
-	'database' => 'db_kepegawaian',
+	'database' => 'db_eproc',
 	'dbdriver' => 'mysqli',
 	'dbprefix' => '',
 	'pconnect' => FALSE,
-	// 'db_debug' => (ENVIRONMENT !== 'production'),
 	'db_debug' => TRUE,
 	'cache_on' => FALSE,
 	'cachedir' => '',

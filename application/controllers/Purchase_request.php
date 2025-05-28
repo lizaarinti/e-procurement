@@ -35,7 +35,7 @@ class Purchase_request extends CI_Controller
         $this->data['m']      = 'Purchase Request';
         $this->data['ml']     = 'Pengajuan PR';
 
-        $this->template->load('templates/master', 'pengaju/purchase_request/list_pr', $this->data);
+        $this->template->load('templates/master', 'pengaju/purchase_request/list_non_investasi', $this->data);
     }
 
     public function create($jenis = null)
@@ -69,13 +69,7 @@ class Purchase_request extends CI_Controller
 
             $row[] = $no;
 
-            // if ($this->App->aplikasi()['role_id']==1) {
-            //     if (((empty($purchase_request->qr_code) && empty($purchase_request->barcode)) OR empty($purchase_request->qr_code)) OR empty($purchase_request->bar_code)) {
-            //         $row[] = '<a href="javascript:void(0)" title="Code" class="btn-xs btn-primary waves-effect waves-light" onclick="codeimage(' . "'" . encrypt_url($purchase_request->id_pengajuan_pembelian_non_investasi) . "'" . ')"><i class="fas fa-edit"> </i> Code Image </a>';
-            //     } else {
-            //         $row[] = '<img src="'.base_url().$purchase_request->qr_code.'" class="img-thumbnail" alt="qr_code"><br><img src="'.base_url().$purchase_request->bar_code.'" class="img-thumbnail" alt="barcode">';
-            //     }
-            // }
+
 
             if ($this->App->aplikasi()['role_id'] == 1) {
 
@@ -93,16 +87,8 @@ class Purchase_request extends CI_Controller
                 <a href="javascript:void(0)" title="Hapus" class="btn-xs btn-danger waves-effect waves-light" onclick="deletedata(' . "'" . encrypt_url($purchase_request->id_pengajuan_pembelian_non_investasi) . "'" . ')"><i class="fas fa-trash"></i> Delete </a>';
             }
 
-            // if ($purchase_request->status_aktif == 1) {
-            //     $purchase_request->status_aktif = '<a href="javascript:void(0)" title="Non AKtif Pegawai" class="btn-xs btn-success waves-effect waves-light" onclick="nonaktif_pegawai(' . "'" . encrypt_url($purchase_request->id_pengajuan_pembelian_non_investasi) . "'" . ')"><i class="fas fa-check"></i> Aktif </a>';
-            // } else {
 
-            //     $purchase_request->status_aktif = '<a href="javascript:void(0)" title="Tidak Aktif" class="btn-xs btn-danger waves-effect waves-light" onclick="active(' . "'" . encrypt_url($purchase_request->id_pengajuan_pembelian_non_investasi) . "'" . ')"><i class="fe-x"></i> TIdak Aktif </a>';
-            // }
-
-            // $row[] = $purchase_request->status_aktif;
-
-            $row[] = '<a href="' . base_url() . 'pegawai/detail/' . encrypt_url($purchase_request->id_pengajuan_pembelian_non_investasi) . '" title="Detail Pegawai" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i> Detail </a>';
+            $row[] = '<a href="' . base_url() . 'purchase_request/detail/' . encrypt_url($purchase_request->id_pengajuan_pembelian_non_investasi) . '" title="Detail Pegawai" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i> Detail </a>';
 
             $row[] = $purchase_request->location;
             $row[] = $purchase_request->address;
@@ -116,7 +102,6 @@ class Purchase_request extends CI_Controller
             $row[] = $purchase_request->jabatan_pemohon;
             $row[] = $purchase_request->penyetuju;
             $row[] = $purchase_request->jabatan_penyetuju;
-            $row[] = $purchase_request->opsional;
 
 
             $data[] = $row;
@@ -129,7 +114,6 @@ class Purchase_request extends CI_Controller
             "recordsFiltered"   => $this->purchase_request->count_filtered(),
             "data"              => $data,
         );
-
         echo json_encode($output);
     }
 
@@ -147,41 +131,62 @@ class Purchase_request extends CI_Controller
     public function insert()
     {
         $post = $this->input->post();
-
         $id_pengajuan = $this->generate_id_pengajuan_pembelian_non_investasi();
 
-        $data  = array(
-            'id_pengajuan_pembelian_non_investasi' => $id_pengajuan,
-            'pr_number'        => $id_pengajuan,
-            'document_date'    => str_replace("'", "", $this->input->post('document_date')),
-            'delivery_date'    => str_replace("'", "", $this->input->post('delivery_date')),
-        );
+        // DEBUG: log semua post data
+        log_message('error', 'POST Data Insert: ' . print_r($post, true));
 
-        // Cek apakah ada item dikirim
-        if (!isset($post['item']) || !is_array($post['item'])) {
-            echo json_encode(array("status" => FALSE, "message" => "Data item tidak valid."));
+        $data = [
+            'id_pengajuan_pembelian_non_investasi' => $id_pengajuan,
+            'pr_number'         => $id_pengajuan,
+            'document_date'     => $post['document_date'] ?? date('Y-m-d'),
+            'delivery_date'     => $post['delivery_date'] ?? date('Y-m-d'),
+            'order'             => $post['order'] ?? '',
+            'location'          => $post['location'] ?? '',
+            'address'           => $post['address'] ?? '',
+            'pemohon'           => $post['pemohon_nama'] ?? '',
+            'jabatan_pemohon'   => $post['jabatan_pemohon'] ?? '',
+            'penyetuju'         => $post['penyetuju_nama'] ?? '',
+            'jabatan_penyetuju' => $post['jabatan_penyetuju'] ?? '',
+            'recepient'         => $post['recepient'] ?? '',
+            'requisitioner'     => $post['requisitioner'] ?? '',
+            'opsional'          => $post['opsional'] ?? '',
+            'nama_barang'       => $post['nama_barang'] ?? '',
+            'deskripsi'         => $post['deskripsi'] ?? ''
+        ];
+
+        $insert_header = $this->purchase_request->insert($data);
+
+        // DEBUG: apakah insert header berhasil?
+        if (!$insert_header) {
+            echo json_encode([
+                "status" => false,
+                "message" => "Gagal menyimpan data header",
+                "debug" => $this->db->error()
+            ]);
             return;
         }
 
-        // Generate id_pengajuan_pembelian_non_investasi_item per item
-        $ci = get_instance();
+        if (!isset($post['item']) || !is_array($post['item'])) {
+            echo json_encode([
+                "status" => false,
+                "message" => "Data item tidak valid.",
+                "debug" => $post
+            ]);
+            return;
+        }
+
         $query = "SELECT MAX(CAST(SUBSTR(id_pengajuan_pembelian_non_investasi_item, 4) AS UNSIGNED)) as maxKode FROM pengajuan_pembelian_non_investasi_item";
-        $dataKode = $ci->db->query($query)->row();
+        $dataKode = $this->db->query($query)->row();
         $lastKode = $dataKode->maxKode ?? 0;
 
-        $jumlah_data = count($post['item']);
         $items = [];
-
-        for ($i = 0; $i < $jumlah_data; $i++) {
-            if (empty($post['item'][$i]) && empty($post['material_number'][$i])) {
-                continue; // skip baris kosong
-            }
+        for ($i = 0; $i < count($post['item']); $i++) {
+            if (empty($post['item'][$i]) && empty($post['material_number'][$i])) continue;
 
             $lastKode++;
-            $id_item = 'BK_' . $lastKode;
-
             $items[] = [
-                'id_pengajuan_pembelian_non_investasi_item' => $id_item,
+                'id_pengajuan_pembelian_non_investasi_item' => 'BK_' . $lastKode,
                 'id_pengajuan_pembelian_non_investasi'      => $id_pengajuan,
                 'item'             => $post['item'][$i],
                 'material_number'  => $post['material_number'][$i],
@@ -190,16 +195,104 @@ class Purchase_request extends CI_Controller
                 'unit'             => $post['unit'][$i],
                 'price'            => $post['price'][$i],
                 'currency'         => $post['currency'][$i],
-                'note'             => $post['note'][$i],
+                'note'             => $post['note'][$i] ?? null
             ];
         }
 
-        $this->db->insert("pengajuan_pembelian_non_investasi", $data);
-
         if (!empty($items)) {
-            $this->db->insert_batch('pengajuan_pembelian_non_investasi_item', $items);
+            $insert_items = $this->db->insert_batch('pengajuan_pembelian_non_investasi_item', $items);
+
+            // DEBUG: jika gagal simpan item
+            if (!$insert_items) {
+                echo json_encode([
+                    "status" => false,
+                    "message" => "Gagal menyimpan detail item.",
+                    "debug" => $this->db->error()
+                ]);
+                return;
+            }
         }
 
-        echo json_encode(["status" => TRUE]);
+        // DEBUG: tampilkan payload response
+        echo json_encode([
+            "status" => true,
+            "message" => "Data berhasil disimpan",
+            "data_header" => $data,
+            "data_items" => $items
+        ]);
+    }
+
+    public function get_by_id($id_encrypted)
+    {
+        $id = decrypt_url($id_encrypted);
+        $data = $this->purchase_request->get_by_id($id);
+        echo json_encode($data);
+    }
+
+
+    public function update()
+    {
+        $this->_validate(); // panggil validasi input
+
+        $id = str_replace("'", "", $this->input->post('id_pengajuan_pembelian_non_investasi'));
+        $data = array(
+            'document_date'       => str_replace("'", "", $this->input->post('document_date')),
+            'delivery_date'       => str_replace("'", "", $this->input->post('delivery_date')),
+            'order'               => str_replace("'", "", $this->input->post('order_text')),
+            'location'            => str_replace("'", "", $this->input->post('location')),
+            'address'             => str_replace("'", "", $this->input->post('address')),
+            'pemohon'             => str_replace("'", "", $this->input->post('pemohon_nama')),
+            'jabatan_pemohon'     => str_replace("'", "", $this->input->post('pemohon_jabatan')),
+            'penyetuju'           => str_replace("'", "", $this->input->post('penyetuju_nama')),
+            'jabatan_penyetuju'   => str_replace("'", "", $this->input->post('penyetuju_jabatan')),
+            'recepient'           => str_replace("'", "", $this->input->post('recepient')),
+            'requisitioner'       => str_replace("'", "", $this->input->post('requisitioner')),
+            'opsional'            => str_replace("'", "", $this->input->post('opsional')),
+            'nama_barang'         => str_replace("'", "", $this->input->post('nama_barang')),
+            'deskripsi'           => str_replace("'", "", $this->input->post('deskripsi')),
+        );
+
+        $this->purchase_request->update($id, 'pengajuan_pembelian_non_investasi', $data);
+        echo json_encode(array("status" => true));
+    }
+
+    public function delete()
+    {
+        $id = str_replace("'", "", $this->input->post('id'));
+        $this->purchase_request->delete(decrypt_url($id), 'pengajuan_pembelian_non_investasi');
+        echo json_encode(array("status" => true));
+    }
+
+    private function _validate()
+    {
+        $data = array();
+        $data['error_string'] = array();
+        $data['inputerror'] = array();
+        $data['status'] = true;
+
+        if ($this->input->post('document_date') == '') {
+            $data['inputerror'][] = 'document_date';
+            $data['error_string'][] = 'Tanggal dokumen tidak boleh kosong';
+            $data['status'] = false;
+        }
+
+        if ($this->input->post('delivery_date') == '') {
+            $data['inputerror'][] = 'delivery_date';
+            $data['error_string'][] = 'Tanggal pengiriman tidak boleh kosong';
+            $data['status'] = false;
+        }
+
+        if ($this->input->post('location') == '') {
+            $data['inputerror'][] = 'location';
+            $data['error_string'][] = 'Lokasi tidak boleh kosong';
+            $data['status'] = false;
+        }
+
+        // Tambahkan validasi lain sesuai kebutuhan...
+
+        if ($data['status'] === false) {
+            echo json_encode($data);
+            exit();
+        }
     }
 }

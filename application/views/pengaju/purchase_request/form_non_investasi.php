@@ -36,8 +36,36 @@
 
                             <div class="col-md-12">
                                 <div class="form-group">
+                                    <label>Recepient</label>
+                                    <input type="text" name="recepient" class="form-control" placeholder="Contoh: Pengadaan Sewa Laptop untuk PT. BTM">
+                                </div>
+                            </div>
+
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label>Requisitioner</label>
+                                    <input type="text" name="requisitioner" class="form-control" placeholder="">
+                                </div>
+                            </div>
+
+                            <div class="col-md-12">
+                                <div class="form-group">
                                     <label>Order Text</label>
-                                    <input type="text" name="order_text" class="form-control" placeholder="Contoh: Pengadaan Sewa Laptop untuk PT. BTM">
+                                    <input type="text" name="order" class="form-control" placeholder="">
+                                </div>
+                            </div>
+
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label>Nama Barang</label>
+                                    <input type="text" name="nama_barang" class="form-control" placeholder="">
+                                </div>
+                            </div>
+
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label>Deskripsi</label>
+                                    <input type="text" name="deskripsi" class="form-control" placeholder="">
                                 </div>
                             </div>
 
@@ -55,28 +83,28 @@
                                 </div>
                             </div>
 
-
                             <div class="col-md-12">
                                 <div class="form-group">
-                                    <label>Rekanan / Vendor yang Disarankan</label>
-                                    <input type="text" name="vendor1" class="form-control mb-2" placeholder="Vendor 1">
-                                    <input type="text" name="vendor2" class="form-control mb-2" placeholder="Vendor 2">
-                                    <input type="text" name="vendor3" class="form-control mb-2" placeholder="Vendor 3">
-                                    <input type="text" name="vendor4" class="form-control" placeholder="Vendor 4">
+                                    <label>Rekanan yang Disarankan</label>
+                                    <div id="vendor_list">
+                                        <input type="text" name="opsional" class="form-control mb-2" placeholder="Vendor 1">
+                                    </div>
+                                    <button type="button" class="btn btn-secondary btn-sm mt-2" onclick="addRekanan()">+ Tambah Rekanan</button>
                                 </div>
                             </div>
+
 
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>Pemohon (Nama / NIK)</label>
-                                    <input type="text" name="pemohon" class="form-control" placeholder="Contoh: Eggy Febriano / 123456 / Mgr IT">
+                                    <input type="text" name="pemohon_nama" class="form-control" placeholder="Contoh: Eggy Febriano / 123456 ">
                                 </div>
                             </div>
 
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>Pemohon (Jabatan)</label>
-                                    <input type="text" name="pemohon" class="form-control" placeholder="Contoh: Eggy Febriano / 123456 / Mgr IT">
+                                    <input type="text" name="jabatan_pemohon" class="form-control" placeholder="Contoh: Mgr IT">
                                 </div>
                             </div>
 
@@ -84,95 +112,65 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>Penyetuju (Nama / NIK)</label>
-                                    <input type="text" name="penyetuju" class="form-control" placeholder="Contoh: Tommy Firmansyah / 654321 / Ast. Mgr IT">
+                                    <input type="text" name="penyetuju_nama" class="form-control" placeholder="Contoh: Tommy Firmansyah / 654321 ">
                                 </div>
                             </div>
 
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>Penyetuju (Jabatan)</label>
-                                    <input type="text" name="pemohon" class="form-control" placeholder="Contoh: Eggy Febriano / 123456 / Mgr IT">
+                                    <input type="text" name="jabatan_penyetuju" class="form-control" placeholder="Contoh: Mgr IT">
                                 </div>
                             </div>
 
 
                             <div class="col-md-12">
                                 <label>Daftar Barang / Jasa</label>
-                                <table class="table table-bordered" id="tabel_items">
-                                    <thead class="thead-light">
-                                        <tr>
-                                            <th>Item</th>
-                                            <th>Material Number</th>
-                                            <th>Material Description</th>
-                                            <th>Qty</th>
-                                            <th>Unit</th>
-                                            <th>Price</th>
-                                            <th>Curr.</th>
-                                            <th>Keterangan</th>
-                                            <th>Aksi</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td><input type="text" name="item[]" class="form-control"></td>
-                                            <td><input type="text" name="material_number[]" class="form-control"></td>
-                                            <td><textarea name="description[]" class="form-control" rows="3"></textarea></td>
-                                            <td><input type="number" name="qty[]" class="form-control"></td>
-                                            <td><input type="text" name="unit[]" class="form-control"></td>
-                                            <td><input type="number" name="price[]" class="form-control"></td>
-                                            <td>
-                                                <select name="currency[]" class="form-control">
-                                                    <option value="IDR">Rupiah</option>
-                                                    <option value="USD">USD</option>
-                                                </select>
-                                            </td>
-                                            <td><input type="text" name="note[]" class="form-control"></td>
-                                            <td><button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)">Hapus</button></td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+                                <div class="table-responsive">
+                                    <table class="table table-bordered" id="tabel_items" style="min-width:900px;">
+                                        <thead class="thead-light">
+                                            <tr>
+                                                <th>Item</th>
+                                                <th>Material Number</th>
+                                                <th>Material Description</th>
+                                                <th>Qty</th>
+                                                <th>Unit</th>
+                                                <th>Price</th>
+                                                <th>Curr.</th>
+                                                <th>Keterangan</th>
+                                                <th>Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><input type="text" name="item[]" class="form-control"></td>
+                                                <td><input type="text" name="material_number[]" class="form-control"></td>
+                                                <td><textarea name="description[]" class="form-control" rows="3"></textarea></td>
+                                                <td><input type="number" name="qty[]" class="form-control"></td>
+                                                <td><input type="text" name="unit[]" class="form-control"></td>
+                                                <td><input type="number" name="price[]" class="form-control"></td>
+                                                <td style="min-width:120px;">
+                                                    <select name="currency[]" class="form-control" style="padding: 0.25rem 0.5rem; font-size: 0.875rem;">
+                                                        <option value="IDR">Rupiah</option>
+                                                        <option value="USD">USD</option>
+                                                    </select>
+                                                </td>
+                                                <td><input type="text" name="note[]" class="form-control"></td>
+                                                <td><button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)">Hapus</button></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
                                 <button type="button" class="btn btn-secondary btn-sm" onclick="addItem()">+ Tambah Item</button>
                             </div>
 
-
+                            <div class="modal-footer">
+                                <button type="button" id="btnSaveNonInvestasi" onclick="save_non_investasi()" class="btn btn-info">
+                                    <i class="fe-save"></i> Simpan
+                                </button>
+                                <button type="button" class="btn btn-danger" data-dismiss="modal">Batal</button>
+                            </div>
                         </div>
                     </div>
-                </form>
             </div>
-
-            <div class="modal-footer">
-                <button type="button" id="btnSaveNonInvestasi" onclick="save_non_investasi()" class="btn btn-info">
-                    <i class="fe-save"></i> Simpan
-                </button>
-                <button type="button" class="btn btn-danger" data-dismiss="modal">Batal</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script>
-    function addItem() {
-        let row = `
-      <tr>
-        <td><input type="text" name="item[]" class="form-control"></td>
-        <td><input type="text" name="material_number[]" class="form-control"></td>
-        <td><textarea name="description[]" class="form-control" rows="3"></textarea></td>
-        <td><input type="number" name="qty[]" class="form-control"></td>
-        <td><input type="text" name="unit[]" class="form-control"></td>
-        <td><input type="number" name="price[]" class="form-control"></td>
-        <td>
-          <select name="currency[]" class="form-control">
-            <option value="IDR">Rupiah</option>
-            <option value="USD">USD</option>
-          </select>
-        </td>
-        <td><input type="text" name="note[]" class="form-control"></td>
-        <td><button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)">Hapus</button></td>
-      </tr>`;
-        document.querySelector('#tabel_items tbody').insertAdjacentHTML('beforeend', row);
-    }
-
-    function removeRow(btn) {
-        btn.closest('tr').remove();
-    }
-</script>

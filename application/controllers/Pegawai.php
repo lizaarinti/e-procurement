@@ -33,19 +33,19 @@ class Pegawai extends CI_Controller
 
         // tambahkan header pada file Excel
         $spreadsheet->setActiveSheetIndex(0)
-        ->setCellValue('A1', 'Kolom 1')
-        ->setCellValue('B1', 'Kolom 2')
-        ->setCellValue('C1', 'Kolom 3')
-        ->setCellValue('D1', 'Kolom 4');
+            ->setCellValue('A1', 'Kolom 1')
+            ->setCellValue('B1', 'Kolom 2')
+            ->setCellValue('C1', 'Kolom 3')
+            ->setCellValue('D1', 'Kolom 4');
 
         // tambahkan data pada file Excel
         $row = 2;
         foreach ($data as $row_data) {
             $spreadsheet->setActiveSheetIndex(0)
-            ->setCellValue('A' . $row, $row_data['id_pegawai'])
-            ->setCellValue('B' . $row, $row_data['nama'])
-            ->setCellValue('C' . $row, $row_data['nik'])
-            ->setCellValue('D' . $row, $row_data['jenis_kelamin']);
+                ->setCellValue('A' . $row, $row_data['id_pegawai'])
+                ->setCellValue('B' . $row, $row_data['nama'])
+                ->setCellValue('C' . $row, $row_data['nik'])
+                ->setCellValue('D' . $row, $row_data['jenis_kelamin']);
             $row++;
         }
 
@@ -71,7 +71,7 @@ class Pegawai extends CI_Controller
     public function index()
     {
         $this->data['title']        = 'Pegawai';
-        if ($this->App->aplikasi()['role_id'] !=3 && $this->App->aplikasi()['role_id'] != 4) {
+        if ($this->App->aplikasi()['role_id'] != 3 && $this->App->aplikasi()['role_id'] != 4) {
             $this->data['TombolCreate']   = '
 
             <h4 class="page-title"><button type="button" class="btn btn-sm btn-primary waves-effect waves-light" onclick="add()"><i class="fe-plus-square"></i> Create </button>
@@ -89,7 +89,7 @@ class Pegawai extends CI_Controller
 
             </h4>';
         }
-        
+
 
         $this->data['create']       = 'Create';
         $this->data['edit']         = 'Update';
@@ -112,30 +112,28 @@ class Pegawai extends CI_Controller
 
             $row[] = $no;
 
-            if ($this->App->aplikasi()['role_id']==1) {
-                if (((empty($pegawai->qr_code) && empty($pegawai->barcode)) OR empty($pegawai->qr_code)) OR empty($pegawai->bar_code)) {
+            if ($this->App->aplikasi()['role_id'] == 1) {
+                if (((empty($pegawai->qr_code) && empty($pegawai->barcode)) or empty($pegawai->qr_code)) or empty($pegawai->bar_code)) {
                     $row[] = '<a href="javascript:void(0)" title="Code" class="btn-xs btn-primary waves-effect waves-light" onclick="codeimage(' . "'" . encrypt_url($pegawai->id_pegawai) . "'" . ')"><i class="fas fa-edit"> </i> Code Image </a>';
                 } else {
-                    $row[] = '<img src="'.base_url().$pegawai->qr_code.'" class="img-thumbnail" alt="qr_code"><br><img src="'.base_url().$pegawai->bar_code.'" class="img-thumbnail" alt="barcode">';
+                    $row[] = '<img src="' . base_url() . $pegawai->qr_code . '" class="img-thumbnail" alt="qr_code"><br><img src="' . base_url() . $pegawai->bar_code . '" class="img-thumbnail" alt="barcode">';
                 }
             }
-            
-            if ($this->App->aplikasi()['role_id']==1) {
+
+            if ($this->App->aplikasi()['role_id'] == 1) {
 
                 $row[] =
-                '<a href="javascript:void(0)" title="Update" class="btn-xs btn-primary waves-effect waves-light" onclick="update(' . "'" . encrypt_url($pegawai->id_pegawai) . "'" . ')"><i class="fas fa-edit"> </i> Update </a>
+                    '<a href="javascript:void(0)" title="Update" class="btn-xs btn-primary waves-effect waves-light" onclick="update(' . "'" . encrypt_url($pegawai->id_pegawai) . "'" . ')"><i class="fas fa-edit"> </i> Update </a>
 
                 <a href="javascript:void(0)" title="Hapus" class="btn-xs btn-danger waves-effect waves-light" onclick="deletedata(' . "'" . encrypt_url($pegawai->id_pegawai) . "'" . ')"><i class="fas fa-trash"></i> Delete </a>';
-
             }
 
-            if ($this->App->aplikasi()['role_id']==2) {
+            if ($this->App->aplikasi()['role_id'] == 2) {
 
                 $row[] =
-                '<a href="javascript:void(0)" title="Update" class="btn-xs btn-primary waves-effect waves-light" onclick="update(' . "'" . encrypt_url($pegawai->id_pegawai) . "'" . ')"><i class="fas fa-edit"> </i> Update </a>
+                    '<a href="javascript:void(0)" title="Update" class="btn-xs btn-primary waves-effect waves-light" onclick="update(' . "'" . encrypt_url($pegawai->id_pegawai) . "'" . ')"><i class="fas fa-edit"> </i> Update </a>
 
                 <a href="javascript:void(0)" title="Hapus" class="btn-xs btn-danger waves-effect waves-light" onclick="deletedata(' . "'" . encrypt_url($pegawai->id_pegawai) . "'" . ')"><i class="fas fa-trash"></i> Delete </a>';
-
             }
 
             if ($pegawai->status_aktif == 1) {
@@ -172,20 +170,20 @@ class Pegawai extends CI_Controller
 
             $date1 = date_create($pegawai->tgl_kerja);
             $date2 = date_create(date("Y-m-d"));
-            $diff  = date_diff($date1,$date2);
-            $row[] = $diff->y." Tahun";
+            $diff  = date_diff($date1, $date2);
+            $row[] = $diff->y . " Tahun";
             if ($diff->y > 24) {
                 $jatah_cuti = 21;
-            } else if ($diff->y > 16){
+            } else if ($diff->y > 16) {
                 $jatah_cuti = 18;
-            } else if ($diff->y > 8){
+            } else if ($diff->y > 8) {
                 $jatah_cuti = 15;
-            } else if ($diff->y >= 1){
+            } else if ($diff->y >= 1) {
                 $jatah_cuti = 12;
             } else {
                 $jatah_cuti = 0;
             }
-            $row[] = $pegawai->jatah_cuti ." Hari";
+            $row[] = $pegawai->jatah_cuti . " Hari";
             // $row[] = $jatah_cuti; 
 
             $data[] = $row;
@@ -743,7 +741,7 @@ class Pegawai extends CI_Controller
         // $pathQRCode = site_url($config['imagedir'] . $image_name); //Menyimpan path image QR Code ke database
         // $this->db->set('qr_code', $pathQRCode);
         // $this->db->insert('pegawai');
-        
+
         // Qr Code
 
         // Barcode
@@ -758,8 +756,8 @@ class Pegawai extends CI_Controller
         $this->_validate();
         $data  = array(
             'id_pegawai'        => $this->id_pegawaiOtomatis(),
-            'nik'               => str_replace("'", "", $this->input->post('nik',TRUE)),
-            'nik_lama'          => str_replace("'", "", $this->input->post('nik_lama',TRUE)),
+            'nik'               => str_replace("'", "", $this->input->post('nik', TRUE)),
+            'nik_lama'          => str_replace("'", "", $this->input->post('nik_lama', TRUE)),
             'nama'              => str_replace("'", "", $this->input->post('nama')),
             'nm_pgl'            => str_replace("'", "", $this->input->post('nm_pgl')),
             'gelar1'            => str_replace("'", "", $this->input->post('gelar1')),
@@ -820,209 +818,209 @@ class Pegawai extends CI_Controller
         );
 
 
-if (!empty($_FILES['image']['name'])) {
-    $upload = $this->_do_upload();
-    $data['image'] = $upload;
-}
+        if (!empty($_FILES['image']['name'])) {
+            $upload = $this->_do_upload();
+            $data['image'] = $upload;
+        }
 
-$insert = $this->pegawai->insert("pegawai", $data);
-echo json_encode(array("status" => TRUE));
-}
+        $insert = $this->pegawai->insert("pegawai", $data);
+        echo json_encode(array("status" => TRUE));
+    }
 
-public function get_by_id($id_pegawai)
-{
-    $data = $this->pegawai->get_by_id(decrypt_url($id_pegawai));
+    public function get_by_id($id_pegawai)
+    {
+        $data = $this->pegawai->get_by_id(decrypt_url($id_pegawai));
 
-    echo json_encode($data);
-}
+        echo json_encode($data);
+    }
 
-public function get_pp_by_id($id_pegawai)
-{
-    $data = $this->pegawai->get_pp_by_id(decrypt_url($id_pegawai));
+    public function get_pp_by_id($id_pegawai)
+    {
+        $data = $this->pegawai->get_pp_by_id(decrypt_url($id_pegawai));
 
-    echo json_encode($data);
-}
+        echo json_encode($data);
+    }
 
-public function get_jjp_by_id($id_pegawai)
-{
-    $data = $this->pegawai->get_jjp_by_id(decrypt_url($id_pegawai));
+    public function get_jjp_by_id($id_pegawai)
+    {
+        $data = $this->pegawai->get_jjp_by_id(decrypt_url($id_pegawai));
 
-    echo json_encode($data);
-}
+        echo json_encode($data);
+    }
 
-public function get_pegawai_keluarga_by_id($id_pegawai)
-{
-    $data = $this->pegawai->get_pegawai_keluarga_by_id(decrypt_url($id_pegawai));
+    public function get_pegawai_keluarga_by_id($id_pegawai)
+    {
+        $data = $this->pegawai->get_pegawai_keluarga_by_id(decrypt_url($id_pegawai));
 
-    echo json_encode($data);
-}
+        echo json_encode($data);
+    }
 
-public function get_upload_berkas_by_id($id_pegawai)
-{
-    $data = $this->pegawai->get_upload_berkas_by_id(decrypt_url($id_pegawai));
-    echo json_encode($data);
-}
+    public function get_upload_berkas_by_id($id_pegawai)
+    {
+        $data = $this->pegawai->get_upload_berkas_by_id(decrypt_url($id_pegawai));
+        echo json_encode($data);
+    }
 
-public function get_upload_peldik_by_id($id_pegawai)
-{
-    $data = $this->pegawai->get_upload_peldik_by_id(decrypt_url($id_pegawai));
-    echo json_encode($data);
-}
+    public function get_upload_peldik_by_id($id_pegawai)
+    {
+        $data = $this->pegawai->get_upload_peldik_by_id(decrypt_url($id_pegawai));
+        echo json_encode($data);
+    }
 
-public function upload_berkas_ajax_list($id_pegawai)
-{
-    $list = $this->pegawai->get_data_upload_berkas(decrypt_url($id_pegawai));
-    $data = array();
-    $no = 1;
-    foreach ($list as $upload_berkas) {
-        $row = array();
+    public function upload_berkas_ajax_list($id_pegawai)
+    {
+        $list = $this->pegawai->get_data_upload_berkas(decrypt_url($id_pegawai));
+        $data = array();
+        $no = 1;
+        foreach ($list as $upload_berkas) {
+            $row = array();
 
-        $row['no'] = $no++;
-        $row['button'] = '<a href="javascript:void(0)" onclick="update_upload_berkas(' . "'" . encrypt_url($upload_berkas->id_pegawai_berkas) . "'" . ')" title="Update Berkas Pegawai" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-edit"></i> </a>
+            $row['no'] = $no++;
+            $row['button'] = '<a href="javascript:void(0)" onclick="update_upload_berkas(' . "'" . encrypt_url($upload_berkas->id_pegawai_berkas) . "'" . ')" title="Update Berkas Pegawai" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-edit"></i> </a>
 
         <a href="javascript:void(0)" onclick="delete_upload_berkas(' . "'" . encrypt_url($upload_berkas->id_pegawai_berkas) . "'" . ')" title="Delete Berkas Pegawai" class="btn-xs btn-danger waves-effect waves-light"><i class="fas fa-trash"></i> </a>';
 
-        $row['id_pegawai'] = $upload_berkas->id_pegawai;
-        $row['id_berkas'] = $upload_berkas->id_berkas;
-        $row['nm_berkas'] = $upload_berkas->nm_berkas;
-        $row['upload_berkas'] = $upload_berkas->upload_berkas;
-        $row['time_upload'] = $upload_berkas->time_upload;
-        $data[] = $row;
+            $row['id_pegawai'] = $upload_berkas->id_pegawai;
+            $row['id_berkas'] = $upload_berkas->id_berkas;
+            $row['nm_berkas'] = $upload_berkas->nm_berkas;
+            $row['upload_berkas'] = $upload_berkas->upload_berkas;
+            $row['time_upload'] = $upload_berkas->time_upload;
+            $data[] = $row;
+        }
+        $output = array(
+            "data"  => $data,
+        );
+        echo json_encode($output);
     }
-    $output = array(
-        "data"  => $data,
-    );
-    echo json_encode($output);
-}
 
-public function upload_peldik_ajax_list($id_pegawai)
-{
-    $list = $this->pegawai->get_data_upload_peldik(decrypt_url($id_pegawai));
-    $data = array();
-    $no = 1;
-    foreach ($list as $upload_peldik) {
-        $row = array();
+    public function upload_peldik_ajax_list($id_pegawai)
+    {
+        $list = $this->pegawai->get_data_upload_peldik(decrypt_url($id_pegawai));
+        $data = array();
+        $no = 1;
+        foreach ($list as $upload_peldik) {
+            $row = array();
 
-        $row['no'] = $no++;
-        $row['button'] = '<a href="javascript:void(0)" onclick="update_upload_peldik(' . "'" . encrypt_url($upload_peldik->id_pegawai_peldik) . "'" . ')" title="Update Berkas Pegawai" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-edit"></i> </a>
+            $row['no'] = $no++;
+            $row['button'] = '<a href="javascript:void(0)" onclick="update_upload_peldik(' . "'" . encrypt_url($upload_peldik->id_pegawai_peldik) . "'" . ')" title="Update Berkas Pegawai" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-edit"></i> </a>
 
         <a href="javascript:void(0)" onclick="delete_upload_peldik(' . "'" . encrypt_url($upload_peldik->id_pegawai_peldik) . "'" . ')" title="Delete Berkas Pegawai" class="btn-xs btn-danger waves-effect waves-light"><i class="fas fa-trash"></i> </a>';
 
-        $row['id_pegawai'] = $upload_peldik->id_pegawai;
-        $row['id_penyelenggara'] = $upload_peldik->id_penyelenggara_peldik_list;
-        $row['nm_penyelenggara'] = $upload_peldik->nm_penyelenggara_peldik_list;
-        $row['nm_peldik'] = $upload_peldik->nm_peldik;
-        $row['mulai'] = $upload_peldik->tgl_peldik_mulai;
-        $row['selesai'] = $upload_peldik->tgl_peldik_selesai;
-        $row['waktu'] = $upload_peldik->jml_jam_peldik;
-        $row['upload_peldik'] = $upload_peldik->upload_berkas;
-        $row['time_upload'] = $upload_peldik->time_upload;
-        $data[] = $row;
+            $row['id_pegawai'] = $upload_peldik->id_pegawai;
+            $row['id_penyelenggara'] = $upload_peldik->id_penyelenggara_peldik_list;
+            $row['nm_penyelenggara'] = $upload_peldik->nm_penyelenggara_peldik_list;
+            $row['nm_peldik'] = $upload_peldik->nm_peldik;
+            $row['mulai'] = $upload_peldik->tgl_peldik_mulai;
+            $row['selesai'] = $upload_peldik->tgl_peldik_selesai;
+            $row['waktu'] = $upload_peldik->jml_jam_peldik;
+            $row['upload_peldik'] = $upload_peldik->upload_berkas;
+            $row['time_upload'] = $upload_peldik->time_upload;
+            $data[] = $row;
+        }
+        $output = array(
+            "data"  => $data,
+        );
+        echo json_encode($output);
     }
-    $output = array(
-        "data"  => $data,
-    );
-    echo json_encode($output);
-}
 
-public function jjp_ajax_list($id_pegawai)
-{
-    $list = $this->pegawai->get_data_jjp(decrypt_url($id_pegawai));
-    $data = array();
-    $no = 1;
+    public function jjp_ajax_list($id_pegawai)
+    {
+        $list = $this->pegawai->get_data_jjp(decrypt_url($id_pegawai));
+        $data = array();
+        $no = 1;
 
-    foreach ($list as $jjp) {
-        $row = array();
+        foreach ($list as $jjp) {
+            $row = array();
 
-        $row['no'] = $no++;
-        $row['button'] = '<a href="javascript:void(0)" onclick="update_jjp(' . "'" . encrypt_url($jjp->id_pegawai_jjg_pddk) . "'" . ')" title="Update Jenjang Pendidikan" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-edit"></i> </a>
+            $row['no'] = $no++;
+            $row['button'] = '<a href="javascript:void(0)" onclick="update_jjp(' . "'" . encrypt_url($jjp->id_pegawai_jjg_pddk) . "'" . ')" title="Update Jenjang Pendidikan" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-edit"></i> </a>
 
         <a href="javascript:void(0)" onclick="delete_jjp(' . "'" . encrypt_url($jjp->id_pegawai_jjg_pddk) . "'" . ')" title="Delete Jenjang Pendidikan" class="btn-xs btn-danger waves-effect waves-light"><i class="fas fa-trash"></i> </a>';
 
-        $row['id_pegawai'] = $jjp->id_pegawai;
-        $row['jenjang_pendidikan'] = $jjp->jenjang_pendidikan;
-        $row['nm_jenjang_pendidikan'] = $jjp->nm_jenjang_pendidikan;
-        $row['jurusan'] = $jjp->jurusan;
-        $row['tahun_lulus'] = $jjp->tahun_lulus;
-        $row['no_ijazah'] = $jjp->no_ijazah;
+            $row['id_pegawai'] = $jjp->id_pegawai;
+            $row['jenjang_pendidikan'] = $jjp->jenjang_pendidikan;
+            $row['nm_jenjang_pendidikan'] = $jjp->nm_jenjang_pendidikan;
+            $row['jurusan'] = $jjp->jurusan;
+            $row['tahun_lulus'] = $jjp->tahun_lulus;
+            $row['no_ijazah'] = $jjp->no_ijazah;
 
-        $data[] = $row;
+            $data[] = $row;
+        }
+
+        $output = array(
+            "data"  => $data,
+        );
+
+        echo json_encode($output);
     }
 
-    $output = array(
-        "data"  => $data,
-    );
+    public function delete_jjp()
+    {
+        $id         = str_replace("'", "", $this->input->post('id'));
+        $this->pegawai->delete_jjp(decrypt_url($id), 'pegawai_jjg_pddk');
+        echo json_encode(array("status" => TRUE));
+    }
 
-    echo json_encode($output);
-}
+    public function update()
+    {
+        $this->_validate();
+        $id                                = str_replace("'", "", $this->input->post('id_pegawai'));
+        $data  = array(
+            'nik'               => str_replace("'", "", $this->input->post('nik')),
+            'nik_lama'          => str_replace("'", "", $this->input->post('nik_lama')),
+            'nama'              => str_replace("'", "", $this->input->post('nama')),
+            'nm_pgl'            => str_replace("'", "", $this->input->post('nm_pgl')),
+            'gelar1'            => str_replace("'", "", $this->input->post('gelar1')),
+            'gelar2'            => str_replace("'", "", $this->input->post('gelar2')),
+            'jenis_kelamin'     => str_replace("'", "", $this->input->post('jenis_kelamin')),
+            'tpt_lahir'         => str_replace("'", "", $this->input->post('tpt_lahir')),
+            'tgl_lahir'         => str_replace("'", "", $this->input->post('tgl_lahir')),
+            'gol_dar'           => str_replace("'", "", $this->input->post('gol_dar')),
+            'tinggi'            => str_replace("'", "", $this->input->post('tinggi')),
+            'berat'             => str_replace("'", "", $this->input->post('berat')),
+            'agama'             => str_replace("'", "", $this->input->post('agama_data_pegawai')),
+            'pend_terakhir'     => str_replace("'", "", $this->input->post('pend_terakhir')),
+            'no_ktp'            => str_replace("'", "", $this->input->post('no_ktp')),
+            'no_kk'             => str_replace("'", "", $this->input->post('no_kk')),
+            'alamat_ktp'        => str_replace("'", "", $this->input->post('alamat_ktp')),
+            'alamat_dom'        => str_replace("'", "", $this->input->post('alamat_dom')),
+            'telpon1'           => str_replace("'", "", $this->input->post('telpon1')),
+            'telpon2'           => str_replace("'", "", $this->input->post('telpon2')),
+            'no_telp_keluarga'  => str_replace("'", "", $this->input->post('no_telp_keluarga')),
+            'email'             => str_replace("'", "", $this->input->post('email')),
+            'status_aktif'      => str_replace("'", "", $this->input->post('status_aktif')),
+            'status_pegawai'    => str_replace("'", "", $this->input->post('status_pegawai')),
+            'fungsi'            => str_replace("'", "", $this->input->post('fungsi')),
+            'status_kwn'        => str_replace("'", "", $this->input->post('status_kwn')),
+            'no_bpjs_kes'       => str_replace("'", "", $this->input->post('no_bpjs_kes')),
+            'no_bpjs_tkerja'    => str_replace("'", "", $this->input->post('no_bpjs_tkerja')),
+            'tgl_kerja'         => str_replace("'", "", $this->input->post('tgl_kerja')),
+            'tgl_diangkat_pwtt' => str_replace("'", "", $this->input->post('tgl_diangkat_pwtt')),
+            'tgl_cuti'          => str_replace("'", "", $this->input->post('tgl_cuti')),
+            'id_medis'          => str_replace("'", "", $this->input->post('id_medis')),
+            'no_strsip'         => str_replace("'", "", $this->input->post('strsip')),
+            'tgl_strsip'        => str_replace("'", "", $this->input->post('datestrsip')),
+            'gol'               => str_replace("'", "", $this->input->post('gol')),
+            'no_SK'             => str_replace("'", "", $this->input->post('nomorSK')),
+            'no_dplk'           => str_replace("'", "", $this->input->post('noDPLK')),
+            'sgt'               => str_replace("'", "", $this->input->post('sgt')),
+            'id_eselon'         => str_replace("'", "", $this->input->post('id_eselon')),
+            'tmt_sgt'           => str_replace("'", "", $this->input->post('tmt_sgt')),
+            'tmt_gol'           => str_replace("'", "", $this->input->post('tmt_gol')),
+            'tmt_eselon'        => str_replace("'", "", $this->input->post('tmt_eselon')),
+            'stat_pajak'        => str_replace("'", "", $this->input->post('stat_pajak')),
+            'tk_pajak'          => str_replace("'", "", $this->input->post('tk_pajak')),
+            'pjk_mulai'         => str_replace("'", "", $this->input->post('pjk_mulai')),
+            'pjk_akhir'         => str_replace("'", "", $this->input->post('pjk_akhir')),
+            'npwp'              => str_replace("'", "", $this->input->post('npwp')),
+            'tgl_npwp'          => str_replace("'", "", $this->input->post('tgl_npwp')),
+            'id_bank'           => str_replace("'", "", $this->input->post('s_bank')),
+            'no_rek'            => str_replace("'", "", $this->input->post('noRek')),
+            'atas_nm'          => str_replace("'", "", $this->input->post('anRek')),
 
-public function delete_jjp()
-{
-    $id         = str_replace("'", "", $this->input->post('id'));
-    $this->pegawai->delete_jjp(decrypt_url($id), 'pegawai_jjg_pddk');
-    echo json_encode(array("status" => TRUE));
-}
+            'jatah_cuti'          => str_replace("'", "", $this->input->post('jth_cuti')),
 
-public function update()
-{
-    $this->_validate();
-    $id                                = str_replace("'", "", $this->input->post('id_pegawai'));
-    $data  = array(
-        'nik'               => str_replace("'", "", $this->input->post('nik')),
-        'nik_lama'          => str_replace("'", "", $this->input->post('nik_lama')),
-        'nama'              => str_replace("'", "", $this->input->post('nama')),
-        'nm_pgl'            => str_replace("'", "", $this->input->post('nm_pgl')),
-        'gelar1'            => str_replace("'", "", $this->input->post('gelar1')),
-        'gelar2'            => str_replace("'", "", $this->input->post('gelar2')),
-        'jenis_kelamin'     => str_replace("'", "", $this->input->post('jenis_kelamin')),
-        'tpt_lahir'         => str_replace("'", "", $this->input->post('tpt_lahir')),
-        'tgl_lahir'         => str_replace("'", "", $this->input->post('tgl_lahir')),
-        'gol_dar'           => str_replace("'", "", $this->input->post('gol_dar')),
-        'tinggi'            => str_replace("'", "", $this->input->post('tinggi')),
-        'berat'             => str_replace("'", "", $this->input->post('berat')),
-        'agama'             => str_replace("'", "", $this->input->post('agama_data_pegawai')),
-        'pend_terakhir'     => str_replace("'", "", $this->input->post('pend_terakhir')),
-        'no_ktp'            => str_replace("'", "", $this->input->post('no_ktp')),
-        'no_kk'             => str_replace("'", "", $this->input->post('no_kk')),
-        'alamat_ktp'        => str_replace("'", "", $this->input->post('alamat_ktp')),
-        'alamat_dom'        => str_replace("'", "", $this->input->post('alamat_dom')),
-        'telpon1'           => str_replace("'", "", $this->input->post('telpon1')),
-        'telpon2'           => str_replace("'", "", $this->input->post('telpon2')),
-        'no_telp_keluarga'  => str_replace("'", "", $this->input->post('no_telp_keluarga')),
-        'email'             => str_replace("'", "", $this->input->post('email')),
-        'status_aktif'      => str_replace("'", "", $this->input->post('status_aktif')),
-        'status_pegawai'    => str_replace("'", "", $this->input->post('status_pegawai')),
-        'fungsi'            => str_replace("'", "", $this->input->post('fungsi')),
-        'status_kwn'        => str_replace("'", "", $this->input->post('status_kwn')),
-        'no_bpjs_kes'       => str_replace("'", "", $this->input->post('no_bpjs_kes')),
-        'no_bpjs_tkerja'    => str_replace("'", "", $this->input->post('no_bpjs_tkerja')),
-        'tgl_kerja'         => str_replace("'", "", $this->input->post('tgl_kerja')),
-        'tgl_diangkat_pwtt' => str_replace("'", "", $this->input->post('tgl_diangkat_pwtt')),
-        'tgl_cuti'          => str_replace("'", "", $this->input->post('tgl_cuti')),
-        'id_medis'          => str_replace("'", "", $this->input->post('id_medis')),
-        'no_strsip'         => str_replace("'", "", $this->input->post('strsip')),
-        'tgl_strsip'        => str_replace("'", "", $this->input->post('datestrsip')),
-        'gol'               => str_replace("'", "", $this->input->post('gol')),
-        'no_SK'             => str_replace("'", "", $this->input->post('nomorSK')),
-        'no_dplk'           => str_replace("'", "", $this->input->post('noDPLK')),
-        'sgt'               => str_replace("'", "", $this->input->post('sgt')),
-        'id_eselon'         => str_replace("'", "", $this->input->post('id_eselon')),
-        'tmt_sgt'           => str_replace("'", "", $this->input->post('tmt_sgt')),
-        'tmt_gol'           => str_replace("'", "", $this->input->post('tmt_gol')),
-        'tmt_eselon'        => str_replace("'", "", $this->input->post('tmt_eselon')),
-        'stat_pajak'        => str_replace("'", "", $this->input->post('stat_pajak')),
-        'tk_pajak'          => str_replace("'", "", $this->input->post('tk_pajak')),
-        'pjk_mulai'         => str_replace("'", "", $this->input->post('pjk_mulai')),
-        'pjk_akhir'         => str_replace("'", "", $this->input->post('pjk_akhir')),
-        'npwp'              => str_replace("'", "", $this->input->post('npwp')),
-        'tgl_npwp'          => str_replace("'", "", $this->input->post('tgl_npwp')),
-        'id_bank'           => str_replace("'", "", $this->input->post('s_bank')),
-        'no_rek'            => str_replace("'", "", $this->input->post('noRek')),
-        'atas_nm'          => str_replace("'", "", $this->input->post('anRek')),
-
-        'jatah_cuti'          => str_replace("'", "", $this->input->post('jth_cuti')),
-
-    );
+        );
 
         if ($this->input->post('remove_image')) // if remove image checked
         {
@@ -1438,7 +1436,7 @@ public function update()
             $data['error_string'][] = 'Nama Pegawai Tidak Boleh Kosong';
             $data['status'] = FALSE;
         }
-        
+
         if ($this->input->post('nm_pgl') == '') {
             $data['inputerror'][] = 'nm_pgl';
             $data['error_string'][] = 'Nama Panggilan Tidak Boleh Kosong';
@@ -1967,7 +1965,8 @@ public function update()
         echo json_encode(array("status" => $status, "msg" => $msg));
     }
 
-    public function _validate_upload_berkas() {
+    public function _validate_upload_berkas()
+    {
         $data = array();
         $data['error_string'] = array();
         $data['inputerror'] = array();
@@ -2585,8 +2584,6 @@ public function update()
                 unlink('image/codeimage/barcodeimage' . $code['nik']);
 
             $this->pegawai->update_codeimage(($code['id_pegawai']), 'pegawai', $data);
-
-
         }
 
         // echo json_encode(array("status" => TRUE));
@@ -2605,23 +2602,23 @@ public function update()
             $date1 = date_create($peg['tgl_kerja']);
             $date2 = date_create($post);
             // $date2 = date_create(date("Y-m-d"));
-            $diff  = date_diff($date1,$date2);
+            $diff  = date_diff($date1, $date2);
             $lama_kerja = $diff->y;
 
             if ($diff->y > 24) {
                 $jatah_cuti = 21;
-            } else if ($diff->y > 16){
+            } else if ($diff->y > 16) {
                 $jatah_cuti = 18;
-            } else if ($diff->y > 8){
+            } else if ($diff->y > 8) {
                 $jatah_cuti = 15;
-            } else if ($diff->y >= 1){
+            } else if ($diff->y >= 1) {
                 $jatah_cuti = 12;
             } else {
                 $jatah_cuti = 0;
             }
 
             $data  = array(
-                'jatah_cuti'      => $jatah_cuti+$ttl_cuti_tolak->lama,
+                'jatah_cuti'      => $jatah_cuti + $ttl_cuti_tolak->lama,
             );
 
 
@@ -2632,8 +2629,6 @@ public function update()
             // var_dump($peg['nama'].' :  Total Cuti Ditolak <b>'.$ttl_cuti_tolak->lama).'</b>';
             // echo "</pre>";
             $this->pegawai->reset_jatah_cuti(($peg['id_pegawai']), 'pegawai', $data);
-
-
         }
 
         echo json_encode(array("status" => TRUE));
