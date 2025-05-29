@@ -3,13 +3,14 @@ defined('BASEPATH') or exit('No direct script access allowed');
 
 class M_pengajuan_pembelian_non_investasi extends CI_Model
 {
-    var $table          = 'pengajuan_pembelian_non_investasi';
-    var $id             = 'id_pengajuan_pembelian_non_investasi';
-    var $column_order   = array(
+    public $table        = 'pengajuan_pembelian_non_investasi';
+    public $id           = 'id_pengajuan_pembelian_non_investasi';
+    public $column_order = [
         'pengajuan_pembelian_non_investasi.location',
         'pengajuan_pembelian_non_investasi.address',
         'pengajuan_pembelian_non_investasi.delivery_date',
-        'pengajuan_pembelian_non_investasi.order',
+        'pengajuan_pembelian_non_investasi.no_order',
+        'pengajuan_pembelian_non_investasi.order_text',
         'pengajuan_pembelian_non_investasi.pr_number',
         'pengajuan_pembelian_non_investasi.document_date',
         'pengajuan_pembelian_non_investasi.recepient',
@@ -18,29 +19,25 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
         'pengajuan_pembelian_non_investasi.jabatan_pemohon',
         'pengajuan_pembelian_non_investasi.penyetuju',
         'pengajuan_pembelian_non_investasi.jabatan_penyetuju',
-        'pengajuan_pembelian_non_investasi.opsional',
-        'pengajuan_pembelian_non_investasi.nama_barang',
-        'pengajuan_pembelian_non_investasi.deskripsi'
 
+    ];
 
-    );
-
-    var $column_search  = array(
+    public $column_search = [
         'pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi',
         'pengajuan_pembelian_non_investasi.address',
         'pengajuan_pembelian_non_investasi.delivery_date',
-        'pengajuan_pembelian_non_investasi.order',
+        'pengajuan_pembelian_non_investasi.no_order',
+        'pengajuan_pembelian_non_investasi.order_text',
         'pengajuan_pembelian_non_investasi.pr_number',
         'pengajuan_pembelian_non_investasi.document_date',
         'pengajuan_pembelian_non_investasi.recepient',
         'pengajuan_pembelian_non_investasi.requisitioner',
         'pengajuan_pembelian_non_investasi.pemohon',
-        'pengajuan_pembelian_non_investasi.penyetuju'
+        'pengajuan_pembelian_non_investasi.penyetuju',
 
+    ];
 
-    );
-
-    var $order          = array('pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi' => 'DESC');
+    public $order = ['pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi' => 'DESC'];
     // ,'unit_usaha.id_unit_usaha' => 'ASC'
 
     public function __construct()
@@ -48,7 +45,7 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
         parent::__construct();
     }
 
-    function get()
+    public function get()
     {
         $query = $this->db->get($this->table)->result_array();
         return $query;
@@ -56,7 +53,7 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
 
     private function _get_datatables_query()
     {
-        //jika yang login bukan role id 1 = Administrator      
+        //jika yang login bukan role id 1 = Administrator
         if ($this->session->userdata('role_id') == 1) {
             $this->db->select('*');
             $this->db->from($this->table);
@@ -70,40 +67,32 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
             $this->db->from($this->table);
         } else if ($this->session->userdata('role_id') == 3) {
 
+                        $this->db->select('*');
+            // $this->db->where(array(
+            //     'status_aktif'=>1,
+            //     ),
+            // );
 
-            $this->db->where(
-                array(
-
-                    'pengajuan_pembelian_non_investasi_penempatan.id_unit_usaha' => $this->App->aplikasi()['id_unit_usaha'],
-                    'pengajuan_pembelian_non_investasi.status_aktif' => 1,
-                )
-            );
-
-            $this->db->join('pengajuan_pembelian_non_investasi_penempatan', 'pengajuan_pembelian_non_investasi_penempatan.id_pengajuan_pembelian_non_investasi = pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi', 'left');
-            $this->db->join('unit_usaha', 'unit_usaha.id_unit_usaha = pengajuan_pembelian_non_investasi_penempatan.id_unit_usaha', 'left');
-            $this->db->select('*');
             $this->db->from($this->table);
         } else if ($this->session->userdata('role_id') == 4) {
 
             $this->db->where(
-                array(
-                    'pengajuan_pembelian_non_investasi_penempatan.id_unit_level' => $this->App->aplikasi()['id_unit_level'],
-                    'pengajuan_pembelian_non_investasi_penempatan.id_unit_bisnis' => $this->App->aplikasi()['id_unit_bisnis'],
-                    'pengajuan_pembelian_non_investasi_penempatan.id_unit_usaha' => $this->App->aplikasi()['id_unit_usaha'],
-                    'pengajuan_pembelian_non_investasi_penempatan.id_unit_organisasi' => $this->App->aplikasi()['id_unit_organisasi'],
-                    'pengajuan_pembelian_non_investasi_penempatan.id_unit_kerja' => $this->App->aplikasi()['id_unit_kerja'],
-                    'pengajuan_pembelian_non_investasi_penempatan.id_unit_kerja_sub' => $this->App->aplikasi()['id_unit_kerja_sub'],
-                    'pengajuan_pembelian_non_investasi_penempatan.id_pengajuan_pembelian_non_investasi' => $this->App->aplikasi()['id_pengajuan_pembelian_non_investasi'],
-                )
+                [
+                    'pengajuan_pembelian_non_investasi.id_unit_level'                        => $this->App->aplikasi()['id_unit_level'],
+                    'pengajuan_pembelian_non_investasi.id_unit_bisnis'                       => $this->App->aplikasi()['id_unit_bisnis'],
+                    'pengajuan_pembelian_non_investasi.id_unit_usaha'                        => $this->App->aplikasi()['id_unit_usaha'],
+                    'pengajuan_pembelian_non_investasi.id_unit_organisasi'                   => $this->App->aplikasi()['id_unit_organisasi'],
+                    'pengajuan_pembelian_non_investasi.id_unit_kerja'                        => $this->App->aplikasi()['id_unit_kerja'],
+                    'pengajuan_pembelian_non_investasi.id_unit_kerja_sub'                    => $this->App->aplikasi()['id_unit_kerja_sub'],
+                    'pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi' => $this->App->aplikasi()['id_pengajuan_pembelian_non_investasi'],
+                ]
             );
 
-
-            $this->db->join('pengajuan_pembelian_non_investasi_penempatan', 'pengajuan_pembelian_non_investasi_penempatan.id_pengajuan_pembelian_non_investasi = pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi', 'left');
-            $this->db->join('unit_usaha', 'unit_usaha.id_unit_usaha = pengajuan_pembelian_non_investasi_penempatan.id_unit_usaha', 'left');
+            $this->db->join('pengajuan_pembelian_non_investasi', 'pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi = pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi', 'left');
+            $this->db->join('unit_usaha', 'unit_usaha.id_unit_usaha = pengajuan_pembelian_non_investasi.id_unit_usaha', 'left');
             $this->db->select('*');
             $this->db->from($this->table);
         }
-
 
         $i = 0;
 
@@ -118,8 +107,10 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
                     $this->db->or_like($item, $_POST['search']['value']);
                 }
 
-                if (count($this->column_search) - 1 == $i)
+                if (count($this->column_search) - 1 == $i) {
                     $this->db->group_end();
+                }
+
             }
             $i++;
         }
@@ -132,16 +123,18 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
         }
     }
 
-    function get_datatables()
+    public function get_datatables()
     {
         $this->_get_datatables_query();
-        if ($_POST['length'] != -1)
+        if ($_POST['length'] != -1) {
             $this->db->limit($_POST['length'], $_POST['start']);
+        }
+
         $query = $this->db->get();
         return $query->result();
     }
 
-    function count_filtered()
+    public function count_filtered()
     {
         $this->_get_datatables_query();
         $query = $this->db->get();
@@ -154,15 +147,16 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
         return $this->db->count_all_results();
     }
 
-
-    function get_by_id($id_pengajuan_pembelian_non_investasi)
+    public function get_by_id($id_pengajuan_pembelian_non_investasi)
     {
         $this->db->where('id_pengajuan_pembelian_non_investasi', $id_pengajuan_pembelian_non_investasi);
         $this->db->select([
+            'pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi',
             'pengajuan_pembelian_non_investasi.location',
             'pengajuan_pembelian_non_investasi.address',
             'pengajuan_pembelian_non_investasi.delivery_date',
-            'pengajuan_pembelian_non_investasi.order',
+            'pengajuan_pembelian_non_investasi.no_order',
+            'pengajuan_pembelian_non_investasi.order_text',
             'pengajuan_pembelian_non_investasi.pr_number',
             'pengajuan_pembelian_non_investasi.document_date',
             'pengajuan_pembelian_non_investasi.recepient',
@@ -171,24 +165,21 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
             'pengajuan_pembelian_non_investasi.jabatan_pemohon',
             'pengajuan_pembelian_non_investasi.penyetuju',
             'pengajuan_pembelian_non_investasi.jabatan_penyetuju',
-            'pengajuan_pembelian_non_investasi.opsional',
-            'pengajuan_pembelian_non_investasi.nama_barang',
-            'pengajuan_pembelian_non_investasi.deskripsi'
 
         ]);
 
         return $this->db->get($this->table)->row();
     }
 
-
-    function get_detail_by_id($id_pengajuan_pembelian_non_investasi)
+    public function get_detail_by_id($id_pengajuan_pembelian_non_investasi)
     {
-        $this->db->where('id_pengajuan_pembelian_non_investasi', $id_pengajuan_pembelian_non_investasi);
+        $this->db->where('pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi', $id_pengajuan_pembelian_non_investasi);
         $this->db->select([
             'pengajuan_pembelian_non_investasi.location',
             'pengajuan_pembelian_non_investasi.address',
             'pengajuan_pembelian_non_investasi.delivery_date',
-            'pengajuan_pembelian_non_investasi.order',
+            'pengajuan_pembelian_non_investasi.no_order',
+            'pengajuan_pembelian_non_investasi.order_text',
             'pengajuan_pembelian_non_investasi.pr_number',
             'pengajuan_pembelian_non_investasi.document_date',
             'pengajuan_pembelian_non_investasi.recepient',
@@ -197,14 +188,10 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
             'pengajuan_pembelian_non_investasi.jabatan_pemohon',
             'pengajuan_pembelian_non_investasi.penyetuju',
             'pengajuan_pembelian_non_investasi.jabatan_penyetuju',
-            'pengajuan_pembelian_non_investasi.opsional',
-            'pengajuan_pembelian_non_investasi.nama_barang',
-            'pengajuan_pembelian_non_investasi.deskripsi',
 
             // Kolom dari tabel item
             'pengajuan_pembelian_non_investasi_item.id_pengajuan_pembelian_non_investasi_item',
-            'pengajuan_pembelian_non_investasi_item.material_name',
-            'pengajuan_pembelian_non_investasi_item.material_description',
+            'pengajuan_pembelian_non_investasi_item.description',
             'pengajuan_pembelian_non_investasi_item.qty',
             'pengajuan_pembelian_non_investasi_item.unit',
             'pengajuan_pembelian_non_investasi_item.price',
@@ -212,7 +199,7 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
 
             // Kolom dari tabel rekan
             'pengajuan_pembelian_non_investasi_rekan.id_rekanan',
-            'pengajuan_pembelian_non_investasi_rekan.name AS rekanan_name'
+            'pengajuan_pembelian_non_investasi_rekan.name AS rekanan_name',
         ]);
 
         $this->db->join('pengajuan_pembelian_non_investasi_item', 'pengajuan_pembelian_non_investasi_item.id_pengajuan_pembelian_non_investasi = pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi', 'left');
@@ -221,33 +208,34 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
         return $this->db->get($this->table)->row();
     }
 
-
     public function insert($data)
     {
         $this->db->insert('pengajuan_pembelian_non_investasi', $data);
         return $this->db->affected_rows() > 0;
     }
 
-
-    function update($id, $table, $data)
+    public function update($id, $table, $data)
     {
         $this->db->where('id_pengajuan_pembelian_non_investasi', $id);
         $this->db->update($table, $data);
     }
 
-
-    function delete($id, $table)
+    public function delete($id, $table)
     {
         $this->db->where('id_pengajuan_pembelian_non_investasi', $id);
         $this->db->delete($table);
+        $this->db->where('id_pengajuan_pembelian_non_investasi', $id);
+        $this->db->delete("pengajuan_pembelian_non_investasi_item");
+        $this->db->where('id_pengajuan_pembelian_non_investasi', $id);
+        $this->db->delete("pengajuan_pembelian_non_investasi_rekan");
     }
 
-    function get_all()
+    public function get_all()
     {
         return $this->db->get($this->table)->result();
     }
 
-    function get_where($where)
+    public function get_where($where)
     {
         return $this->db->get_where($this->table, $where)->result();
     }

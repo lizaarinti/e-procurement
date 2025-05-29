@@ -12,6 +12,7 @@
                 <form action="#" id="form_non_investasi" class="form-horizontal" method="POST">
                     <div class="form-body">
                         <div class="row">
+                            <input type="hidden" name="id_pengajuan_pembelian_non_investasi" class="form-control">
 
                             <div class="col-md-12">
                                 <div class="form-group">
@@ -23,7 +24,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>Document Date</label>
-                                    <input type="date" name="document_date" class="form-control" value="<?= date('Y-m-d') ?>" readonly>
+                                    <input type="date" name="document_date" class="form-control" value="<?php echo date('Y-m-d') ?>" readonly>
                                 </div>
                             </div>
 
@@ -50,25 +51,16 @@
 
                             <div class="col-md-12">
                                 <div class="form-group">
+                                    <label>No Order</label>
+                                    <input type="text" name="no_order" class="form-control" placeholder="">
+                                </div>
+                            </div>
+                            <div class="col-md-12">
+                                <div class="form-group">
                                     <label>Order Text</label>
-                                    <input type="text" name="order" class="form-control" placeholder="">
+                                    <input type="text" name="order_text" class="form-control" placeholder="">
                                 </div>
                             </div>
-
-                            <div class="col-md-12">
-                                <div class="form-group">
-                                    <label>Nama Barang</label>
-                                    <input type="text" name="nama_barang" class="form-control" placeholder="">
-                                </div>
-                            </div>
-
-                            <div class="col-md-12">
-                                <div class="form-group">
-                                    <label>Deskripsi</label>
-                                    <input type="text" name="deskripsi" class="form-control" placeholder="">
-                                </div>
-                            </div>
-
                             <div class="col-md-12">
                                 <div class="form-group">
                                     <label>Location</label>
@@ -83,15 +75,23 @@
                                 </div>
                             </div>
 
-                            <div class="col-md-12">
+                           <div class="col-md-12">
                                 <div class="form-group">
                                     <label>Rekanan yang Disarankan</label>
                                     <div id="vendor_list">
-                                        <input type="text" name="opsional" class="form-control mb-2" placeholder="Vendor 1">
+                                    <div class="input-group mb-2">
+                                        <input type="text" name="nameRekanan[]" class="form-control" placeholder="Vendor 1">
+                                        <div class="input-group-append">
+                                        <button class="btn btn-danger btn-sm" type="button" onclick="removeRekanan(this)">
+                                            <i class="fe-trash-2"></i>
+                                        </button>
+                                        </div>
+                                    </div>
                                     </div>
                                     <button type="button" class="btn btn-secondary btn-sm mt-2" onclick="addRekanan()">+ Tambah Rekanan</button>
                                 </div>
                             </div>
+
 
 
                             <div class="col-md-6">

@@ -28,7 +28,7 @@
           <button type="button" class="btn btn-success btn-sm" onclick="loadForm('investasi')">
             <i class="fe-plus-square"></i> Tambah PR Investasi
           </button>
-          <button type="button" class="btn btn-info btn-sm" onclick="loadForm('non-investasi')">
+          <button type="button" class="btn btn-info btn-sm" onclick="add()">
             <i class="fe-plus-square"></i> Tambah PR Non-Investasi
           </button>
           <button type="button" class="btn btn-primary btn-sm" onclick="reload_table()">
@@ -39,8 +39,8 @@
       <!-- Breadcrumb -->
       <div>
         <ol class="breadcrumb m-0">
-          <li class="breadcrumb-item"><a href="javascript:void(0);"><?= $m ?></a></li>
-          <li class="breadcrumb-item active"><?= $ml ?></li>
+          <li class="breadcrumb-item"><a href="javascript:void(0);"><?php echo $m ?></a></li>
+          <li class="breadcrumb-item active"><?php echo $ml ?></li>
         </ol>
       </div>
     </div>
@@ -65,7 +65,8 @@
               <th>Lokasi</th>
               <th>Alamat</th>
               <th>Tanggal Pengiriman</th>
-              <th>Order</th>
+              <th>No Order</th>
+              <th>Order Text</th>
               <th>PR Number</th>
               <th>Document Date</th>
               <th>Recepient</th>
@@ -85,16 +86,17 @@
   </div>
 </div>
 
-<!-- Modal Container: akan diisi via AJAX -->
-<div id="modal_content"></div>
-<?php //$this->load->view('admin/pengaju/purchase_request/form_non_investasi.php') 
+<?php $this->load->view('/pengaju/purchase_request/form_non_investasi.php');
 ?>
-<?php $this->load->view('templates/includes/footer') ?>
+
+</div>
+</div>
+<?php $this->load->view('templates/includes/footer')?>
 
 <script type="text/javascript">
   var save_method;
   var table;
-  var base_url = '<?= base_url(); ?>';
+  var base_url = '<?php echo base_url(); ?>';
 
   $(document).ready(function() {
     table = $('#table_non_investasi').DataTable({
@@ -120,11 +122,24 @@
     });
   });
 
+  function add() {
+    save_method = 'add';
+    $('#form_non_investasi')[0].reset(); // reset form on modals
+    $('.form-group').removeClass('has-error'); // clear error class
+    $('.help-block').empty(); // clear error string
+    $('#modal_form_non_investasi').modal('show');
+  }
+
+
+  // ga kepake lagi
   function loadForm(jenis) {
+    save_method = 'add'; // Tambah baris ini
     $.ajax({
       url: base_url + 'purchase_request/create/' + jenis,
       type: "GET",
       success: function(response) {
+        console.log(response);
+
         $('#modal_content').html(response);
         if (jenis === 'investasi') {
           $('#modal_form_investasi').modal('show');
@@ -142,48 +157,53 @@
     table.ajax.reload(null, false);
   }
 
-  function save_non_investasi() {
-    $('#btnSaveNonInvestasi').text('saving...').attr('disabled', true);
-    let url = (save_method == 'add') ?
-      base_url + "Purchase_request/insert" :
-      base_url + "Purchase_request/update";
+function save_non_investasi() {
+  $('#btnSaveNonInvestasi').text('saving...').attr('disabled', true);
 
-    let formId = (save_method == 'add') ? '#form_non_investasi' : '#form_non_investasi';
-    var formData = new FormData($(formId)[0]);
+  let url = (save_method == 'add') ?
+    base_url + "Purchase_request/insert" :
+    base_url + "Purchase_request/update/" +  $('[name="id_pengajuan_pembelian_non_investasi"]').val();
 
-    $.ajax({
-      url: url,
-      type: "POST",
-      data: formData,
-      contentType: false,
-      processData: false,
-      dataType: "JSON",
-      success: function(data) {
+  let formId = '#form_non_investasi';
+  var formData = new FormData($(formId)[0]);
+
+  $.ajax({
+    url: url,
+    type: "POST",
+    data: formData,
+    contentType: false,
+    processData: false,
+    dataType: "JSON",
+    success: function(data) {
         if (data.status) {
           $('.modal').modal('hide');
           reload_table();
-          $.toast({
-            text: data.message || "Data berhasil disimpan",
-            heading: 'Success',
-            icon: 'success',
-            showHideTransition: 'fade',
-            hideAfter: 3000,
-            position: 'bottom-right',
-          });
-        } else {
-          for (var i = 0; i < data.inputerror.length; i++) {
-            $('[name="' + data.inputerror[i] + '"]').parent().addClass('has-error');
-            $('[name="' + data.inputerror[i] + '"]').next().text(data.error_string[i]);
-          }
+          Swal.fire({
+          icon: 'success',
+          title: 'Berhasil!',
+          text: data.message || "Data berhasil disimpan",
+          showConfirmButton: false,
+          timer: 2000
+        }).then(() => {
+          $('.modal').modal('hide');
+          reload_table();
+        });
+
+      } else {
+        for (var i = 0; i < data.inputerror.length; i++) {
+          $('[name="' + data.inputerror[i] + '"]').parent().addClass('has-error');
+          $('[name="' + data.inputerror[i] + '"]').next().text(data.error_string[i]);
         }
-        $('#btnSaveNonInvestasi').html('<i class="fe-save"></i> Save').attr('disabled', false);
-      },
-      error: function() {
-        alert('Terjadi kesalahan saat menyimpan data.');
-        $('#btnSaveNonInvestasi').text('Save').attr('disabled', false);
       }
-    });
-  }
+      $('#btnSaveNonInvestasi').html('<i class="fe-save"></i> Save').attr('disabled', false);
+    },
+    error: function() {
+      alert('Terjadi kesalahan saat menyimpan data.');
+      $('#btnSaveNonInvestasi').text('Save').attr('disabled', false);
+    }
+  });
+}
+
 
   function deletedata(id) {
     Swal.fire({
@@ -196,7 +216,7 @@
       confirmButtonText: 'Ya, hapus!',
       cancelButtonText: 'Batal'
     }).then((result) => {
-      if (result.isConfirmed) {
+      if (result.value) {
         $.ajax({
           url: base_url + "Purchase_request/delete",
           type: "POST",
@@ -227,6 +247,31 @@
     });
   }
 
+  function addItem() {
+        let row = `
+      <tr>
+        <td><input type="text" name="item[]" class="form-control"></td>
+        <td><input type="text" name="material_number[]" class="form-control"></td>
+        <td><textarea name="description[]" class="form-control" rows="3"></textarea></td>
+        <td><input type="number" name="qty[]" class="form-control"></td>
+        <td><input type="text" name="unit[]" class="form-control"></td>
+        <td><input type="number" name="price[]" class="form-control"></td>
+        <td>
+          <select name="currency[]" class="form-control">
+            <option value="IDR">Rupiah</option>
+            <option value="USD">USD</option>
+          </select>
+        </td>
+        <td><input type="text" name="note[]" class="form-control"></td>
+        <td><button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)">Hapus</button></td>
+      </tr>`;
+        document.querySelector('#tabel_items tbody').insertAdjacentHTML('beforeend', row);
+    }
+
+    function removeRow(btn) {
+        btn.closest('tr').remove();
+    }
+
   function update(id_encrypted) {
     save_method = 'update';
     $('#form_non_investasi')[0].reset();
@@ -238,21 +283,64 @@
       type: "GET",
       dataType: "JSON",
       success: function(data) {
+        // Data utama
         $('[name="id_pengajuan_pembelian_non_investasi"]').val(data.id_pengajuan_pembelian_non_investasi);
         $('[name="document_date"]').val(data.document_date);
         $('[name="delivery_date"]').val(data.delivery_date);
-        $('[name="order_text"]').val(data.order);
+        $('[name="no_order"]').val(data.no_order);
+        $('[name="order_text"]').val(data.order_text);
         $('[name="location"]').val(data.location);
         $('[name="address"]').val(data.address);
         $('[name="pemohon_nama"]').val(data.pemohon);
-        $('[name="pemohon_jabatan"]').val(data.jabatan_pemohon);
+        $('[name="jabatan_pemohon"]').val(data.jabatan_pemohon);
         $('[name="penyetuju_nama"]').val(data.penyetuju);
-        $('[name="penyetuju_jabatan"]').val(data.jabatan_penyetuju);
+        $('[name="jabatan_penyetuju"]').val(data.jabatan_penyetuju);
         $('[name="recepient"]').val(data.recepient);
         $('[name="requisitioner"]').val(data.requisitioner);
-        $('[name="opsional"]').val(data.opsional);
-        $('[name="nama_barang"]').val(data.nama_barang);
-        $('[name="deskripsi"]').val(data.deskripsi);
+
+        // --- Render Item ---
+        let itemsBody = document.querySelector('#tabel_items tbody');
+        itemsBody.innerHTML = ''; // clear existing
+
+        data.items.forEach(item => {
+          let row = `
+            <tr>
+              <td><input type="text" name="item[]" class="form-control" value="${item.item}"></td>
+              <td><input type="text" name="material_number[]" class="form-control" value="${item.material_number}"></td>
+              <td><textarea name="description[]" class="form-control" rows="3">${item.description}</textarea></td>
+              <td><input type="number" name="qty[]" class="form-control" value="${item.qty}"></td>
+              <td><input type="text" name="unit[]" class="form-control" value="${item.unit}"></td>
+              <td><input type="number" name="price[]" class="form-control" value="${item.price}"></td>
+              <td>
+                <select name="currency[]" class="form-control" >
+                  <option value="IDR" ${item.currency == 'IDR' ? 'selected' : ''}>Rupiah</option>
+                  <option value="USD" ${item.currency == 'USD' ? 'selected' : ''}>USD</option>
+                </select>
+              </td>
+              <td><input type="text" name="note[]" class="form-control" value="${item.note}"></td>
+              <td><button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)">Hapus</button></td>
+            </tr>
+          `;
+          itemsBody.insertAdjacentHTML('beforeend', row);
+        });
+
+        // --- Render Rekanan ---
+        let vendorList = document.getElementById("vendor_list");
+        vendorList.innerHTML = ''; // clear existing
+
+        data.rekanan.forEach(rekan => {
+          const wrapper = document.createElement("div");
+          wrapper.className = "input-group mb-2";
+          wrapper.innerHTML = `
+            <input type="text" name="nameRekanan[]" class="form-control" value="${rekan.name}">
+            <div class="input-group-append">
+              <button class="btn btn-danger btn-sm" type="button" onclick="removeRekanan(this)">
+                <i class="fe-trash-2"></i>
+              </button>
+            </div>
+          `;
+          vendorList.appendChild(wrapper);
+        });
 
         $('#modal_form_non_investasi').modal('show');
         $('.modal-title').text('Edit Purchase Request');
@@ -262,4 +350,34 @@
       }
     });
   }
+
+
+  function addRekanan() {
+    const vendorList = document.getElementById("vendor_list");
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "input-group mb-2";
+
+    wrapper.innerHTML = `
+      <input type="text" name="nameRekanan[]" class="form-control" placeholder="Vendor lainnya">
+      <div class="input-group-append">
+        <button class="btn btn-danger btn-sm" type="button" onclick="removeRekanan(this)">
+          <i class="fe-trash-2"></i>
+        </button>
+      </div>
+    `;
+
+    vendorList.appendChild(wrapper);
+  }
+
+  function removeRekanan(button) {
+    const inputGroup = button.closest('.input-group');
+    if (inputGroup) {
+      inputGroup.remove();
+    }
+  }
+
+
+  // 
+
 </script>
