@@ -146,9 +146,9 @@
     $('#btnSaveNonInvestasi').text('saving...').attr('disabled', true);
     let url = (save_method == 'add') ?
       base_url + "Purchase_request/insert" :
-      // base_url + "Purchase_request/update";
+      base_url + "Purchase_request/update";
 
-      let formId = (save_method == 'add') ? '#form_non_investasi' : '#form_non_investasi';
+    let formId = (save_method == 'add') ? '#form_non_investasi' : '#form_non_investasi';
     var formData = new FormData($(formId)[0]);
 
     $.ajax({
