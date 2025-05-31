@@ -62,6 +62,7 @@
               <th>No</th>
               <th>Aksi</th>
               <th>Detail</th>
+              <th>Status</th>
               <th>Lokasi</th>
               <th>Alamat</th>
               <th>Tanggal Pengiriman</th>
@@ -108,7 +109,7 @@
         "type": "POST"
       },
       "columnDefs": [{
-        "targets": [0, 1, 2],
+        "targets": [0, 1, 2, 3],
         "orderable": false
       }]
     });
@@ -377,6 +378,81 @@ function save_non_investasi() {
     }
   }
 
+  // FUNGSI BARU UNTUK MENAMPILKAN MODAL APPROVAL
+function show_approval_modal(id_encrypted) {
+    // Mengisi nilai hidden input di dalam modal dengan ID pengajuan yang dienkripsi
+    $('#id_pengajuan_approval').val(id_encrypted);
+    // Menampilkan modal approval
+    $('#modal_approval').modal('show');
+    console.log('show_approval_modal called with ID:', id_encrypted); // Baris untuk debugging
+    console.log('Modal target:', $('#modal_approval')); // Baris untuk debugging
+}
+
+// FUNGSI BARU UNTUK SUBMIT STATUS APPROVAL KE CONTROLLER
+function submit_approval_status(new_status) {
+    var id_pengajuan_encrypted = $('#id_pengajuan_approval').val(); // Ambil ID dari hidden input
+    var status_text = new_status.charAt(0).toUpperCase() + new_status.slice(1); // Untuk pesan konfirmasi (Direview, Disetujui, Ditolak)
+
+    // Menggunakan SweetAlert untuk konfirmasi (sesuai dengan style yang sudah ada di kode Anda)
+    Swal.fire({
+        title: 'Anda yakin?',
+        text: "Anda akan mengubah status pengajuan menjadi '" + status_text + "'. Tindakan ini tidak dapat diubah dengan mudah.",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#3085d6', // Warna tombol konfirmasi
+        cancelButtonColor: '#d33',    // Warna tombol batal
+        confirmButtonText: 'Ya, ubah status!',
+        cancelButtonText: 'Batal'
+    }).then((result) => {
+        if (result.isConfirmed) { // 'isConfirmed' untuk versi SweetAlert2 yang lebih baru, 'value' untuk versi lama
+            // Jika pengguna mengkonfirmasi, kirim request AJAX
+            $.ajax({
+                url: base_url + "Purchase_request/update_status", // URL ke controller
+                type: "POST",
+                data: {
+                    id_pengajuan: id_pengajuan_encrypted, // Nama parameter sesuai controller
+                    status: new_status                    // Nama parameter sesuai controller
+                },
+                dataType: "JSON",
+                success: function(response) {
+                    if (response.status) {
+                        $('#modal_approval').modal('hide'); // Sembunyikan modal approval
+                        reload_table(); // Muat ulang DataTables untuk menampilkan status terbaru
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Berhasil!',
+                            text: response.message || "Status pengajuan berhasil diperbarui.",
+                            showConfirmButton: false, // Tidak perlu tombol OK, otomatis hilang
+                            timer: 2000 // Notifikasi hilang setelah 2 detik
+                        });
+                    } else {
+                        // Jika ada pesan error spesifik dari controller
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Gagal!',
+                            text: response.message || "Gagal memperbarui status pengajuan.",
+                        });
+                    }
+                },
+                error: function(jqXHR, textStatus, errorThrown) {
+                    // Error pada request AJAX itu sendiri
+                    $('#modal_approval').modal('hide'); // Sembunyikan modal jika terjadi error AJAX
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error Tidak Diketahui!',
+                        text: "Terjadi kesalahan pada server atau koneksi. Silakan coba lagi. Pesan: " + errorThrown,
+                    });
+                    console.error("AJAX Error:", textStatus, errorThrown, jqXHR.responseText);
+                }
+            });
+        }
+    });
+}
+
+// Pastikan fungsi reload_table() sudah ada dan berfungsi
+// function reload_table() {
+//    table.ajax.reload(null, false); // false = pagination tidak reset
+// }
 
   // 
 

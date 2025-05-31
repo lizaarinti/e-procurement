@@ -173,4 +173,30 @@
                             </div>
                         </div>
                     </div>
+                    <div class="modal fade" id="modal_approval" tabindex="-1" role="dialog" aria-labelledby="approvalModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-sm" role="document"> <div class="modal-content">
+            <div class="modal-header badge-info"> <h5 class="modal-title" id="approvalModalLabel">Proses Approval Pengajuan</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p>Pilih tindakan approval untuk pengajuan ini:</p>
+                <input type="hidden" id="id_pengajuan_approval" name="id_pengajuan_approval">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-info waves-effect waves-light" onclick="submit_approval_status('direview')">
+                    <i class="fas fa-search-plus"></i> Review
+                </button>
+                <button type="button" class="btn btn-success waves-effect waves-light" onclick="submit_approval_status('disetujui')">
+                    <i class="fas fa-check"></i> Setujui
+                </button>
+                <button type="button" class="btn btn-danger waves-effect waves-light" onclick="submit_approval_status('ditolak')">
+                    <i class="fas fa-times"></i> Tolak
+                </button>
+                <button type="button" class="btn btn-secondary waves-effect waves-light" data-dismiss="modal">Batal</button>
+            </div>
+        </div>
+    </div>
+</div>
             </div>
