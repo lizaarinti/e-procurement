@@ -26,10 +26,10 @@
       <div>
         <?php if ($this->App->aplikasi()['role_id'] != 3): ?>
         <div class="btn-group">
-          <button type="button" class="btn btn-success btn-sm" onclick="loadForm('investasi')">
+          <button type="button" class="btn btn-success btn-sm" onclick="add('investasi')">
             <i class="fe-plus-square"></i> Tambah PR Investasi
           </button>
-          <button type="button" class="btn btn-info btn-sm" onclick="add()">
+          <button type="button" class="btn btn-info btn-sm" onclick="add('non_investasi')">
             <i class="fe-plus-square"></i> Tambah PR Non-Investasi
           </button>
           <button type="button" class="btn btn-primary btn-sm" onclick="reload_table()">
@@ -132,6 +132,7 @@
     </div> <!-- end col -->
 </div>
 
+<?php $this->load->view('/pengaju/purchase_request/form_investasi.php'); ?>
 <?php $this->load->view('/pengaju/purchase_request/form_non_investasi.php'); ?>
 <?php $this->load->view('pengaju/purchase_request/detail_non_investasi'); ?>
 
@@ -168,12 +169,19 @@
     });
   });
 
-  function add() {
+  function add($type) {
     save_method = 'add';
-    $('#form_non_investasi')[0].reset(); // reset form on modals
-    $('.form-group').removeClass('has-error'); // clear error class
-    $('.help-block').empty(); // clear error string
-    $('#modal_form_non_investasi').modal('show');
+    if($type == 'investasi') {
+      $('#form_investasi')[0].reset(); // reset form on modals
+      $('.form-group').removeClass('has-error'); // clear error class
+      $('.help-block').empty(); // clear error string
+      $('#modal_form_investasi').modal('show');
+    }else{
+      $('#form_non_investasi')[0].reset(); // reset form on modals
+      $('.form-group').removeClass('has-error'); // clear error class
+      $('.help-block').empty(); // clear error string
+      $('#modal_form_non_investasi').modal('show');
+    }
   }
 
 
