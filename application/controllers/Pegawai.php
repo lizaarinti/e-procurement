@@ -823,7 +823,7 @@ class Pegawai extends CI_Controller
             $data['image'] = $upload;
         }
 
-        $insert = $this->pegawai->insert("pegawai", $data);
+        $insert = $this->pegawai->insert($data);
         echo json_encode(array("status" => TRUE));
     }
 
