@@ -11,6 +11,7 @@ class Purchase_request extends CI_Controller
         is_logged_in();
         $this->load->model('M_pengajuan_pembelian_non_investasi', 'purchase_request');
         $this->load->model('App');
+        $this->load->library('upload');
     }
 
     public function index()
@@ -66,20 +67,39 @@ class Purchase_request extends CI_Controller
             $actions = '';
             // Tombol aksi berdasarkan role_id
             // Misalkan role_id 1 = Super Admin, role_id 2 = Admin biasa, role_id 3 = Approver
-            if ($this->App->aplikasi()['role_id'] == 1 || $this->App->aplikasi()['role_id'] == 2) {
-                $actions .= '<a href="javascript:void(0)" title="Update" class="btn-xs btn-primary waves-effect waves-light mr-1" onclick="update(' . "'" . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . "'" . ')"><i class="fas fa-edit"></i> Update </a>';
-                $actions .= '<a href="javascript:void(0)" title="Hapus" class="btn-xs btn-danger waves-effect waves-light" onclick="deletedata(' . "'" . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . "'" . ')"><i class="fas fa-trash"></i> Delete </a>';
+            if (in_array($this->App->aplikasi()['role_id'], [1, 2])) {
+                $id        = "'" . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . "'";
+                $btnUpdate = '<button href="javascript:void(0)" title="Update" class="btn-xs btn-primary waves-effect waves-light mr-1" %s onclick="update(' . $id . ')"><i class="fas fa-edit"></i> Update </button>';
+                $btnDelete = '<button href="javascript:void(0)" title="Hapus" class="btn-xs btn-danger waves-effect waves-light" %s onclick="deletedata(' . $id . ')"><i class="fas fa-trash"></i> Delete </button>';
+
+                switch ($purchase_request_item->status) {
+                    case 'diproses':
+                    case 'disetujui':
+                        $actions .= sprintf($btnUpdate, 'disabled') . sprintf($btnDelete, 'disabled');
+                        break;
+                    case 'ditolak':
+                        $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, 'disabled');
+                        break;
+                    case 'direview':
+                        $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, '');
+                        break;
+                }
             }
 
             // Tombol Approval untuk role_id 3 (Approver)
             // Tombol ini hanya muncul jika status pengajuan adalah 'diproses' atau 'direview'
             if ($this->App->aplikasi()['role_id'] == 3) {
                 if ($purchase_request_item->status == 'diproses' || $purchase_request_item->status == 'direview') {
-                     $actions .= '<a href="javascript:void(0)" title="Approval" class="btn-xs btn-success waves-effect waves-light" onclick="show_approval_modal(' . "'" . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . "'" . ')"><i class="fas fa-check-circle"></i> Approval </a>';
+                    $actions .= '<a href="javascript:void(0)" title="Approval" class="btn-xs btn-success waves-effect waves-light" onclick="show_approval_modal(' . "'" . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . "'" . ')"><i class="fas fa-check-circle"></i> Approval </a>';
+                } else {
+                    $actions .= $purchase_request_item->status == 'disetujui'
+                    ? '<span class="badge badge-success">Disetujui</span>'
+                    : '<span class="badge badge-danger">Ditolak</span>';
+
                 }
             }
             $row[] = $actions; // Kolom Aksi (bisa berisi Update, Delete, atau Approval)
-            // --- AKHIR PERUBAHAN UNTUK TOMBOL AKSI DAN APPROVAL ---
+                               // --- AKHIR PERUBAHAN UNTUK TOMBOL AKSI DAN APPROVAL ---
 
             $row[] = '<a href="' . base_url() . 'purchase_request/detail/' . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . '" title="Detail Pengajuan" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-search"></i> Detail </a>';
 
@@ -102,7 +122,7 @@ class Purchase_request extends CI_Controller
                     $status_badge = '<span class="badge badge-secondary">' . ucfirst($purchase_request_item->status) . '</span>';
             }
             $row[] = $status_badge; // Kolom Status baru
-            // --- AKHIR PENAMBAHAN KOLOM STATUS ---
+                                    // --- AKHIR PENAMBAHAN KOLOM STATUS ---
 
             $row[] = $purchase_request_item->location;
             $row[] = $purchase_request_item->address;
@@ -141,71 +161,42 @@ class Purchase_request extends CI_Controller
         return $id;
     }
 
-    // TAMBAHKAN FUNGSI BARU INI:
-    public function update_status()
-    {
-        // Pastikan hanya role yang berhak (misal role_id 3) yang bisa akses
-        if ($this->App->aplikasi()['role_id'] != 3) { // Sesuaikan role_id jika berbeda
-             echo json_encode(["status" => false, "message" => "Anda tidak memiliki hak akses untuk aksi ini."]);
-             return;
-        }
-
-        $id_encrypted = $this->input->post('id_pengajuan'); // Ambil ID yang di-encrypt dari AJAX
-        $new_status   = $this->input->post('status');       // Ambil status baru dari AJAX
-
-        if (empty($id_encrypted) || empty($new_status)) {
-            echo json_encode(["status" => false, "message" => "Data tidak lengkap (ID atau status kosong)."]);
-            return;
-        }
-
-        // Validasi status yang diperbolehkan
-        $allowed_statuses = ['direview', 'disetujui', 'ditolak'];
-        if (!in_array(strtolower($new_status), $allowed_statuses)) { // strtolower untuk konsistensi
-            echo json_encode(["status" => false, "message" => "Status tidak valid."]);
-            return;
-        }
-
-        try {
-            $id = decrypt_url($id_encrypted); // Dekripsi ID
-            if (!$id) {
-                // Gagal dekripsi bisa karena ID salah atau kunci enkripsi berbeda
-                log_message('error', 'Gagal dekripsi ID pada update_status. Encrypted ID: ' . $id_encrypted);
-                echo json_encode(["status" => false, "message" => "ID pengajuan tidak valid atau tidak dapat didekripsi."]);
-                return;
-            }
-
-            $data_update = [
-                'status' => strtolower($new_status), // Simpan status dalam huruf kecil
-                // Anda bisa menambahkan kolom lain jika perlu, misal:
-                // 'approved_by_user_id' => $this->session->userdata('user_id'),
-                // 'approval_timestamp' => date('Y-m-d H:i:s'),
-            ];
-
-            // Panggil model untuk update. Diasumsikan model->update mengembalikan true/false
-            $updated = $this->purchase_request->update($id, 'pengajuan_pembelian_non_investasi', $data_update);
-
-            if ($updated) {
-                echo json_encode(["status" => true, "message" => "Status berhasil diperbarui menjadi '" . ucfirst($new_status) . "'"]);
-            } else {
-                echo json_encode(["status" => false, "message" => "Gagal memperbarui status di database."]);
-            }
-
-        } catch (Exception $e) {
-            log_message('error', 'Error pada Purchase_request/update_status: ' . $e->getMessage() . ' | Encrypted ID: ' . $id_encrypted);
-            echo json_encode(["status" => false, "message" => "Terjadi kesalahan internal: " . $e->getMessage()]);
-        }
-    }
     public function insert()
     {
         $post         = $this->input->post();
         $id_pengajuan = $this->generate_id_pengajuan_pembelian_non_investasi();
+        $file_name    = '';
 
-        // DEBUG: log semua post data
-        log_message('error', 'POST Data Insert: ' . print_r($post, true));
+        if (! empty($_FILES['berkas_memo']['name'])) {
+            $config['upload_path']   = "./image/memo";
+            $config['allowed_types'] = 'jpg|jpeg|png|pdf|docx|xlsx';
+            $config['max_size']      = 2048; // dalam KB (2MB)
+
+            $this->load->library('upload', $config);
+            $this->upload->initialize($config);
+            if (! $this->upload->do_upload('berkas_memo')) {
+                echo json_encode([
+                    'status'  => false,
+                    'message' => $this->upload->display_errors('', ''),
+                ]);
+                return;
+            } else {
+                $upload_data = $this->upload->data();
+                $file_name   = $upload_data['file_name'];
+
+            }
+        } else {
+            echo json_encode([
+                'status'  => false,
+                'message' => 'File belum dipilih.',
+            ]);
+            return;
+        }
 
         $data = [
             'id_pengajuan_pembelian_non_investasi' => $id_pengajuan,
-            'pr_number'                            => $id_pengajuan,
+            'pr_number'                            => $post['pr_number'] ?? '',
+            'jenis_pengadaan'                      => $post['jenis_pengadaan'] ?? '',
             'document_date'                        => $post['document_date'] ?? date('Y-m-d'),
             'delivery_date'                        => $post['delivery_date'] ?? date('Y-m-d'),
             'recepient'                            => $post['recepient'] ?? '',
@@ -219,6 +210,8 @@ class Purchase_request extends CI_Controller
             'penyetuju'                            => $post['penyetuju_nama'] ?? '',
             'jabatan_penyetuju'                    => $post['jabatan_penyetuju'] ?? '',
             'status'                               => 'diproses',
+            'total_pengajuan'                      => 1,
+            'memo'                                 => $upload_data['file_name'] ?? '',
         ];
 
         $insert_header = $this->purchase_request->insert($data);
@@ -351,6 +344,14 @@ class Purchase_request extends CI_Controller
         $id   = str_replace("'", "", $this->input->post('id_pengajuan_pembelian_non_investasi'));
         $post = $this->input->post();
 
+        $status_pengajuan = $this->db->get_where('pengajuan_pembelian_non_investasi', ['id_pengajuan_pembelian_non_investasi' => $id])->row()->status;
+        $total_pengajuan  = $this->db->get_where('pengajuan_pembelian_non_investasi', ['id_pengajuan_pembelian_non_investasi' => $id])->row()->total_pengajuan;
+
+        if ($status_pengajuan == 'ditolak') {
+            $status_pengajuan = "diproses";
+            $total_pengajuan  = $total_pengajuan + 1;
+        }
+
         $data = [
             'document_date'     => str_replace("'", "", $post['document_date']),
             'delivery_date'     => str_replace("'", "", $post['delivery_date']),
@@ -364,6 +365,8 @@ class Purchase_request extends CI_Controller
             'jabatan_penyetuju' => str_replace("'", "", $post['jabatan_penyetuju']),
             'recepient'         => str_replace("'", "", $post['recepient']),
             'requisitioner'     => str_replace("'", "", $post['requisitioner']),
+            'status'            => str_replace("'", "", $status_pengajuan),
+            'total_pengajuan'   => str_replace("'", "", $total_pengajuan),
         ];
 
         // Update data utama
@@ -486,14 +489,79 @@ class Purchase_request extends CI_Controller
         }
     }
 
-    // untuk approval user 
+    // untuk approval user
     public function approval()
     {
-        $id = str_replace("'", "", $this->input->post('id'));
+        $id   = str_replace("'", "", $this->input->post('id'));
         $data = [
-            'status'     => str_replace("'", "", $post['status']),
+            'status' => str_replace("'", "", $post['status']),
         ];
         $this->purchase_request->update($id, 'pengajuan_pembelian_non_investasi', $data);
         echo json_encode(["status" => true]);
     }
+
+    // TAMBAHKAN FUNGSI BARU INI:
+    public function update_status()
+    {
+                                                      // Pastikan hanya role yang berhak (misal role_id 3) yang bisa akses
+        if ($this->App->aplikasi()['role_id'] != 3) { // Sesuaikan role_id jika berbeda
+            echo json_encode(["status" => false, "message" => "Anda tidak memiliki hak akses untuk aksi ini."]);
+            return;
+        }
+
+        $id_encrypted     = $this->input->post('id_pengajuan');     // Ambil ID yang di-encrypt dari AJAX
+        $new_status       = $this->input->post('status');           // Ambil status baru dari AJAX
+        $catatan_approval = $this->input->post('catatan_approval'); // Ambil status baru dari AJAX
+
+        json_encode(["status" => false, "message" => $new_status]);
+        if (empty($id_encrypted) || empty($new_status)) {
+            echo json_encode(["status" => false, "message" => "Data tidak lengkap (ID atau status kosong)."]);
+            return;
+        }
+
+        // Validasi status yang diperbolehkan
+        $allowed_statuses = ['direview', 'disetujui', 'ditolak'];
+        if (! in_array(strtolower($new_status), $allowed_statuses)) { // strtolower untuk konsistensi
+            echo json_encode(["status" => false, "message" => "Status tidak valid."]);
+            return;
+        }
+
+        try {
+            $id = decrypt_url($id_encrypted); // Dekripsi ID
+            if (! $id) {
+                // Gagal dekripsi bisa karena ID salah atau kunci enkripsi berbeda
+                log_message('error', 'Gagal dekripsi ID pada update_status. Encrypted ID: ' . $id_encrypted);
+                echo json_encode(["status" => false, "message" => "ID pengajuan tidak valid atau tidak dapat didekripsi."]);
+                return;
+            }
+
+            if ($new_status === 'ditolak' && empty($catatan_approval)) {
+                echo json_encode(["status" => false, "message" => "Anda perlu menyertakan catatan penolakan."]);
+                return;
+            }
+
+            $catatan_approval = $new_status == "ditolak" ? $catatan_approval : "-";
+            $data_update      = [
+                'status'  => strtolower($new_status),       // Simpan status dalam huruf kecil
+                'catatan' => strtolower($catatan_approval), // Simpan status dalam huruf kecil
+                                                            // Anda bisa menambahkan kolom lain jika perlu, misal:
+                                                            // 'approved_by_user_id' => $this->session->userdata('user_id'),
+                                                            // 'approval_timestamp' => date('Y-m-d H:i:s'),
+            ];
+
+            // Panggil model untuk update. Diasumsikan model->update mengembalikan true/false
+            $updated = $this->purchase_request->update($id, 'pengajuan_pembelian_non_investasi', $data_update);
+
+            if ($updated) {
+                echo json_encode(["status" => true, "message" => "Status berhasil diperbarui menjadi '" . ucfirst($new_status) . "'"]);
+            } else {
+                echo json_encode(["status" => false, "message" => "Gagal memperbarui status di database."]);
+            }
+
+        } catch (Exception $e) {
+            log_message('error', 'Error pada Purchase_request/update_status: ' . $e->getMessage() . ' | Encrypted ID: ' . $id_encrypted);
+            echo json_encode(["status" => false, "message" => "Terjadi kesalahan internal: " . $e->getMessage()]);
+        }
+    }
+
 }

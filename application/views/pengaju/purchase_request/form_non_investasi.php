@@ -17,7 +17,18 @@
                             <div class="col-md-12">
                                 <div class="form-group">
                                     <label>PR Number</label>
-                                    <input type="text" name="pr_number" class="form-control" placeholder="Auto Generate" readonly>
+                                    <input type="text" name="pr_number" class="form-control" placeholder="PR Number">
+                                </div>
+                            </div>
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label>Jenis Pengadaan</label>
+                                        <select class="form-control" id="jenis_pengadaan" name="jenis_pengadaan">
+                                        <option default>--- Pilih ---</option>
+                                        <option value="barang">Barang</option>
+                                        <option value="jasa_konsultasi">Jasa Konsultasi</option>
+                                        <option value="jasa_kontruksi">Jasa Konstruksi</option>
+                                    </select>
                                 </div>
                             </div>
 
@@ -124,7 +135,7 @@
                             </div>
 
 
-                            <div class="col-md-12">
+                            <div class="col-md-12 mb-2">
                                 <label>Daftar Barang / Jasa</label>
                                 <div class="table-responsive">
                                     <table class="table table-bordered" id="tabel_items" style="min-width:900px;">
@@ -165,6 +176,18 @@
                                 <button type="button" class="btn btn-secondary btn-sm" onclick="addItem()">+ Tambah Item</button>
                             </div>
 
+
+                             <div class="col-md-12 berkas_memo">
+                                <div class="form-group">
+                                    <label for="berkas_memo">Upload Memo<span class="text-danger">*</span></label>
+                                    <div class='custom-file'>
+                                        <input type="file" class="custom-file-input" parsley-trigger="change" required id="berkas_memo" name='berkas_memo'>
+                                        <label class="custom-file-label" id='berkas_memo_name' for="customFile">Choose file...</label>
+                                    </div>
+                                    <span class="help-block text-danger"></span>
+                                </div>
+                            </div>
+
                             <div class="modal-footer">
                                 <button type="button" id="btnSaveNonInvestasi" onclick="save_non_investasi()" class="btn btn-info">
                                     <i class="fe-save"></i> Simpan
@@ -173,7 +196,13 @@
                             </div>
                         </div>
                     </div>
-                    <div class="modal fade" id="modal_approval" tabindex="-1" role="dialog" aria-labelledby="approvalModalLabel" aria-hidden="true">
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="modal_approval" tabindex="-1" role="dialog" aria-labelledby="approvalModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-sm" role="document"> <div class="modal-content">
             <div class="modal-header badge-info"> <h5 class="modal-title" id="approvalModalLabel">Proses Approval Pengajuan</h5>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
@@ -183,20 +212,23 @@
             <div class="modal-body">
                 <p>Pilih tindakan approval untuk pengajuan ini:</p>
                 <input type="hidden" id="id_pengajuan_approval" name="id_pengajuan_approval">
+                <select class="form-control" id="approval_status" name="approval_status">
+                    <option default>--- Pilih ---</option>
+                    <option value="direview">Review</option>
+                    <option value="disetujui">Setuju</option>
+                    <option value="ditolak">Tolak</option>
+                </select>
+                <br>
+                <label for="catatan_approval">Catatan:</label>
+                <textarea class="form-control" rows="5" id="catatan_approval"></textarea>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-info waves-effect waves-light" onclick="submit_approval_status('direview')">
-                    <i class="fas fa-search-plus"></i> Review
-                </button>
-                <button type="button" class="btn btn-success waves-effect waves-light" onclick="submit_approval_status('disetujui')">
-                    <i class="fas fa-check"></i> Setujui
-                </button>
-                <button type="button" class="btn btn-danger waves-effect waves-light" onclick="submit_approval_status('ditolak')">
-                    <i class="fas fa-times"></i> Tolak
+
+                <button type="button" class="btn btn-info waves-effect waves-light" onclick="submit_approval_status()">
+                    Submit
                 </button>
                 <button type="button" class="btn btn-secondary waves-effect waves-light" data-dismiss="modal">Batal</button>
             </div>
         </div>
     </div>
 </div>
-            </div>

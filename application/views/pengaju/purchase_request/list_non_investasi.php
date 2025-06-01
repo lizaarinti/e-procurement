@@ -178,6 +178,9 @@ function save_non_investasi() {
     success: function(data) {
         if (data.status) {
           $('.modal').modal('hide');
+          $("#berkas_memo").val(null);
+          $("#berkas_memo").val(null);
+          $("#berkas_memo_name").html('Choose file...');
           reload_table();
           Swal.fire({
           icon: 'success',
@@ -389,11 +392,16 @@ function show_approval_modal(id_encrypted) {
 }
 
 // FUNGSI BARU UNTUK SUBMIT STATUS APPROVAL KE CONTROLLER
-function submit_approval_status(new_status) {
-    var id_pengajuan_encrypted = $('#id_pengajuan_approval').val(); // Ambil ID dari hidden input
-    var status_text = new_status.charAt(0).toUpperCase() + new_status.slice(1); // Untuk pesan konfirmasi (Direview, Disetujui, Ditolak)
+function submit_approval_status() {
+    let id_pengajuan_encrypted = $('#id_pengajuan_approval').val(); // Ambil ID dari hidden input
+    let status_val = $('#approval_status option:selected').val();
+    let status_text = $('#approval_status option:selected').val();
+    let catatan_approval = $('#catatan_approval').val();
+    console.log(catatan_approval);
 
-    // Menggunakan SweetAlert untuk konfirmasi (sesuai dengan style yang sudah ada di kode Anda)
+    console.log('submit_approval_status called with ID:', id_pengajuan_encrypted);
+    console.log('Selected status:', status_text);
+
     Swal.fire({
         title: 'Anda yakin?',
         text: "Anda akan mengubah status pengajuan menjadi '" + status_text + "'. Tindakan ini tidak dapat diubah dengan mudah.",
@@ -404,14 +412,15 @@ function submit_approval_status(new_status) {
         confirmButtonText: 'Ya, ubah status!',
         cancelButtonText: 'Batal'
     }).then((result) => {
-        if (result.isConfirmed) { // 'isConfirmed' untuk versi SweetAlert2 yang lebih baru, 'value' untuk versi lama
+        if (result.value) { // 'isConfirmed' untuk versi SweetAlert2 yang lebih baru, 'value' untuk versi lama
             // Jika pengguna mengkonfirmasi, kirim request AJAX
-            $.ajax({
+             $.ajax({
                 url: base_url + "Purchase_request/update_status", // URL ke controller
                 type: "POST",
                 data: {
                     id_pengajuan: id_pengajuan_encrypted, // Nama parameter sesuai controller
-                    status: new_status                    // Nama parameter sesuai controller
+                    status: status_val,             // Nama parameter sesuai controller
+                    catatan_approval: catatan_approval              // Nama parameter sesuai controller
                 },
                 dataType: "JSON",
                 success: function(response) {
@@ -449,11 +458,17 @@ function submit_approval_status(new_status) {
     });
 }
 
+
+$('#berkas_memo').on('change',function(){
+    //Untuk Munculkan nama File
+    var fileName = $(this).val();
+    $(this).next('#berkas_memo_name').html(fileName);
+});
 // Pastikan fungsi reload_table() sudah ada dan berfungsi
 // function reload_table() {
 //    table.ajax.reload(null, false); // false = pagination tidak reset
 // }
 
-  // 
+  //
 
 </script>
