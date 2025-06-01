@@ -24,6 +24,7 @@
     <div class="page-title-box d-flex justify-content-between align-items-center">
       <!-- Tombol -->
       <div>
+        <?php if ($this->App->aplikasi()['role_id'] != 3): ?>
         <div class="btn-group">
           <button type="button" class="btn btn-success btn-sm" onclick="loadForm('investasi')">
             <i class="fe-plus-square"></i> Tambah PR Investasi
@@ -35,6 +36,7 @@
             <i class="fe-refresh-cw"></i> Reload
           </button>
         </div>
+        <?php endif; ?>
       </div>
       <!-- Breadcrumb -->
       <div>
@@ -47,48 +49,91 @@
   </div>
 </div>
 
-<!-- end page title -->
-
 <div class="row">
-  <div class="col-sm-12">
-    <div class="card card-border">
-      <div class="card-header border-primary pb-0">
-        <!-- Bisa isi header card jika perlu -->
-      </div>
-      <div class="card-body table-responsive">
-        <table id="table_non_investasi" class="table table-striped table-bordered dt-responsive nowrap" style="width:100%">
-          <thead>
-            <tr>
-              <th>No</th>
-              <th>Aksi</th>
-              <th>Detail</th>
-              <th>Status</th>
-              <th>Lokasi</th>
-              <th>Alamat</th>
-              <th>Tanggal Pengiriman</th>
-              <th>No Order</th>
-              <th>Order Text</th>
-              <th>PR Number</th>
-              <th>Document Date</th>
-              <th>Recepient</th>
-              <th>Requisitioner</th>
-              <th>Pemohon</th>
-              <th>Jabatan Pemohon</th>
-              <th>Penyetuju</th>
-              <th>Jabatan Penyetuju</th>
-            </tr>
-          </thead>
-
-          <tbody>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
+    <div class="col-lg-12">
+        <div class="card card-border">
+            <div class="card-body">
+                <h4 class="header-title mb-3">Pengajuan Pembelian</h4>
+                <ul class="nav nav-tabs nav-bordered" role="tablist">
+                    <li class="nav-item">
+                        <a class="nav-link active" id="home-tab-b1" data-toggle="tab" href="#non-investasi-b1" role="tab" aria-controls="non-investasi-b1" aria-selected="false">
+                            <span class="d-block d-sm-none"><i class="fa fa-home"></i></span>
+                            <span class="d-none d-sm-block">Non Investasi</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="investasi-tab-b1" data-toggle="tab" href="#investasi-b1" role="tab" aria-controls="investasi-b1" aria-selected="true">
+                            <span class="d-block d-sm-none"><i class="fa fa-user"></i></span>
+                            <span class="d-none d-sm-block">Investasi</span>
+                        </a>
+                    </li>
+                </ul>
+                <div class="tab-content">
+                    <div class="tab-pane show active" id="non-investasi-b1" role="tabpanel" aria-labelledby="home-tab-b1">
+                      <div class="card-body table-responsive">
+                        <table id="table_non_investasi" class="table table-striped table-bordered dt-responsive nowrap" style="width:100%">
+                          <thead>
+                            <tr>
+                              <th>No</th>
+                              <th>Aksi</th>
+                              <th>Detail</th>
+                              <th>Status</th>
+                              <th>Lokasi</th>
+                              <th>Alamat</th>
+                              <th>Tanggal Pengiriman</th>
+                              <th>No Order</th>
+                              <th>Order Text</th>
+                              <th>PR Number</th>
+                              <th>Document Date</th>
+                              <th>Recepient</th>
+                              <th>Requisitioner</th>
+                              <th>Pemohon</th>
+                              <th>Jabatan Pemohon</th>
+                              <th>Penyetuju</th>
+                              <th>Jabatan Penyetuju</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <div class="tab-pane" id="investasi-b1" role="tabpanel" aria-labelledby="investasi-tab-b1">
+                      <div class="card-body table-responsive">
+                        <table id="table_investasi" class="table table-striped table-bordered dt-responsive nowrap" style="width:100%">
+                          <thead>
+                            <thead>
+                            <tr>
+                              <th>No</th>
+                              <th>Aksi</th>
+                              <th>Detail</th>
+                              <th>No PR</th>
+                              <th>Perusahaan</th>
+                              <th>Unit Bisnis</th>
+                              <th>Nama Item</th>
+                              <th>Klasifikasi</th>
+                              <th>Sifat</th>
+                              <th>Nilai Investasi</th>
+                              <th>Lokasi</th>
+                              <th>Unit Usaha</th>
+                              <th>Justifikasi</th>
+                              <th>File</th>
+                              <th>Jenis Investasi</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> <!-- end col -->
 </div>
 
-<?php $this->load->view('/pengaju/purchase_request/form_non_investasi.php');
-?>
+<?php $this->load->view('/pengaju/purchase_request/form_non_investasi.php'); ?>
+<?php $this->load->view('pengaju/purchase_request/detail_non_investasi'); ?>
 
 </div>
 </div>
@@ -470,5 +515,51 @@ $('#berkas_memo').on('change',function(){
 // }
 
   //
+
+function show_detail(id_encrypted) {
+  $.ajax({
+    url: '<?php echo base_url("purchase_request/get_by_id/")?>' + id_encrypted,
+    type: 'GET',
+    dataType: 'json',
+    success: function(data) {
+      $('#detail_pr_number').text(data.pr_number);
+      $('#detail_document_date').text(data.document_date);
+      $('#detail_delivery_date').text(data.delivery_date);
+      $('#detail_pemohon').text(data.pemohon);
+      $('#detail_jabatan_pemohon').text(data.jabatan_pemohon);
+      $('#detail_penyetuju').text(data.penyetuju);
+
+      // Detail item
+      let item_html = '';
+      $.each(data.items, function(i, item) {
+        item_html += `<tr>
+                  <td>${i+1}</td>
+                  <td>${item.item}</td>
+                  <td>${item.material_number}</td>
+                  <td>${item.description}</td>
+                  <td>${item.qty}</td>
+                  <td>${item.unit}</td>
+                  <td>${item.price}</td>
+                  <td>${item.currency}</td>
+              </tr>`;
+      });
+      $('#detail_item_list').html(item_html);
+
+//
+      // Detail rekanan
+      let rekanan_html = '';
+      $.each(data.rekanan, function(i, r) {
+        rekanan_html += `<li class="list-group-item">${r.name}</li>`;
+      });
+      $('#detail_rekanan_list').html(rekanan_html);
+
+      $('#modal_detail').modal('show');
+    },
+    error: function(xhr) {
+      alert('Gagal memuat detail: ' + xhr.statusText);
+    }
+  });
+}
+
 
 </script>

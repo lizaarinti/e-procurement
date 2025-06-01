@@ -101,8 +101,7 @@ class Purchase_request extends CI_Controller
             $row[] = $actions; // Kolom Aksi (bisa berisi Update, Delete, atau Approval)
                                // --- AKHIR PERUBAHAN UNTUK TOMBOL AKSI DAN APPROVAL ---
 
-            $row[] = '<a href="' . base_url() . 'purchase_request/detail/' . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . '" title="Detail Pengajuan" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-search"></i> Detail </a>';
-
+            $row[] = '<a href="javascript:void(0)" onclick="show_detail(\'' . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . '\')" title="Detail Purchase Request" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i> Detail </a>';
             // --- AWAL PENAMBAHAN KOLOM STATUS ---
             $status_badge = '';
             switch (strtolower($purchase_request_item->status)) { // strtolower untuk konsistensi
