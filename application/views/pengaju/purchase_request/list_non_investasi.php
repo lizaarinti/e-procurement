@@ -104,21 +104,20 @@
                 <thead>
                   <thead>
                     <tr>
+                    <tr>
                       <th>No</th>
                       <th>Aksi</th>
                       <th>Detail</th>
+                      <th>Status</th>
                       <th>No PR</th>
                       <th>Perusahaan</th>
-                      <th>Unit Bisnis</th>
                       <th>Nama Item</th>
                       <th>Klasifikasi</th>
                       <th>Sifat</th>
                       <th>Nilai Investasi</th>
                       <th>Lokasi</th>
-                      <th>Unit Usaha</th>
-                      <th>Justifikasi</th>
                       <th>File</th>
-                      <th>Jenis Investasi</th>
+                    </tr>
                     </tr>
                   </thead>
                 <tbody>

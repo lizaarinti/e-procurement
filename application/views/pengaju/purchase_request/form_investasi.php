@@ -12,7 +12,7 @@
                 <form action="#" id="form_investasi" class="form-horizontal" method="POST">
                     <div class="form-body">
                         <div class="row">
-                            <!-- Baris 1 -->
+
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="pr_number1">PR Number</label>
@@ -31,7 +31,7 @@
                                 </div>
                             </div>
 
-                            <!-- Baris 2 -->
+
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="perusahaan">Perusahaan</label>
@@ -45,7 +45,7 @@
                                 </div>
                             </div>
 
-                            <!-- Baris 3 -->
+
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="direktur">Direktur</label>
@@ -59,10 +59,10 @@
                                 </div>
                             </div>
 
-                            <!-- Baris 4 -->
+
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label for="investasi">Investasi</label>
+                                    <label for="investasi">Nama Investasi</label>
                                     <input type="text" name="investasi" id="investasi" class="form-control" placeholder="Masukkan Investasi" required>
                                 </div>
                             </div>
@@ -73,7 +73,6 @@
                                 </div>
                             </div>
 
-                            <!-- Baris 5 -->
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label for="pajak">Pajak (%)</label>
@@ -93,7 +92,7 @@
                                 </div>
                             </div>
 
-                            <!-- Baris 6 -->
+
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="interest_rate">Interest Rate (Tingkat Bunga %)</label>
@@ -107,7 +106,7 @@
                                 </div>
                             </div>
 
-                            <!-- Baris 7 -->
+
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="company_tax">Company Tax (%)</label>
@@ -119,12 +118,11 @@
                                     <label for="klasifikasi">Klasifikasi</label>
                                     <select name="klasifikasi" id="klasifikasi" class="form-control" required>
                                         <option value="">-- Pilih Klasifikasi --</option>
-                                        <!-- Opsi di-load dinamis via AJAX -->
                                     </select>
                                 </div>
                             </div>
 
-                            <!-- Baris 8 -->
+
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="sifat">Sifat</label>
@@ -144,7 +142,7 @@
                                 </div>
                             </div>
 
-                            <!-- Baris 9 -->
+
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="waktu_pengerjaan">Waktu Pengerjaan</label>
@@ -158,7 +156,7 @@
                                 </div>
                             </div>
 
-                            <!-- Baris 10 -->
+
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="unit_layanan">Unit Layanan</label>
@@ -172,7 +170,7 @@
                                 </div>
                             </div>
 
-                            <!-- Baris 11 -->
+
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="tahun_anggaran">Tahun Anggaran</label>
@@ -180,7 +178,6 @@
                                 </div>
                             </div>
 
-                            <!-- Baris 12 -->
                             <div class="col-md-12">
                                 <div class="form-group">
                                     <label for="wilayah_operasi">Wilayah Operasi Unit Bisnis</label>
@@ -188,7 +185,7 @@
                                 </div>
                             </div>
 
-                            <!-- Baris 13 -->
+
                             <div class="col-md-12">
                                 <div class="form-group">
                                     <label for="justifikasi">Justifikasi Usulan Investasi</label>
@@ -196,13 +193,12 @@
                                 </div>
                             </div>
 
-                            <!-- Baris 14 -->
                             <div class="col-md-12 berkas_memo">
                                 <div class="form-group">
                                     <label for="berkas_fsnbd">Upload Fili FS NBD<span class="text-danger">*</span></label>
                                     <div class='custom-file'>
-                                        <input type="file" class="custom-file-input" parsley-trigger="change" required id="berkas_fsnbd" name="berkas_fsnbd">
-                                        <label class="custom-file-label" id="berkas_FSNBD" for="customFile">Choose file...</label>
+                                        <input type="file" class="custom-file-input" parsley-trigger="change" required id="file_fsnbd" name="file_fsnbd">
+                                        <label class="custom-file-label" id="file_fsnbd" for="customFile">Choose file...</label>
                                     </div>
                                     <span class="help-block text-danger"></span>
                                 </div>
