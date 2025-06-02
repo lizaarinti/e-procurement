@@ -10,7 +10,6 @@ class Klasifikasi extends CI_Controller
         is_logged_in();
         $this->load->model('M_klasifikasi');
         $this->load->model('M_klasifikasi', 'klasifikasi');
-
     }
 
     public function index()
@@ -47,7 +46,7 @@ class Klasifikasi extends CI_Controller
             $row[] = $no;
 
             $row[] =
-            '<a href="javascript:void(0)" title="Update" class="btn-xs btn-primary waves-effect waves-light" onclick="update(' . "'" . encrypt_url($klasifikasi->id_klasifikasi) . "'" . ')"><i class="fas fa-edit"> </i> Update </a>
+                '<a href="javascript:void(0)" title="Update" class="btn-xs btn-primary waves-effect waves-light" onclick="update(' . "'" . encrypt_url($klasifikasi->id_klasifikasi) . "'" . ')"><i class="fas fa-edit"> </i> Update </a>
 
                 <a href="javascript:void(0)" title="Hapus" class="btn-xs btn-danger waves-effect waves-light" onclick="deletedata(' . "'" . encrypt_url($klasifikasi->id_klasifikasi) . "'" . ')"><i class="fas fa-trash"></i> Delete </a>';
 
@@ -147,6 +146,21 @@ class Klasifikasi extends CI_Controller
         }
     }
 
+    public function get_klasifikasi_dropdown()
+    {
+        $klasifikasi = $this->klasifikasi->get_all();
+        $data = [];
+        foreach ($klasifikasi as $row) {
+            $data[] = [
+                'id_klasifikasi' => $row->id_klasifikasi,
+                'nm_klasifikasi' => $row->nm_klasifikasi,
+            ];
+        }
+        echo json_encode([
+            'status' => 'success',
+            'data' => $data,
+        ]);
+    }
 }
 
 /* End of file klasifikasi.php */

@@ -41,7 +41,6 @@ class M_klasifikasi extends CI_Model
                 if (count($this->column_search) - 1 == $i) {
                     $this->db->group_end();
                 }
-
             }
             $i++;
         }
@@ -127,7 +126,7 @@ class M_klasifikasi extends CI_Model
     public function get_klasifikasi_like($searchTermBank = "")
     {
         $this->db->select('*');
-        $this->db->where("nm_klasifikasi like '%" . $searchTermBank );
+        $this->db->where("nm_klasifikasi like '%" . $searchTermBank);
         $fetched_records = $this->db->get('klasifikasi');
         $klasifikasi            = $fetched_records->result_array();
 
@@ -151,6 +150,11 @@ class M_klasifikasi extends CI_Model
             }
         }
         return $hasil;
+    }
+
+    public function get_all()
+    {
+        return $this->db->order_by('nm_klasifikasi', 'ASC')->get('klasifikasi_list')->result();
     }
 }
 

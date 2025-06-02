@@ -25,17 +25,17 @@
       <!-- Tombol -->
       <div>
         <?php if ($this->App->aplikasi()['role_id'] != 3): ?>
-        <div class="btn-group">
-          <button type="button" class="btn btn-success btn-sm" onclick="add('investasi')">
-            <i class="fe-plus-square"></i> Tambah PR Investasi
-          </button>
-          <button type="button" class="btn btn-info btn-sm" onclick="add('non_investasi')">
-            <i class="fe-plus-square"></i> Tambah PR Non-Investasi
-          </button>
-          <button type="button" class="btn btn-primary btn-sm" onclick="reload_table()">
-            <i class="fe-refresh-cw"></i> Reload
-          </button>
-        </div>
+          <div class="btn-group">
+            <button type="button" class="btn btn-success btn-sm" onclick="add('investasi')">
+              <i class="fe-plus-square"></i> Tambah PR Investasi
+            </button>
+            <button type="button" class="btn btn-info btn-sm" onclick="add('non_investasi')">
+              <i class="fe-plus-square"></i> Tambah PR Non-Investasi
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="reload_table()">
+              <i class="fe-refresh-cw"></i> Reload
+            </button>
+          </div>
         <?php endif; ?>
       </div>
       <!-- Breadcrumb -->
@@ -50,86 +50,86 @@
 </div>
 
 <div class="row">
-    <div class="col-lg-12">
-        <div class="card card-border">
-            <div class="card-body">
-                <h4 class="header-title mb-3">Pengajuan Pembelian</h4>
-                <ul class="nav nav-tabs nav-bordered" role="tablist">
-                    <li class="nav-item">
-                        <a class="nav-link active" id="home-tab-b1" data-toggle="tab" href="#non-investasi-b1" role="tab" aria-controls="non-investasi-b1" aria-selected="false">
-                            <span class="d-block d-sm-none"><i class="fa fa-home"></i></span>
-                            <span class="d-none d-sm-block">Non Investasi</span>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" id="investasi-tab-b1" data-toggle="tab" href="#investasi-b1" role="tab" aria-controls="investasi-b1" aria-selected="true">
-                            <span class="d-block d-sm-none"><i class="fa fa-user"></i></span>
-                            <span class="d-none d-sm-block">Investasi</span>
-                        </a>
-                    </li>
-                </ul>
-                <div class="tab-content">
-                    <div class="tab-pane show active" id="non-investasi-b1" role="tabpanel" aria-labelledby="home-tab-b1">
-                      <div class="card-body table-responsive">
-                        <table id="table_non_investasi" class="table table-striped table-bordered dt-responsive nowrap" style="width:100%">
-                          <thead>
-                            <tr>
-                              <th>No</th>
-                              <th>Aksi</th>
-                              <th>Detail</th>
-                              <th>Status</th>
-                              <th>Lokasi</th>
-                              <th>Alamat</th>
-                              <th>Tanggal Pengiriman</th>
-                              <th>No Order</th>
-                              <th>Order Text</th>
-                              <th>PR Number</th>
-                              <th>Document Date</th>
-                              <th>Recepient</th>
-                              <th>Requisitioner</th>
-                              <th>Pemohon</th>
-                              <th>Jabatan Pemohon</th>
-                              <th>Penyetuju</th>
-                              <th>Jabatan Penyetuju</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                    <div class="tab-pane" id="investasi-b1" role="tabpanel" aria-labelledby="investasi-tab-b1">
-                      <div class="card-body table-responsive">
-                        <table id="table_investasi" class="table table-striped table-bordered dt-responsive nowrap" style="width:100%">
-                          <thead>
-                            <thead>
-                            <tr>
-                              <th>No</th>
-                              <th>Aksi</th>
-                              <th>Detail</th>
-                              <th>No PR</th>
-                              <th>Perusahaan</th>
-                              <th>Unit Bisnis</th>
-                              <th>Nama Item</th>
-                              <th>Klasifikasi</th>
-                              <th>Sifat</th>
-                              <th>Nilai Investasi</th>
-                              <th>Lokasi</th>
-                              <th>Unit Usaha</th>
-                              <th>Justifikasi</th>
-                              <th>File</th>
-                              <th>Jenis Investasi</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                </div>
+  <div class="col-lg-12">
+    <div class="card card-border">
+      <div class="card-body">
+        <h4 class="header-title mb-3">Pengajuan Pembelian</h4>
+        <ul class="nav nav-tabs nav-bordered" role="tablist">
+          <li class="nav-item">
+            <a class="nav-link active" id="home-tab-b1" data-toggle="tab" href="#non-investasi-b1" role="tab" aria-controls="non-investasi-b1" aria-selected="false">
+              <span class="d-block d-sm-none"><i class="fa fa-home"></i></span>
+              <span class="d-none d-sm-block">Non Investasi</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" id="investasi-tab-b1" data-toggle="tab" href="#investasi-b1" role="tab" aria-controls="investasi-b1" aria-selected="true">
+              <span class="d-block d-sm-none"><i class="fa fa-user"></i></span>
+              <span class="d-none d-sm-block">Investasi</span>
+            </a>
+          </li>
+        </ul>
+        <div class="tab-content">
+          <div class="tab-pane show active" id="non-investasi-b1" role="tabpanel" aria-labelledby="home-tab-b1">
+            <div class="card-body table-responsive">
+              <table id="table_non_investasi" class="table table-striped table-bordered dt-responsive nowrap" style="width:100%">
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>Aksi</th>
+                    <th>Detail</th>
+                    <th>Status</th>
+                    <th>Lokasi</th>
+                    <th>Alamat</th>
+                    <th>Tanggal Pengiriman</th>
+                    <th>No Order</th>
+                    <th>Order Text</th>
+                    <th>PR Number</th>
+                    <th>Document Date</th>
+                    <th>Recepient</th>
+                    <th>Requisitioner</th>
+                    <th>Pemohon</th>
+                    <th>Jabatan Pemohon</th>
+                    <th>Penyetuju</th>
+                    <th>Jabatan Penyetuju</th>
+                  </tr>
+                </thead>
+                <tbody>
+                </tbody>
+              </table>
             </div>
+          </div>
+          <div class="tab-pane" id="investasi-b1" role="tabpanel" aria-labelledby="investasi-tab-b1">
+            <div class="card-body table-responsive">
+              <table id="table_investasi" class="table table-striped table-bordered dt-responsive nowrap" style="width:100%">
+                <thead>
+                  <thead>
+                    <tr>
+                      <th>No</th>
+                      <th>Aksi</th>
+                      <th>Detail</th>
+                      <th>No PR</th>
+                      <th>Perusahaan</th>
+                      <th>Unit Bisnis</th>
+                      <th>Nama Item</th>
+                      <th>Klasifikasi</th>
+                      <th>Sifat</th>
+                      <th>Nilai Investasi</th>
+                      <th>Lokasi</th>
+                      <th>Unit Usaha</th>
+                      <th>Justifikasi</th>
+                      <th>File</th>
+                      <th>Jenis Investasi</th>
+                    </tr>
+                  </thead>
+                <tbody>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
-    </div> <!-- end col -->
+      </div>
+    </div>
+  </div> <!-- end col -->
 </div>
 
 <?php $this->load->view('/pengaju/purchase_request/form_investasi.php'); ?>
@@ -138,7 +138,7 @@
 
 </div>
 </div>
-<?php $this->load->view('templates/includes/footer')?>
+<?php $this->load->view('templates/includes/footer') ?>
 
 <script type="text/javascript">
   var save_method;
@@ -171,12 +171,12 @@
 
   function add($type) {
     save_method = 'add';
-    if($type == 'investasi') {
+    if ($type == 'investasi') {
       $('#form_investasi')[0].reset(); // reset form on modals
       $('.form-group').removeClass('has-error'); // clear error class
       $('.help-block').empty(); // clear error string
       $('#modal_form_investasi').modal('show');
-    }else{
+    } else {
       $('#form_non_investasi')[0].reset(); // reset form on modals
       $('.form-group').removeClass('has-error'); // clear error class
       $('.help-block').empty(); // clear error string
@@ -211,24 +211,24 @@
     table.ajax.reload(null, false);
   }
 
-function save_non_investasi() {
-  $('#btnSaveNonInvestasi').text('saving...').attr('disabled', true);
+  function save_non_investasi() {
+    $('#btnSaveNonInvestasi').text('saving...').attr('disabled', true);
 
-  let url = (save_method == 'add') ?
-    base_url + "Purchase_request/insert" :
-    base_url + "Purchase_request/update/" +  $('[name="id_pengajuan_pembelian_non_investasi"]').val();
+    let url = (save_method == 'add') ?
+      base_url + "Purchase_request/insert" :
+      base_url + "Purchase_request/update/" + $('[name="id_pengajuan_pembelian_non_investasi"]').val();
 
-  let formId = '#form_non_investasi';
-  var formData = new FormData($(formId)[0]);
+    let formId = '#form_non_investasi';
+    var formData = new FormData($(formId)[0]);
 
-  $.ajax({
-    url: url,
-    type: "POST",
-    data: formData,
-    contentType: false,
-    processData: false,
-    dataType: "JSON",
-    success: function(data) {
+    $.ajax({
+      url: url,
+      type: "POST",
+      data: formData,
+      contentType: false,
+      processData: false,
+      dataType: "JSON",
+      success: function(data) {
         if (data.status) {
           $('.modal').modal('hide');
           $("#berkas_memo").val(null);
@@ -236,30 +236,30 @@ function save_non_investasi() {
           $("#berkas_memo_name").html('Choose file...');
           reload_table();
           Swal.fire({
-          icon: 'success',
-          title: 'Berhasil!',
-          text: data.message || "Data berhasil disimpan",
-          showConfirmButton: false,
-          timer: 2000
-        }).then(() => {
-          $('.modal').modal('hide');
-          reload_table();
-        });
+            icon: 'success',
+            title: 'Berhasil!',
+            text: data.message || "Data berhasil disimpan",
+            showConfirmButton: false,
+            timer: 2000
+          }).then(() => {
+            $('.modal').modal('hide');
+            reload_table();
+          });
 
-      } else {
-        for (var i = 0; i < data.inputerror.length; i++) {
-          $('[name="' + data.inputerror[i] + '"]').parent().addClass('has-error');
-          $('[name="' + data.inputerror[i] + '"]').next().text(data.error_string[i]);
+        } else {
+          for (var i = 0; i < data.inputerror.length; i++) {
+            $('[name="' + data.inputerror[i] + '"]').parent().addClass('has-error');
+            $('[name="' + data.inputerror[i] + '"]').next().text(data.error_string[i]);
+          }
         }
+        $('#btnSaveNonInvestasi').html('<i class="fe-save"></i> Save').attr('disabled', false);
+      },
+      error: function() {
+        alert('Terjadi kesalahan saat menyimpan data.');
+        $('#btnSaveNonInvestasi').text('Save').attr('disabled', false);
       }
-      $('#btnSaveNonInvestasi').html('<i class="fe-save"></i> Save').attr('disabled', false);
-    },
-    error: function() {
-      alert('Terjadi kesalahan saat menyimpan data.');
-      $('#btnSaveNonInvestasi').text('Save').attr('disabled', false);
-    }
-  });
-}
+    });
+  }
 
 
   function deletedata(id) {
@@ -305,7 +305,7 @@ function save_non_investasi() {
   }
 
   function addItem() {
-        let row = `
+    let row = `
       <tr>
         <td><input type="text" name="item[]" class="form-control"></td>
         <td><input type="text" name="material_number[]" class="form-control"></td>
@@ -322,12 +322,12 @@ function save_non_investasi() {
         <td><input type="text" name="note[]" class="form-control"></td>
         <td><button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)">Hapus</button></td>
       </tr>`;
-        document.querySelector('#tabel_items tbody').insertAdjacentHTML('beforeend', row);
-    }
+    document.querySelector('#tabel_items tbody').insertAdjacentHTML('beforeend', row);
+  }
 
-    function removeRow(btn) {
-        btn.closest('tr').remove();
-    }
+  function removeRow(btn) {
+    btn.closest('tr').remove();
+  }
 
   function update(id_encrypted) {
     save_method = 'update';
@@ -435,17 +435,17 @@ function save_non_investasi() {
   }
 
   // FUNGSI BARU UNTUK MENAMPILKAN MODAL APPROVAL
-function show_approval_modal(id_encrypted) {
+  function show_approval_modal(id_encrypted) {
     // Mengisi nilai hidden input di dalam modal dengan ID pengajuan yang dienkripsi
     $('#id_pengajuan_approval').val(id_encrypted);
     // Menampilkan modal approval
     $('#modal_approval').modal('show');
     console.log('show_approval_modal called with ID:', id_encrypted); // Baris untuk debugging
     console.log('Modal target:', $('#modal_approval')); // Baris untuk debugging
-}
+  }
 
-// FUNGSI BARU UNTUK SUBMIT STATUS APPROVAL KE CONTROLLER
-function submit_approval_status() {
+  // FUNGSI BARU UNTUK SUBMIT STATUS APPROVAL KE CONTROLLER
+  function submit_approval_status() {
     let id_pengajuan_encrypted = $('#id_pengajuan_approval').val(); // Ambil ID dari hidden input
     let status_val = $('#approval_status option:selected').val();
     let status_text = $('#approval_status option:selected').val();
@@ -456,91 +456,91 @@ function submit_approval_status() {
     console.log('Selected status:', status_text);
 
     Swal.fire({
-        title: 'Anda yakin?',
-        text: "Anda akan mengubah status pengajuan menjadi '" + status_text + "'. Tindakan ini tidak dapat diubah dengan mudah.",
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#3085d6', // Warna tombol konfirmasi
-        cancelButtonColor: '#d33',    // Warna tombol batal
-        confirmButtonText: 'Ya, ubah status!',
-        cancelButtonText: 'Batal'
+      title: 'Anda yakin?',
+      text: "Anda akan mengubah status pengajuan menjadi '" + status_text + "'. Tindakan ini tidak dapat diubah dengan mudah.",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#3085d6', // Warna tombol konfirmasi
+      cancelButtonColor: '#d33', // Warna tombol batal
+      confirmButtonText: 'Ya, ubah status!',
+      cancelButtonText: 'Batal'
     }).then((result) => {
-        if (result.value) { // 'isConfirmed' untuk versi SweetAlert2 yang lebih baru, 'value' untuk versi lama
-            // Jika pengguna mengkonfirmasi, kirim request AJAX
-             $.ajax({
-                url: base_url + "Purchase_request/update_status", // URL ke controller
-                type: "POST",
-                data: {
-                    id_pengajuan: id_pengajuan_encrypted, // Nama parameter sesuai controller
-                    status: status_val,             // Nama parameter sesuai controller
-                    catatan_approval: catatan_approval              // Nama parameter sesuai controller
-                },
-                dataType: "JSON",
-                success: function(response) {
-                    if (response.status) {
-                        $('#modal_approval').modal('hide'); // Sembunyikan modal approval
-                        reload_table(); // Muat ulang DataTables untuk menampilkan status terbaru
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Berhasil!',
-                            text: response.message || "Status pengajuan berhasil diperbarui.",
-                            showConfirmButton: false, // Tidak perlu tombol OK, otomatis hilang
-                            timer: 2000 // Notifikasi hilang setelah 2 detik
-                        });
-                    } else {
-                        // Jika ada pesan error spesifik dari controller
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Gagal!',
-                            text: response.message || "Gagal memperbarui status pengajuan.",
-                        });
-                    }
-                },
-                error: function(jqXHR, textStatus, errorThrown) {
-                    // Error pada request AJAX itu sendiri
-                    $('#modal_approval').modal('hide'); // Sembunyikan modal jika terjadi error AJAX
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error Tidak Diketahui!',
-                        text: "Terjadi kesalahan pada server atau koneksi. Silakan coba lagi. Pesan: " + errorThrown,
-                    });
-                    console.error("AJAX Error:", textStatus, errorThrown, jqXHR.responseText);
-                }
+      if (result.value) { // 'isConfirmed' untuk versi SweetAlert2 yang lebih baru, 'value' untuk versi lama
+        // Jika pengguna mengkonfirmasi, kirim request AJAX
+        $.ajax({
+          url: base_url + "Purchase_request/update_status", // URL ke controller
+          type: "POST",
+          data: {
+            id_pengajuan: id_pengajuan_encrypted, // Nama parameter sesuai controller
+            status: status_val, // Nama parameter sesuai controller
+            catatan_approval: catatan_approval // Nama parameter sesuai controller
+          },
+          dataType: "JSON",
+          success: function(response) {
+            if (response.status) {
+              $('#modal_approval').modal('hide'); // Sembunyikan modal approval
+              reload_table(); // Muat ulang DataTables untuk menampilkan status terbaru
+              Swal.fire({
+                icon: 'success',
+                title: 'Berhasil!',
+                text: response.message || "Status pengajuan berhasil diperbarui.",
+                showConfirmButton: false, // Tidak perlu tombol OK, otomatis hilang
+                timer: 2000 // Notifikasi hilang setelah 2 detik
+              });
+            } else {
+              // Jika ada pesan error spesifik dari controller
+              Swal.fire({
+                icon: 'error',
+                title: 'Gagal!',
+                text: response.message || "Gagal memperbarui status pengajuan.",
+              });
+            }
+          },
+          error: function(jqXHR, textStatus, errorThrown) {
+            // Error pada request AJAX itu sendiri
+            $('#modal_approval').modal('hide'); // Sembunyikan modal jika terjadi error AJAX
+            Swal.fire({
+              icon: 'error',
+              title: 'Error Tidak Diketahui!',
+              text: "Terjadi kesalahan pada server atau koneksi. Silakan coba lagi. Pesan: " + errorThrown,
             });
-        }
+            console.error("AJAX Error:", textStatus, errorThrown, jqXHR.responseText);
+          }
+        });
+      }
     });
-}
+  }
 
 
-$('#berkas_memo').on('change',function(){
+  $('#berkas_memo').on('change', function() {
     //Untuk Munculkan nama File
     var fileName = $(this).val();
     $(this).next('#berkas_memo_name').html(fileName);
-});
-// Pastikan fungsi reload_table() sudah ada dan berfungsi
-// function reload_table() {
-//    table.ajax.reload(null, false); // false = pagination tidak reset
-// }
+  });
+  // Pastikan fungsi reload_table() sudah ada dan berfungsi
+  // function reload_table() {
+  //    table.ajax.reload(null, false); // false = pagination tidak reset
+  // }
 
   //
 
-function show_detail(id_encrypted) {
-  $.ajax({
-    url: '<?php echo base_url("purchase_request/get_by_id/")?>' + id_encrypted,
-    type: 'GET',
-    dataType: 'json',
-    success: function(data) {
-      $('#detail_pr_number').text(data.pr_number);
-      $('#detail_document_date').text(data.document_date);
-      $('#detail_delivery_date').text(data.delivery_date);
-      $('#detail_pemohon').text(data.pemohon);
-      $('#detail_jabatan_pemohon').text(data.jabatan_pemohon);
-      $('#detail_penyetuju').text(data.penyetuju);
+  function show_detail(id_encrypted) {
+    $.ajax({
+      url: '<?php echo base_url("purchase_request/get_by_id/") ?>' + id_encrypted,
+      type: 'GET',
+      dataType: 'json',
+      success: function(data) {
+        $('#detail_pr_number').text(data.pr_number);
+        $('#detail_document_date').text(data.document_date);
+        $('#detail_delivery_date').text(data.delivery_date);
+        $('#detail_pemohon').text(data.pemohon);
+        $('#detail_jabatan_pemohon').text(data.jabatan_pemohon);
+        $('#detail_penyetuju').text(data.penyetuju);
 
-      // Detail item
-      let item_html = '';
-      $.each(data.items, function(i, item) {
-        item_html += `<tr>
+        // Detail item
+        let item_html = '';
+        $.each(data.items, function(i, item) {
+          item_html += `<tr>
                   <td>${i+1}</td>
                   <td>${item.item}</td>
                   <td>${item.material_number}</td>
@@ -550,24 +550,47 @@ function show_detail(id_encrypted) {
                   <td>${item.price}</td>
                   <td>${item.currency}</td>
               </tr>`;
-      });
-      $('#detail_item_list').html(item_html);
+        });
+        $('#detail_item_list').html(item_html);
 
-//
-      // Detail rekanan
-      let rekanan_html = '';
-      $.each(data.rekanan, function(i, r) {
-        rekanan_html += `<li class="list-group-item">${r.name}</li>`;
-      });
-      $('#detail_rekanan_list').html(rekanan_html);
+        //
+        // Detail rekanan
+        let rekanan_html = '';
+        $.each(data.rekanan, function(i, r) {
+          rekanan_html += `<li class="list-group-item">${r.name}</li>`;
+        });
+        $('#detail_rekanan_list').html(rekanan_html);
 
-      $('#modal_detail').modal('show');
-    },
-    error: function(xhr) {
-      alert('Gagal memuat detail: ' + xhr.statusText);
-    }
+        $('#modal_detail').modal('show');
+      },
+      error: function(xhr) {
+        alert('Gagal memuat detail: ' + xhr.statusText);
+      }
+    });
+  }
+
+  $(document).ready(function() {
+    $.ajax({
+      url: '<?= base_url("Klasifikasi/get_klasifikasi_dropdown") ?>',
+      type: 'GET',
+      dataType: 'json',
+      success: function(response) {
+        if (response.status === 'success') {
+          var select = $('#klasifikasi');
+          select.empty().append('<option value="">-- Pilih Klasifikasi --</option>');
+          $.each(response.data, function(i, item) {
+            select.append($('<option>', {
+              value: item.id_klasifikasi,
+              text: item.nm_klasifikasi
+            }));
+          });
+        } else {
+          alert('Gagal load data klasifikasi');
+        }
+      },
+      error: function() {
+        alert('Error saat request data klasifikasi');
+      }
+    });
   });
-}
-
-
 </script>
