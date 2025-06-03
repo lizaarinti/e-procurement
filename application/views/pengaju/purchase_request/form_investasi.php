@@ -13,6 +13,7 @@
                     <div class="form-body">
                         <div class="row">
 
+                            <input type="hidden" name="id_pengajuan_pembelian_investasi" id="id_pengajuan_pembelian_investasi" class="form-control" placeholder="Masukkan PR Number" required>
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="pr_number1">PR Number</label>
@@ -193,12 +194,12 @@
                                 </div>
                             </div>
 
-                            <div class="col-md-12 berkas_memo">
+                            <div class="col-md-12 file_fsnbd">
                                 <div class="form-group">
-                                    <label for="berkas_fsnbd">Upload Fili FS NBD<span class="text-danger">*</span></label>
+                                    <label for="file_fsnbd">Upload Fili FS NBD<span class="text-danger">*</span></label>
                                     <div class='custom-file'>
                                         <input type="file" class="custom-file-input" parsley-trigger="change" required id="file_fsnbd" name="file_fsnbd">
-                                        <label class="custom-file-label" id="file_fsnbd" for="customFile">Choose file...</label>
+                                        <label class="custom-file-label" id="file_fsnbd_name" for="customFile">Choose file...</label>
                                     </div>
                                     <span class="help-block text-danger"></span>
                                 </div>

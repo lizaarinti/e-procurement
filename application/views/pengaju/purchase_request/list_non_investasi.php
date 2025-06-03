@@ -104,7 +104,6 @@
                 <thead>
                   <thead>
                     <tr>
-                    <tr>
                       <th>No</th>
                       <th>Aksi</th>
                       <th>Detail</th>
@@ -117,7 +116,6 @@
                       <th>Nilai Investasi</th>
                       <th>Lokasi</th>
                       <th>File</th>
-                    </tr>
                     </tr>
                   </thead>
                 <tbody>
@@ -137,7 +135,8 @@
 
 </div>
 </div>
-<?php $this->load->view('templates/includes/footer') ?>
+<?php $this->load->view('templates/includes/footer')?>
+<?php $this->load->view('pengaju/purchase_request/list_investasi'); ?>
 
 <script type="text/javascript">
   var save_method;
@@ -208,6 +207,7 @@
 
   function reload_table() {
     table.ajax.reload(null, false);
+    table_non_investasi.ajax.reload(null, false);
   }
 
   function save_non_investasi() {
@@ -568,28 +568,5 @@
     });
   }
 
-  $(document).ready(function() {
-    $.ajax({
-      url: '<?= base_url("Klasifikasi/get_klasifikasi_dropdown") ?>',
-      type: 'GET',
-      dataType: 'json',
-      success: function(response) {
-        if (response.status === 'success') {
-          var select = $('#klasifikasi');
-          select.empty().append('<option value="">-- Pilih Klasifikasi --</option>');
-          $.each(response.data, function(i, item) {
-            select.append($('<option>', {
-              value: item.id_klasifikasi,
-              text: item.nm_klasifikasi
-            }));
-          });
-        } else {
-          alert('Gagal load data klasifikasi');
-        }
-      },
-      error: function() {
-        alert('Error saat request data klasifikasi');
-      }
-    });
-  });
+
 </script>
