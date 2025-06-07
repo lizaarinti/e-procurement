@@ -94,17 +94,33 @@ class M_pengajuan_pembelian_investasi extends CI_Model
         } else if ($this->session->userdata('role_id') == 3) { // Approver
             $this->db->select($this->table . '.*');
             $this->db->from($this->table);
-                                                                   // Opsional: Jika approver hanya boleh melihat perusahaan tertentu di tabel utama mereka
-                                                                   // $this->db->where_in($this->table . '.perusahaan', ['diproses', 'direview']);
-        } else if ($this->session->userdata('role_id') == 4) { // Pengaju
-                                                                   // Query untuk role_id 4 (pengaju) dari kode Anda:
-                                                                   // Perlu diperhatikan: JOIN ke tabel itu sendiri (pengajuan_pembelian_investasi)
-                                                                   // biasanya tidak diperlukan kecuali ada alasan spesifik.
-                                                                   // Jika tujuannya adalah memfilter berdasarkan data pengguna yang login,
-                                                                   // biasanya cukup dengan WHERE clause.
+            // Opsional: Jika approver hanya boleh melihat perusahaan tertentu di tabel utama mereka
+            // $this->db->where_in($this->table . '.perusahaan', ['diproses', 'direview']);
+        } else if ($this->session->userdata('role_id') == 4) {
+            $this->db->select($this->table . '.*, 
+            keekonomian.id_keekonomian, 
+            keekonomian.npv, 
+            keekonomian.irr, 
+            keekonomian.pp, 
+            keekonomian.pi, 
+            keekonomian.file_fs,
+            keekonomian.file_pr,
+            keekonomian.file_spesifikasi,
+            keekonomian.file_additional
+            
+            '); // atau field keekonomian lainnya yang dibutuhkan
+            $this->db->from($this->table);
+            $this->db->join('keekonomian', 'keekonomian.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi', 'left');
+
+            // Pengaju
+            // Query untuk role_id 4 (pengaju) dari kode Anda:
+            // Perlu diperhatikan: JOIN ke tabel itu sendiri (pengajuan_pembelian_investasi)
+            // biasanya tidak diperlukan kecuali ada alasan spesifik.
+            // Jika tujuannya adalah memfilter berdasarkan data pengguna yang login,
+            // biasanya cukup dengan WHERE clause.
 
             // $this->db->select($this->table . '.*, unit_usaha.nama_unit_usaha'); // Contoh jika ada kolom nama_unit_usaha
-            $this->db->from($this->table);
+            // $this->db->from($this->table);
             // Contoh filter berdasarkan ID user pembuat, jika ada kolomnya
             // $this->db->where($this->table . '.created_by_user_id', $this->session->userdata('user_id'));
 
@@ -116,7 +132,7 @@ class M_pengajuan_pembelian_investasi extends CI_Model
 
             // Join ke unit_usaha jika memang diperlukan untuk filtering atau display
             // Pastikan foreign key dan primary key untuk join sudah benar
-            // $this->db->join('unit_usaha', 'unit_usaha.id_unit_usaha = ' . $this->table . '.id_unit_usaha', 'left');
+            // $this->db->join('keekonomian', 'keekonomian.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi', 'left');
 
             // Hapus join ke tabel itu sendiri jika tidak diperlukan:
             // $this->db->join('pengajuan_pembelian_investasi', 'pengajuan_pembelian_investasi.id_pengajuan_pembelian_investasi = pengajuan_pembelian_investasi.id_pengajuan_pembelian_investasi', 'left');

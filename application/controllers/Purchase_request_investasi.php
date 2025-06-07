@@ -10,9 +10,11 @@ class Purchase_request_investasi extends CI_Controller
         parent::__construct();
         is_logged_in();
         $this->load->model('M_pengajuan_pembelian_investasi', 'purchase_request_investasi');
+        $this->load->model('M_keekonomian', 'keekonomian');
         $this->load->model('App');
         $this->load->library('upload');
     }
+
     public function ajax_list()
     {
         $list = $this->purchase_request_investasi->get_datatables();
@@ -55,9 +57,18 @@ class Purchase_request_investasi extends CI_Controller
                 if ($purchase_request_investasi->status == 'diproses' || $purchase_request_investasi->status == 'direview') {
                     $actions .= '<a href="javascript:void(0)" title="Approval" class="btn-xs btn-success waves-effect waves-light" onclick="submit_approval_status_investasi(' . "'" . encrypt_url($purchase_request_investasi->id_pengajuan_pembelian_investasi) . "'" . ')"><i class="fas fa-check-circle"></i> Approval </a>';
                 } else {
-                    $actions .= $purchase_request_investasi->status == 'disetujui'
-                    ? '<span class="badge badge-success">Disetujui</span>'
-                    : '<span class="badge badge-danger">Ditolak</span>';
+                    if (in_array($this->App->aplikasi()['role_id'], [4]) && $purchase_request_investasi->status == 'disetujui') {
+                        if ($purchase_request_investasi->id_keekonomian) {
+                            $actions .= 'sudah di keekonomian';
+
+                        } else {
+                            $actions .= '<a href="javascript:void(0)" title="Keekonomian" class="btn-xs btn-warning waves-effect waves-light" onclick="show_keekonomian_modal(' . "'" . encrypt_url($purchase_request_investasi->id_pengajuan_pembelian_investasi) . "'" . ')"><i class="fas fa-check-circle"></i> Keekonomian </a>';
+                        }
+                    } else {
+                        $actions .= $purchase_request_investasi->status == 'disetujui'
+                        ? '<span class="badge badge-success">Disetujui</span>'
+                        : '<span class="badge badge-danger">Ditolak</span>';
+                    }
 
                 }
             }
@@ -95,6 +106,17 @@ class Purchase_request_investasi extends CI_Controller
             $row[] = $purchase_request_investasi->nilai_investasi;
             $row[] = $purchase_request_investasi->wilayah_operasi;
             $row[] = $purchase_request_investasi->file_fsnbd;
+            if ($this->App->aplikasi()['role_id'] == 4) {
+                $row[] = $purchase_request_investasi->id_keekonomian;
+                $row[] = $purchase_request_investasi->npv;
+                $row[] = $purchase_request_investasi->irr;
+                $row[] = $purchase_request_investasi->pp;
+                $row[] = $purchase_request_investasi->pi;
+                $row[] = $purchase_request_investasi->file_fs;
+                $row[] = $purchase_request_investasi->file_pr;
+                $row[] = $purchase_request_investasi->file_spesifikasi;
+                $row[] = $purchase_request_investasi->file_additional;
+            }
 
             $data[] = $row;
         }
@@ -126,7 +148,7 @@ class Purchase_request_investasi extends CI_Controller
         $file_name    = '';
 
         if (! empty($_FILES['file_fsnbd']['name'])) {
-            $config['upload_path']   = "./image/memo";
+            $config['upload_path']   = "./uploads/investasi";
             $config['allowed_types'] = 'jpg|jpeg|png|pdf|docx|xlsx';
             $config['max_size']      = 2048; // dalam KB (2MB)
 
@@ -140,7 +162,13 @@ class Purchase_request_investasi extends CI_Controller
                 return;
             } else {
                 $upload_data = $this->upload->data();
-                $file_name   = $upload_data['file_name'];
+
+                $ext          = pathinfo($upload_data['file_name'], PATHINFO_EXTENSION);
+                $timestamp    = date('Ymd_His');
+                $new_filename = 'fsnbd_' . $timestamp . '.' . $ext;
+
+                rename($upload_data['full_path'], $upload_data['file_path'] . $new_filename);
+                $file_name = $new_filename;
 
             }
         } else {
@@ -166,7 +194,7 @@ class Purchase_request_investasi extends CI_Controller
             'pajak'                            => $post['pajak'] ?? '',
             'unit_layanan'                     => $post['unit_layanan'] ?? '',
             'tahun_anggaran'                   => $post['tahun_anggaran'] ?? '',
-            'file_fsnbd'                       => $upload_data['file_name'] ?? '',
+            'file_fsnbd'                       => $file_name ?? '',
             'equity'                           => $post['equity'] ?? '',
             'kurs'                             => $post['kurs'] ?? '',
             'interest_rate'                    => $post['interest_rate'] ?? '',
@@ -206,7 +234,7 @@ class Purchase_request_investasi extends CI_Controller
         if (! empty($_FILES['file_fsnbd']['name'])) {
             $config['upload_path']   = "./image/memo";
             $config['allowed_types'] = 'jpg|jpeg|png|pdf|docx|xlsx';
-            $config['max_size']      = 2048; // dalam KB (2MB)
+            $config['max_size']      = 2048;
 
             $this->load->library('upload', $config);
             $this->upload->initialize($config);
@@ -381,6 +409,81 @@ class Purchase_request_investasi extends CI_Controller
             echo json_encode(["status" => false, "message" => "Terjadi kesalahan internal: " . $e->getMessage()]);
         }
     }
-    
+
+    private function generate_id_keekonomian()
+    {
+        $ci       = get_instance();
+        $query    = "SELECT MAX(CAST((substr(id_keekonomian,4)) as unsigned)) as maxKode from keekonomian";
+        $data     = $ci->db->query($query)->row();
+        $kode     = $data->maxKode;
+        $kodeBaru = $kode + 1;
+        $id       = 'KK_' . $kodeBaru;
+        return $id;
+    }
+
+    public function insert_keekonomian()
+    {
+        $post         = $this->input->post();
+        $id_pengajuan = $this->generate_id_keekonomian();
+
+        $file_fields    = ['file_fs', 'file_pr', 'file_spesifikasi', 'file_additional'];
+        $uploaded_files = [];
+
+        $config['upload_path']   = "./uploads/investasi/keekonomian";
+        $config['allowed_types'] = 'jpg|jpeg|png|pdf|docx|xlsx';
+        $config['max_size']      = 2048; // 2MB
+
+        $this->load->library('upload');
+
+        foreach ($file_fields as $field) {
+
+            if (! empty($_FILES[$field]['name'])) {
+                $this->upload->initialize($config);
+                if (! $this->upload->do_upload($field)) {
+                    echo json_encode([
+                        'status'  => false,
+                        'message' => "Gagal upload $field: " . $this->upload->display_errors('', ''),
+                    ]);
+                    return;
+                }
+
+                $upload_data = $this->upload->data();
+
+                $ext          = pathinfo($upload_data['file_name'], PATHINFO_EXTENSION);
+                $timestamp    = date('Ymd_His');
+                $new_filename = $field . '_' . $timestamp . '.' . $ext;
+
+                rename($upload_data['full_path'], $upload_data['file_path'] . $new_filename);
+                $uploaded_files[$field] = $new_filename;
+            } else {
+                echo json_encode([
+                    'status'  => false,
+                    'message' => "File $field belum dipilih.",
+                ]);
+                return;
+            }
+        }
+        $id_pengajuan_pembelian_investasi = decrypt_url($post['id_pengajuan_pembelian_investasi']);
+        $data                             = [
+            'id_keekonomian'                   => $id_pengajuan,
+            'id_pengajuan_pembelian_investasi' => $id_pengajuan_pembelian_investasi ?? '',
+            'npv'                              => $post['npv'] ?? '',
+            'irr'                              => $post['irr'] ?? '',
+            'pp'                               => $post['pp'] ?? '',
+            'pi'                               => $post['pi'] ?? '',
+            'file_fs'                          => $uploaded_files['file_fs'] ?? '',
+            'file_pr'                          => $uploaded_files['file_pr'] ?? '',
+            'file_spesifikasi'                 => $uploaded_files['file_spesifikasi'] ?? '',
+            'file_additional'                  => $uploaded_files['file_additional'] ?? '',
+        ];
+
+        $insert = $this->keekonomian->insert($data);
+
+        echo json_encode([
+            'status'  => true,
+            'message' => 'Data keekonomian berhasil disimpan',
+            'data'    => $data,
+        ]);
+    }
 
 }
