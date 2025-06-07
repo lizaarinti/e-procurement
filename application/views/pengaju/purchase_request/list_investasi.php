@@ -1,4 +1,5 @@
 <script type="text/javascript">
+    var $type;
     var save_method; //for save method string
     var table_non_investasi;
     $(document).ready(function() {
@@ -40,20 +41,7 @@
             "targets": [0, 1, 2, 3],
             "orderable": false
         }],
-        columns: [
-            { data: 0 },
-            { data: 1 },
-            { data: 2 },
-            { data: 3 },
-            { data: 4 },
-            { data: 5 },
-            { data: 6 },
-            { data: 7 },
-            { data: 8 },
-            { data: 9 },
-            { data: 10 },
-            { data: 11 }
-        ]
+
         });
 
         $('.datepicker').datepicker({
@@ -215,6 +203,14 @@
                 });
             }
         });
+    }
+
+    function submit_approval_status_investasi(id_encrypted) {
+        // Mengisi nilai hidden input di dalam modal dengan ID pengajuan yang dienkripsi
+        $('#id_pengajuan_approval').val(id_encrypted);
+        // Menampilkan modal approval
+        $('#modal_approval').modal('show');
+        $type = "investasi"
     }
 
 </script>

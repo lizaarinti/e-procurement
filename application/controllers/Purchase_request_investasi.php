@@ -51,9 +51,9 @@ class Purchase_request_investasi extends CI_Controller
 
             // Tombol Approval untuk role_id 3 (Approver)
             // Tombol ini hanya muncul jika status pengajuan adalah 'diproses' atau 'direview'
-            if ($this->App->aplikasi()['role_id'] == 3) {
+            if (in_array($this->App->aplikasi()['role_id'], [3, 4])) {
                 if ($purchase_request_investasi->status == 'diproses' || $purchase_request_investasi->status == 'direview') {
-                    $actions .= '<a href="javascript:void(0)" title="Approval" class="btn-xs btn-success waves-effect waves-light" onclick="show_approval_modal(' . "'" . encrypt_url($purchase_request_investasi->id_pengajuan_pembelian_investasi) . "'" . ')"><i class="fas fa-check-circle"></i> Approval </a>';
+                    $actions .= '<a href="javascript:void(0)" title="Approval" class="btn-xs btn-success waves-effect waves-light" onclick="submit_approval_status_investasi(' . "'" . encrypt_url($purchase_request_investasi->id_pengajuan_pembelian_investasi) . "'" . ')"><i class="fas fa-check-circle"></i> Approval </a>';
                 } else {
                     $actions .= $purchase_request_investasi->status == 'disetujui'
                     ? '<span class="badge badge-success">Disetujui</span>'
@@ -322,7 +322,7 @@ class Purchase_request_investasi extends CI_Controller
     public function update_status()
     {
                                                       // Pastikan hanya role yang berhak (misal role_id 3) yang bisa akses
-        if ($this->App->aplikasi()['role_id'] != 3) { // Sesuaikan role_id jika berbeda
+        if ($this->App->aplikasi()['role_id'] != 4) { // Sesuaikan role_id jika berbeda
             echo json_encode(["status" => false, "message" => "Anda tidak memiliki hak akses untuk aksi ini."]);
             return;
         }
@@ -373,7 +373,7 @@ class Purchase_request_investasi extends CI_Controller
             if ($updated) {
                 echo json_encode(["status" => true, "message" => "Status berhasil diperbarui menjadi '" . ucfirst($new_status) . "'"]);
             } else {
-                echo json_encode(["status" => false, "message" => "Gagal memperbarui status di database."]);
+                echo json_encode(["status" => false, "message" => "Gagal memperbarui status di database.", "data" => $data_update]);
             }
 
         } catch (Exception $e) {

@@ -1,43 +1,47 @@
 <!-- start page title -->
 <style>
-  /* Ukuran tombol lebih kecil dan jarak antar tombol pas */
   .btn-group .btn {
     margin-right: 8px;
     font-size: 12px;
     padding: 4px 10px;
   }
 
-  /* Margin atas dan bawah tombol supaya tidak mepet */
   .btn-group {
     margin-top: 12px;
     margin-bottom: 15px;
   }
 
-  /* Padding atas container supaya tombol tidak menempel ke atas */
   .page-title-box {
     padding-top: 15px;
   }
 </style>
 
+<?php
+    $role       = $this->App->aplikasi()['role_id'];
+    $active_tab = ($role == 4) ? 'investasi' : 'non-investasi'; // default aktif tergantung role
+?>
+
 <div class="row">
   <div class="col-12">
     <div class="page-title-box d-flex justify-content-between align-items-center">
+
       <!-- Tombol -->
       <div>
-        <?php if ($this->App->aplikasi()['role_id'] != 3): ?>
-          <div class="btn-group">
-            <button type="button" class="btn btn-success btn-sm" onclick="add('investasi')">
-              <i class="fe-plus-square"></i> Tambah PR Investasi
-            </button>
-            <button type="button" class="btn btn-info btn-sm" onclick="add('non_investasi')">
-              <i class="fe-plus-square"></i> Tambah PR Non-Investasi
-            </button>
-            <button type="button" class="btn btn-primary btn-sm" onclick="reload_table()">
-              <i class="fe-refresh-cw"></i> Reload
-            </button>
-          </div>
+        <?php if (! in_array($role, [3, 4])): ?>
+        <div class="btn-group">
+          <button type="button" class="btn btn-success btn-sm" onclick="add('investasi')">
+            <i class="fe-plus-square"></i> Tambah PR Investasi
+          </button>
+          <button type="button" class="btn btn-info btn-sm" onclick="add('non_investasi')">
+            <i class="fe-plus-square"></i> Tambah PR Non-Investasi
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="reload_table()">
+            <i class="fe-refresh-cw"></i> Reload
+          </button>
+        </div>
         <?php endif; ?>
       </div>
+
       <!-- Breadcrumb -->
       <div>
         <ol class="breadcrumb m-0">
@@ -45,6 +49,7 @@
           <li class="breadcrumb-item active"><?php echo $ml ?></li>
         </ol>
       </div>
+
     </div>
   </div>
 </div>
@@ -54,22 +59,32 @@
     <div class="card card-border">
       <div class="card-body">
         <h4 class="header-title mb-3">Pengajuan Pembelian</h4>
+
+        <!-- Tab Navigasi -->
         <ul class="nav nav-tabs nav-bordered" role="tablist">
+          <?php if (in_array($role, [3, 1])): ?>
           <li class="nav-item">
-            <a class="nav-link active" id="home-tab-b1" data-toggle="tab" href="#non-investasi-b1" role="tab" aria-controls="non-investasi-b1" aria-selected="false">
+            <a class="nav-link <?php echo ($active_tab == 'non-investasi') ? 'active' : ''?>" id="home-tab-b1" data-toggle="tab" href="#non-investasi-b1" role="tab" aria-controls="non-investasi-b1" aria-selected="<?php echo ($active_tab == 'non-investasi') ? 'true' : 'false'?>">
               <span class="d-block d-sm-none"><i class="fa fa-home"></i></span>
               <span class="d-none d-sm-block">Non Investasi</span>
             </a>
           </li>
+          <?php endif; ?>
+
+          <?php if (in_array($role, [4, 1])): ?>
           <li class="nav-item">
-            <a class="nav-link" id="investasi-tab-b1" data-toggle="tab" href="#investasi-b1" role="tab" aria-controls="investasi-b1" aria-selected="true">
+            <a class="nav-link <?php echo ($active_tab == 'investasi') ? 'active' : ''?>" id="investasi-tab-b1" data-toggle="tab" href="#investasi-b1" role="tab" aria-controls="investasi-b1" aria-selected="<?php echo ($active_tab == 'investasi') ? 'true' : 'false'?>">
               <span class="d-block d-sm-none"><i class="fa fa-user"></i></span>
               <span class="d-none d-sm-block">Investasi</span>
             </a>
           </li>
+          <?php endif; ?>
         </ul>
+
+        <!-- Tab Content -->
         <div class="tab-content">
-          <div class="tab-pane show active" id="non-investasi-b1" role="tabpanel" aria-labelledby="home-tab-b1">
+          <?php if (in_array($role, [3, 1])): ?>
+          <div class="tab-pane <?php echo ($active_tab == 'non-investasi') ? 'show active' : ''?>" id="non-investasi-b1" role="tabpanel" aria-labelledby="home-tab-b1">
             <div class="card-body table-responsive">
               <table id="table_non_investasi" class="table table-striped table-bordered dt-responsive nowrap" style="width:100%">
                 <thead>
@@ -93,41 +108,44 @@
                     <th>Jabatan Penyetuju</th>
                   </tr>
                 </thead>
-                <tbody>
-                </tbody>
+                <tbody></tbody>
               </table>
             </div>
           </div>
-          <div class="tab-pane" id="investasi-b1" role="tabpanel" aria-labelledby="investasi-tab-b1">
+          <?php endif; ?>
+
+          <?php if (in_array($role, [4, 1])): ?>
+          <div class="tab-pane <?php echo ($active_tab == 'investasi') ? 'show active' : ''?>" id="investasi-b1" role="tabpanel" aria-labelledby="investasi-tab-b1">
             <div class="card-body table-responsive">
               <table id="table_investasi" class="table table-striped table-bordered dt-responsive nowrap" style="width:100%">
                 <thead>
-                  <thead>
-                    <tr>
-                      <th>No</th>
-                      <th>Aksi</th>
-                      <th>Detail</th>
-                      <th>Status</th>
-                      <th>No PR</th>
-                      <th>Perusahaan</th>
-                      <th>Nama Item</th>
-                      <th>Klasifikasi</th>
-                      <th>Sifat</th>
-                      <th>Nilai Investasi</th>
-                      <th>Lokasi</th>
-                      <th>File</th>
-                    </tr>
-                  </thead>
-                <tbody>
-                </tbody>
+                  <tr>
+                    <th>No</th>
+                    <th>Aksi</th>
+                    <th>Detail</th>
+                    <th>Status</th>
+                    <th>No PR</th>
+                    <th>Perusahaan</th>
+                    <th>Nama Item</th>
+                    <th>Klasifikasi</th>
+                    <th>Sifat</th>
+                    <th>Nilai Investasi</th>
+                    <th>Lokasi</th>
+                    <th>File</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
               </table>
             </div>
           </div>
+          <?php endif; ?>
         </div>
+
       </div>
     </div>
-  </div> <!-- end col -->
+  </div>
 </div>
+
 
 <?php $this->load->view('/pengaju/purchase_request/form_investasi.php'); ?>
 <?php $this->load->view('/pengaju/purchase_request/form_non_investasi.php'); ?>
@@ -137,8 +155,9 @@
 </div>
 <?php $this->load->view('templates/includes/footer')?>
 <?php $this->load->view('pengaju/purchase_request/list_investasi'); ?>
-
 <script type="text/javascript">
+  var $type;
+
   var save_method;
   var table;
   var base_url = '<?php echo base_url(); ?>';
@@ -439,20 +458,17 @@
     $('#id_pengajuan_approval').val(id_encrypted);
     // Menampilkan modal approval
     $('#modal_approval').modal('show');
-    console.log('show_approval_modal called with ID:', id_encrypted); // Baris untuk debugging
-    console.log('Modal target:', $('#modal_approval')); // Baris untuk debugging
+    $type = "non_investasi"
   }
 
   // FUNGSI BARU UNTUK SUBMIT STATUS APPROVAL KE CONTROLLER
   function submit_approval_status() {
+    $url = $type == "investasi" ? 'Purchase_request_investasi/update_status' : 'Purchase_request/update_status'
+    
     let id_pengajuan_encrypted = $('#id_pengajuan_approval').val(); // Ambil ID dari hidden input
     let status_val = $('#approval_status option:selected').val();
     let status_text = $('#approval_status option:selected').val();
     let catatan_approval = $('#catatan_approval').val();
-    console.log(catatan_approval);
-
-    console.log('submit_approval_status called with ID:', id_pengajuan_encrypted);
-    console.log('Selected status:', status_text);
 
     Swal.fire({
       title: 'Anda yakin?',
@@ -467,7 +483,7 @@
       if (result.value) { // 'isConfirmed' untuk versi SweetAlert2 yang lebih baru, 'value' untuk versi lama
         // Jika pengguna mengkonfirmasi, kirim request AJAX
         $.ajax({
-          url: base_url + "Purchase_request/update_status", // URL ke controller
+          url: base_url + $url, // URL ke controller
           type: "POST",
           data: {
             id_pengajuan: id_pengajuan_encrypted, // Nama parameter sesuai controller
