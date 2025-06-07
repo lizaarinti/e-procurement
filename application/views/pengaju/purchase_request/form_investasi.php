@@ -220,3 +220,94 @@
         </div>
     </div>
 </div>
+
+<div class="modal fade bs-example-modal-xl" id="modal_form_keekonomian" tabindex="-1" role="dialog" aria-labelledby="modalKeekonomian" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header badge-info">
+                <h5 class="modal-title" id="modalKeekonomian">Proses Approval Keekonomian</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body form">
+                <form action="#" id="form_keekonomian" class="form-horizontal" method="POST">
+                <div class="row">
+                        <input type="hidden" name="id_pengajuan_pembelian_investasi" id="id_pengajuan_pembelian_investasi" class="form-control" placeholder="Masukkan PR Number" required>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="npv">NPV</label>
+                                <input type="text" name="npv" id="npv" class="form-control" placeholder="Masukkan  NPV" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="irr">IRR</label>
+                                <input type="text" name="irr" id="irr" class="form-control" placeholder="Masukkan  IRR" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="pp">PP</label>
+                                <input type="text" name="pp" id="pp" class="form-control" placeholder="Masukkan  PP" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="pi">PI</label>
+                                <input type="text" name="pi" id="pi" class="form-control" placeholder="Masukkan  PI" required>
+                            </div>
+                        </div>
+                        <div class="col-md-12 file_fs">
+                            <div class="form-group">
+                                <label for="file_fs">Upload FS<span class="text-danger">*</span></label>
+                                <div class='custom-file'>
+                                    <input type="file" class="custom-file-input" parsley-trigger="change" required id="file_fs" name="file_fs">
+                                    <label class="custom-file-label" id="file_fs_name" for="file_fs">Choose file FS...</label>
+                                </div>
+                                <span class="help-block text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-12 file_pr">
+                            <div class="form-group">
+                                <label for="file_pr">Upload PR<span class="text-danger">*</span></label>
+                                <div class='custom-file'>
+                                    <input type="file" class="custom-file-input" parsley-trigger="change" required id="file_pr" name="file_pr">
+                                    <label class="custom-file-label" id="file_pr_name" for="file_pr">Choose file PR...</label>
+                                </div>
+                                <span class="help-block text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-12 file_spesifikasi">
+                            <div class="form-group">
+                                <label for="file_spesifikasi">Upload Spesifikasi<span class="text-danger">*</span></label>
+                                <div class='custom-file'>
+                                    <input type="file" class="custom-file-input" parsley-trigger="change" required id="file_spesifikasi" name="file_spesifikasi">
+                                    <label class="custom-file-label" id="file_spesifikasi_name" for="customFile">Choose file Spesifikasi...</label>
+                                </div>
+                                <span class="help-block text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-12 file_additional">
+                            <div class="form-group">
+                                <label for="file_additional">Upload Additional<span class="text-danger">*</span></label>
+                                <div class='custom-file'>
+                                    <input type="file" class="custom-file-input" parsley-trigger="change" required id="file_additional" name="file_additional">
+                                    <label class="custom-file-label" id="file_additional_name" for="customFile">Choose file Additional...</label>
+                                </div>
+                                <span class="help-block text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+
+                <button type="button" id="submit_keekonomian_status" class="btn btn-info waves-effect waves-light" onclick="submit_keekonomian_status()">
+                    Submit
+                </button>
+                <button type="button" class="btn btn-secondary waves-effect waves-light" data-dismiss="modal">Batal</button>
+            </div>
+        </div>
+    </div>
+</div>

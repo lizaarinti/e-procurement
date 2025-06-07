@@ -167,7 +167,7 @@ class Purchase_request extends CI_Controller
         $file_name    = '';
 
         if (! empty($_FILES['berkas_memo']['name'])) {
-            $config['upload_path']   = "./image/memo";
+            $config['upload_path']   = "./uploads/non_investasi";
             $config['allowed_types'] = 'jpg|jpeg|png|pdf|docx|xlsx';
             $config['max_size']      = 2048; // dalam KB (2MB)
 
@@ -181,7 +181,14 @@ class Purchase_request extends CI_Controller
                 return;
             } else {
                 $upload_data = $this->upload->data();
-                $file_name   = $upload_data['file_name'];
+
+                // Rename dengan timestamp
+                $ext          = pathinfo($upload_data['file_name'], PATHINFO_EXTENSION);
+                $timestamp    = date('Ymd_His');
+                $new_filename = 'fsnbd_' . $timestamp . '.' . $ext;
+
+                rename($upload_data['full_path'], $upload_data['file_path'] . $new_filename);
+                $file_name = $new_filename;
 
             }
         } else {
@@ -210,7 +217,7 @@ class Purchase_request extends CI_Controller
             'jabatan_penyetuju'                    => $post['jabatan_penyetuju'] ?? '',
             'status'                               => 'diproses',
             'total_pengajuan'                      => 1,
-            'memo'                                 => $upload_data['file_name'] ?? '',
+            'memo'                                 => $file_name ?? '',
         ];
 
         $insert_header = $this->purchase_request->insert($data);

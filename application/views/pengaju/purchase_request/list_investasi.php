@@ -213,4 +213,97 @@
         $type = "investasi"
     }
 
+    function show_keekonomian_modal(id_encrypted) {
+        $('[name="id_pengajuan_pembelian_investasi"]').val(id_encrypted);
+        $('#modal_form_keekonomian').modal('show');
+    }
+
+    $('#file_fs').on('change', function() {
+        //Untuk Munculkan nama File
+        var fileName = $(this).val();
+        $(this).next('#file_fs_name').html(fileName);
+    });
+
+    $('#file_pr').on('change', function() {
+        //Untuk Munculkan nama File
+        var fileName = $(this).val();
+        $(this).next('#file_pr_name').html(fileName);
+    });
+
+    $('#file_spesifikasi').on('change', function() {
+        //Untuk Munculkan nama File
+        var fileName = $(this).val();
+        $(this).next('#file_spesifikasi_name').html(fileName);
+    });
+
+    $('#file_additional').on('change', function() {
+        //Untuk Munculkan nama File
+        var fileName = $(this).val();
+        $(this).next('#file_additional_name').html(fileName);
+    });
+
+    
+    function submit_keekonomian_status() {
+        let $btn = $('#submit_keekonomian_status');
+        $btn.text('Saving...').attr('disabled', true);
+
+        let formId = '#form_keekonomian';
+        let formData1 = new FormData($(formId)[0]);
+
+        $.ajax({
+            url: base_url + "purchase_request_investasi/insert_keekonomian",
+            type: "POST",
+            data: formData1,
+            contentType: false,
+            processData: false,
+            dataType: "JSON",
+            success: function(data) {
+                if (data.status) {
+                    $('.modal').modal('hide');
+
+                    // Reset form
+                    $(formId)[0].reset();
+                    $(formId + ' .custom-file-label').html('Choose file...');
+
+                    // Reload table atau data list
+                    reload_table();
+
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil!',
+                        text: data.message || "Data berhasil disimpan",
+                        showConfirmButton: false,
+                        timer: 2000
+                    });
+                } else {
+                    // Handle validasi server-side jika ada inputerror
+                    if (data.inputerror && data.inputerror.length) {
+                        for (var i = 0; i < data.inputerror.length; i++) {
+                            let inputName = data.inputerror[i];
+                            $('[name="' + inputName + '"]').addClass('is-invalid');
+                            $('[name="' + inputName + '"]').siblings('.help-block').text(data.error_string[i]);
+                        }
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Gagal!',
+                            text: data.message || 'Terjadi kesalahan saat menyimpan data.'
+                        });
+                    }
+                }
+
+                $btn.text('Submit').attr('disabled', false);
+            },
+            error: function(xhr, status, error) {
+                console.error('AJAX Error:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Oops...',
+                    text: 'Terjadi kesalahan saat menghubungi server.'
+                });
+                $btn.text('Submit').attr('disabled', false);
+            }
+        });
+    }
+
 </script>

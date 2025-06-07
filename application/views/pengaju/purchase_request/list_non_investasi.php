@@ -150,6 +150,7 @@
 <?php $this->load->view('/pengaju/purchase_request/form_investasi.php'); ?>
 <?php $this->load->view('/pengaju/purchase_request/form_non_investasi.php'); ?>
 <?php $this->load->view('pengaju/purchase_request/detail_non_investasi'); ?>
+<?php $this->load->view('/pengaju/purchase_request/form_keekonomian'); ?>
 
 </div>
 </div>
