@@ -83,20 +83,20 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
             // Jika tujuannya adalah memfilter berdasarkan data pengguna yang login,
             // biasanya cukup dengan WHERE clause.
 
-            $this->db->select($this->table . '.*, unit_usaha.nama_unit_usaha'); // Contoh jika ada kolom nama_unit_usaha
+            // $this->db->select($this->table . '.*, unit_usaha.nama_unit_usaha'); // Contoh jika ada kolom nama_unit_usaha
             $this->db->from($this->table);
             // Contoh filter berdasarkan ID user pembuat, jika ada kolomnya
             // $this->db->where($this->table . '.created_by_user_id', $this->session->userdata('user_id'));
 
             // Menggunakan filter unit dari Applikasi helper Anda
             // Pastikan field ini ada di tabel $this->table
-            $this->db->where($this->table . '.id_unit_level', $this->App->aplikasi()['id_unit_level']);
-            $this->db->where($this->table . '.id_unit_bisnis', $this->App->aplikasi()['id_unit_bisnis']);
+            // $this->db->where($this->table . '.id_unit_level', $this->App->aplikasi()['id_unit_level']);
+            // $this->db->where($this->table . '.id_unit_bisnis', $this->App->aplikasi()['id_unit_bisnis']);
             // ... tambahkan filter unit lainnya jika ada dan relevan
 
             // Join ke unit_usaha jika memang diperlukan untuk filtering atau display
             // Pastikan foreign key dan primary key untuk join sudah benar
-            $this->db->join('unit_usaha', 'unit_usaha.id_unit_usaha = ' . $this->table . '.id_unit_usaha', 'left');
+            // $this->db->join('unit_usaha', 'unit_usaha.id_unit_usaha = ' . $this->table . '.id_unit_usaha', 'left');
 
             // Hapus join ke tabel itu sendiri jika tidak diperlukan:
             // $this->db->join('pengajuan_pembelian_non_investasi', 'pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi = pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi', 'left');
@@ -170,7 +170,7 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
              // $this->db->where_in($this->table . '.status', ['diproses', 'direview']); // Jika perlu
         } else if ($this->session->userdata('role_id') == 4) {
             $this->db->from($this->table);
-            $this->db->where($this->table . '.id_unit_level', $this->App->aplikasi()['id_unit_level']);
+            // $this->db->where($this->table . '.id_unit_level', $this->App->aplikasi()['id_unit_level']);
             // ... filter unit lainnya
         } else {
             $this->db->from($this->table);

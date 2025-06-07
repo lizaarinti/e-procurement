@@ -1,0 +1,216 @@
+<script type="text/javascript">
+    var $type;
+    var save_method; //for save method string
+    var table_non_investasi;
+    $(document).ready(function() {
+        $.ajax({
+        url: '<?php echo base_url("Klasifikasi/get_klasifikasi_dropdown") ?>',
+        type: 'GET',
+        dataType: 'json',
+        success: function(response) {
+            if (response.status === 'success') {
+            var select = $('#klasifikasi');
+            select.empty().append('<option value="">-- Pilih Klasifikasi --</option>');
+            $.each(response.data, function(i, item) {
+                select.append($('<option>', {
+                value: item.id_klasifikasi,
+                text: item.nm_klasifikasi
+                }));
+            });
+            } else {
+            alert('Gagal load data klasifikasi');
+            }
+        },
+        error: function() {
+            alert('Error saat request data klasifikasi');
+        }
+        });
+    });
+
+
+    $(document).ready(function() {
+        table_non_investasi  = $('#table_investasi').DataTable({
+        "processing": true,
+        "serverSide": true,
+        "order": [],
+        "ajax": {
+            "url": base_url + "Purchase_request_investasi/ajax_list",
+            "type": "POST",
+        },
+        "columnDefs": [{
+            "targets": [0, 1, 2, 3],
+            "orderable": false
+        }],
+
+        });
+
+        $('.datepicker').datepicker({
+        autoclose: true,
+        format: "yyyy-mm-dd",
+        todayHighlight: true,
+        orientation: "auto",
+        locale: "id",
+        });
+
+    });
+
+
+    function save_investasi() {
+        $('#btnSaveInvestasi').text('saving...').attr('disabled', true);
+
+        let url = (save_method == 'add') ?
+        base_url + "Purchase_request_investasi/insert" :
+        base_url + "Purchase_request_investasi/update";
+
+        let formId = '#form_investasi';
+        var formData = new FormData($(formId)[0]);
+
+        $.ajax({
+        url: url,
+        type: "POST",
+        data: formData,
+        contentType: false,
+        processData: false,
+        dataType: "JSON",
+        success: function(data) {
+            if (data.status) {
+            $('.modal').modal('hide');
+            $("#file_fsnbd").val(null);
+            $("#file_fsnbd_name").html('Choose file...');
+            reload_table();
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil!',
+                text: data.message || "Data berhasil disimpan",
+                showConfirmButton: false,
+                timer: 2000
+            }).then(() => {
+                $('.modal').modal('hide');
+                reload_table();
+            });
+
+            } else {
+            for (var i = 0; i < data.inputerror.length; i++) {
+                $('[name="' + data.inputerror[i] + '"]').parent().addClass('has-error');
+                $('[name="' + data.inputerror[i] + '"]').next().text(data.error_string[i]);
+            }
+            }
+            $('#btnSaveInvestasi').html('<i class="fe-save"></i> Save').attr('disabled', false);
+        },
+        error: function() {
+            alert('Terjadi kesalahan saat menyimpan data.');
+            $('#btnSaveInvestasi').text('Save').attr('disabled', false);
+        }
+        });
+    }
+
+    $('#file_fsnbd').on('change', function() {
+        //Untuk Munculkan nama File
+        var fileName = $(this).val();
+        $(this).next('#file_fsnbd_name').html(fileName);
+    });
+
+    function update_investasi(id_encrypted) {
+        save_method = 'update';
+        $('#form_investasi')[0].reset();
+        $('.form-group').removeClass('has-error');
+        $('.help-block').empty();
+
+        $.ajax({
+        url: base_url + "Purchase_request_investasi/get_by_id/" + id_encrypted,
+        type: "GET",
+        dataType: "JSON",
+        success: function(data) {
+            // Data utama
+            $('[name="id_pengajuan_pembelian_investasi"]').val(data.id_pengajuan_pembelian_investasi);
+            $('[name="pr_number"]').val(data.pr_number);
+            $('[name="jenis_pengadaan"]').val(data.jenis_pengadaan);
+            $('[name="perusahaan"]').val(data.perusahaan);
+            $('[name="unit_bisnis"]').val(data.unit_bisnis);
+            $('[name="direktur"]').val(data.direktur);
+            $('[name="nik"]').val(data.nik);
+            $('[name="investasi"]').val(data.investasi);
+            $('[name="nilai_investasi"]').val(data.nilai_investasi);
+            $('[name="pajak"]').val(data.pajak);
+            $('[name="equity"]').val(data.equity);
+            $('[name="kurs"]').val(data.kurs);
+            $('[name="interest_rate"]').val(data.interest_rate);
+            $('[name="usia_ekonomis"]').val(data.usia_ekonomis);
+            $('[name="company_tax"]').val(data.company_tax);
+            $('[name="klasifikasi"]').val(data.id_klasifikasi);
+            $('[name="sifat"]').val(data.sifat);
+            $('[name="jumlah_unit"]').val(data.jumlah_unit);
+            $('[name="waktu_pengerjaan"]').val(data.waktu_pengerjaan);
+            $('[name="bagian"]').val(data.bagian);
+            $('[name="unit_layanan"]').val(data.unit_layanan);
+            $('[name="mata_anggaran"]').val(data.mata_anggaran);
+            $('[name="tahun_anggaran"]').val(data.tahun_anggaran);
+            $('[name="wilayah_operasi"]').val(data.wilayah_operasi);
+            $('[name="justifikasi"]').val(data.justifikasi);
+
+            // Tampilkan nama file yang sudah diupload sebelumnya jika ada
+            if (data.file_fsnbd) {
+                $('#file_fsnbd_name').text(data.file_fsnbd);
+            }
+
+
+            $('#modal_form_investasi').modal('show');
+            $('.modal-title').text('Edit Purchase Request');
+        },
+        error: function() {
+            alert('Gagal mengambil data.');
+        }
+        });
+    }
+
+    function deletedatainvestasi(id) {
+        Swal.fire({
+            title: 'Apa kamu yakin?',
+            text: "Data tidak dapat dikembalikan setelah dihapus!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Ya, hapus!',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.value) {
+                $.ajax({
+                url: base_url + "Purchase_request_investasi/delete",
+                type: "POST",
+                data: {
+                    id: id
+                },
+                dataType: "JSON",
+                success: function(respone) {
+                    if (respone.status) {
+                    reload_table();
+                    $.toast({
+                        text: "Data berhasil dihapus",
+                        heading: 'Success',
+                        icon: 'success',
+                        hideAfter: 3000,
+                        position: 'bottom-right',
+                    });
+                    } else {
+                    $.toast({
+                        text: "Gagal menghapus data",
+                        heading: 'Error',
+                        icon: 'error',
+                    });
+                    }
+                }
+                });
+            }
+        });
+    }
+
+    function submit_approval_status_investasi(id_encrypted) {
+        // Mengisi nilai hidden input di dalam modal dengan ID pengajuan yang dienkripsi
+        $('#id_pengajuan_approval').val(id_encrypted);
+        // Menampilkan modal approval
+        $('#modal_approval').modal('show');
+        $type = "investasi"
+    }
+
+</script>

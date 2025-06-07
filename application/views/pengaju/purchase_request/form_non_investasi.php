@@ -23,7 +23,7 @@
                             <div class="col-md-12">
                                 <div class="form-group">
                                     <label>Jenis Pengadaan</label>
-                                        <select class="form-control" id="jenis_pengadaan" name="jenis_pengadaan">
+                                    <select class="form-control" id="jenis_pengadaan" name="jenis_pengadaan">
                                         <option default>--- Pilih ---</option>
                                         <option value="barang">Barang</option>
                                         <option value="jasa_konsultasi">Jasa Konsultasi</option>
@@ -86,18 +86,18 @@
                                 </div>
                             </div>
 
-                           <div class="col-md-12">
+                            <div class="col-md-12">
                                 <div class="form-group">
                                     <label>Rekanan yang Disarankan</label>
                                     <div id="vendor_list">
-                                    <div class="input-group mb-2">
-                                        <input type="text" name="nameRekanan[]" class="form-control" placeholder="Vendor 1">
-                                        <div class="input-group-append">
-                                        <button class="btn btn-danger btn-sm" type="button" onclick="removeRekanan(this)">
-                                            <i class="fe-trash-2"></i>
-                                        </button>
+                                        <div class="input-group mb-2">
+                                            <input type="text" name="nameRekanan[]" class="form-control" placeholder="Vendor 1">
+                                            <div class="input-group-append">
+                                                <button class="btn btn-danger btn-sm" type="button" onclick="removeRekanan(this)">
+                                                    <i class="fe-trash-2"></i>
+                                                </button>
+                                            </div>
                                         </div>
-                                    </div>
                                     </div>
                                     <button type="button" class="btn btn-secondary btn-sm mt-2" onclick="addRekanan()">+ Tambah Rekanan</button>
                                 </div>
@@ -177,7 +177,7 @@
                             </div>
 
 
-                             <div class="col-md-12 berkas_memo">
+                            <div class="col-md-12 berkas_memo">
                                 <div class="form-group">
                                     <label for="berkas_memo">Upload Memo<span class="text-danger">*</span></label>
                                     <div class='custom-file'>
@@ -203,8 +203,10 @@
 
 
 <div class="modal fade" id="modal_approval" tabindex="-1" role="dialog" aria-labelledby="approvalModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-sm" role="document"> <div class="modal-content">
-            <div class="modal-header badge-info"> <h5 class="modal-title" id="approvalModalLabel">Proses Approval Pengajuan</h5>
+    <div class="modal-dialog modal-sm" role="document">
+        <div class="modal-content">
+            <div class="modal-header badge-info">
+                <h5 class="modal-title" id="approvalModalLabel">Proses Approval Pengajuan</h5>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>

@@ -88,7 +88,7 @@ class Purchase_request extends CI_Controller
 
             // Tombol Approval untuk role_id 3 (Approver)
             // Tombol ini hanya muncul jika status pengajuan adalah 'diproses' atau 'direview'
-            if ($this->App->aplikasi()['role_id'] == 3) {
+            if (in_array($this->App->aplikasi()['role_id'], [3, 4])) {
                 if ($purchase_request_item->status == 'diproses' || $purchase_request_item->status == 'direview') {
                     $actions .= '<a href="javascript:void(0)" title="Approval" class="btn-xs btn-success waves-effect waves-light" onclick="show_approval_modal(' . "'" . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . "'" . ')"><i class="fas fa-check-circle"></i> Approval </a>';
                 } else {
