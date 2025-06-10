@@ -10,7 +10,6 @@ class Purchase_request_investasi extends CI_Controller
         parent::__construct();
         is_logged_in();
         $this->load->model('M_pengajuan_pembelian_investasi', 'purchase_request_investasi');
-        $this->load->model('M_pengajuan_pembelian_investasi_sig', 'mppis');
         $this->load->model('M_keekonomian', 'keekonomian');
         $this->load->model('App');
         $this->load->library('upload');
@@ -18,30 +17,68 @@ class Purchase_request_investasi extends CI_Controller
 
     public function ajax_list()
     {
-        $list    = $this->purchase_request_investasi->get_datatables();
-        $data    = [];
-        $columns = ['No']; // default kolom awal
-        $role    = $this->App->aplikasi()['role'];
-        $no      = $_POST['start'];
+        $list = $this->purchase_request_investasi->get_datatables();
+        $data = [];
+        $no   = $_POST['start'];
 
-        // definisi struktur kolom per role
-        $role_columns = [
-            'Admin'   => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD'],
-            'Pengaju' => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD'],
-            'CPI'     => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
-            'VP'      => ['TTD VP Finance', 'TTD VP Business Development Marketing', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
-        ];
-
-        if (isset($role_columns[$role])) {
-            $columns = array_merge($columns, $role_columns[$role]);
-        }
-
-        foreach ($list as $item) {
+        foreach ($list as $purchase_request_investasi) {
             $no++;
-            $row = [$no];
+            $row = [];
 
-            $id = "'" . encrypt_url($item->id_pengajuan_pembelian_investasi) . "'";
-            switch (strtolower($item->status)) {
+            $row[] = $no;
+
+            // --- AWAL PERUBAHAN UNTUK TOMBOL AKSI DAN APPROVAL ---
+            $actions = '';
+            // Tombol aksi berdasarkan role_id
+            // Misalkan role_id 1 = Super Admin, role_id 2 = Admin biasa, role_id 3 = Approver
+            if (in_array($this->App->aplikasi()['role_id'], [1, 2])) {
+                $id        = "'" . encrypt_url($purchase_request_investasi->id_pengajuan_pembelian_investasi) . "'";
+                $btnUpdate = '<button href="javascript:void(0)" title="Update" class="btn-xs btn-primary waves-effect waves-light mr-1" %s onclick="update_investasi(' . $id . ')"><i class="fas fa-edit"></i> Update </button>';
+                $btnDelete = '<button href="javascript:void(0)" title="Hapus" class="btn-xs btn-danger waves-effect waves-light" %s onclick="deletedatainvestasi(' . $id . ')"><i class="fas fa-trash"></i> Delete </button>';
+
+                switch ($purchase_request_investasi->status) {
+                    case 'diproses':
+                    case 'disetujui':
+                        $actions .= sprintf($btnUpdate, 'disabled') . sprintf($btnDelete, 'disabled');
+                        break;
+                    case 'ditolak':
+                        $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, 'disabled');
+                        break;
+                    case 'direview':
+                        $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, '');
+                        break;
+                }
+                // $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, '');
+            }
+
+            // Tombol Approval untuk role_id 3 (Approver)
+            // Tombol ini hanya muncul jika status pengajuan adalah 'diproses' atau 'direview'
+            if (in_array($this->App->aplikasi()['role_id'], [3, 4])) {
+                if ($purchase_request_investasi->status == 'diproses' || $purchase_request_investasi->status == 'direview') {
+                    $actions .= '<a href="javascript:void(0)" title="Approval" class="btn-xs btn-success waves-effect waves-light" onclick="submit_approval_status_investasi(' . "'" . encrypt_url($purchase_request_investasi->id_pengajuan_pembelian_investasi) . "'" . ')"><i class="fas fa-check-circle"></i> Approval </a>';
+                } else {
+                    if (in_array($this->App->aplikasi()['role_id'], [4]) && $purchase_request_investasi->status == 'disetujui') {
+                        if ($purchase_request_investasi->id_keekonomian) {
+                            $actions .= 'sudah di keekonomian';
+
+                        } else {
+                            $actions .= '<a href="javascript:void(0)" title="Keekonomian" class="btn-xs btn-warning waves-effect waves-light" onclick="show_keekonomian_modal(' . "'" . encrypt_url($purchase_request_investasi->id_pengajuan_pembelian_investasi) . "'" . ')"><i class="fas fa-check-circle"></i> Keekonomian </a>';
+                        }
+                    } else {
+                        $actions .= $purchase_request_investasi->status == 'disetujui'
+                        ? '<span class="badge badge-success">Disetujui</span>'
+                        : '<span class="badge badge-danger">Ditolak</span>';
+                    }
+
+                }
+            }
+            $row[] = $actions; // Kolom Aksi (bisa berisi Update, Delete, atau Approval)
+                               // --- AKHIR PERUBAHAN UNTUK TOMBOL AKSI DAN APPROVAL ---
+
+            $row[] = '<a href="javascript:void(0)" onclick="show_detail(\'' . encrypt_url($purchase_request_investasi->id_pengajuan_pembelian_investasi) . '\')" title="Detail Purchase Request" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i> Detail </a>';
+            // --- AWAL PENAMBAHAN KOLOM STATUS ---
+            $status_badge = '';
+            switch (strtolower($purchase_request_investasi->status)) { // strtolower untuk konsistensi
                 case 'diproses':
                     $status_badge = '<span class="badge badge-warning">Diproses</span>';
                     break;
@@ -55,150 +92,42 @@ class Purchase_request_investasi extends CI_Controller
                     $status_badge = '<span class="badge badge-danger">Ditolak</span>';
                     break;
                 default:
-                    $status_badge = '<span class="badge badge-secondary">' . ucfirst($item->status) . '</span>';
+                    $status_badge = '<span class="badge badge-secondary">' . ucfirst($purchase_request_investasi->status) . '</span>';
             }
+            $row[] = $status_badge; // Kolom Status baru
+                                    // --- AKHIR PENAMBAHAN KOLOM STATUS ---
 
-            $actions = '';
-            if (in_array($role, ['Admin', 'Pengaju'])) {
-                $btnUpdate = '<button class="btn-xs btn-primary" %s onclick="update_investasi(' . $id . ')"><i class="fas fa-edit"></i> Update </button>';
-                $btnDelete = '<button class="btn-xs btn-danger" %s onclick="deletedatainvestasi(' . $id . ')"><i class="fas fa-trash"></i> Delete </button>';
+            $row[] = $purchase_request_investasi->pr_number;
+            $row[] = $purchase_request_investasi->perusahaan;
 
-                $updateDisabled = in_array($item->status, ['diproses', 'disetujui']) ? 'disabled' : '';
-                $deleteDisabled = in_array($item->status, ['diproses', 'disetujui', 'ditolak']) ? 'disabled' : '';
-
-                $actions .= sprintf($btnUpdate, $updateDisabled) . sprintf($btnDelete, $deleteDisabled);
-            }
-
-            if ($role === 'CPI') {
-                if (in_array($item->status, ['diproses', 'direview'])) {
-                    $actions .= '<a class="btn-xs btn-success" onclick="submit_approval_status_investasi(' . $id . ')"><i class="fas fa-check-circle"></i> Approval </a>';
-                } elseif ($item->status === 'disetujui') {
-                    $actions .= $item->id_keekonomian
-                    ? 'sudah di keekonomian'
-                    : '<a class="btn-xs btn-warning" onclick="show_keekonomian_modal(' . $id . ')"><i class="fas fa-check-circle"></i> Keekonomian </a>';
-                }
-            }
-
-            if ($role === 'VP') {
-                $dataTtd = $this->db->get_where('pengajuan_pembelian_investasi_sig', [
-                    'id_pengajuan_pembelian_investasi' => $item->id_pengajuan_pembelian_investasi,
-                ])->result();
-
-                $ttd_finance_done  = false;
-                $ttd_business_done = false;
-
-                foreach ($dataTtd as $key) {
-                    if ($key->sig_by === 'vp_finance') {
-                        $ttd_finance_done = true;
-                    } elseif ($key->sig_by === 'vp_business_development_marketing') {
-                        $ttd_business_done = true;
-                    }
-                }
-
-                if ($ttd_finance_done) {
-                    $row[] = 'sudah di ttd vp_finance';
-                } else {
-                    $row[] = '<a href="javascript:void(0)" onclick="show_signature_form(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\', \'vp_finance\')" title="TTD VP Finance" class="btn-xs btn-success waves-effect waves-light"><i class="fas fa-users"></i>TTD VP 1</a>';
-                }
-
-                if ($ttd_business_done) {
-                    $row[] = 'sudah di ttd vp_business_development_marketing';
-                } else {
-                    $row[] = '<a href="javascript:void(0)" onclick="show_signature_form(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\', \'vp_business_development_marketing\')" title="TTD VP Business" class="btn-xs btn-success waves-effect waves-light"><i class="fas fa-users"></i>TTD VP 2</a>';
-                }
-            }
-
-            // Kolom Umum per Role
-            if (in_array('Aksi', $columns)) {
-                $row[] = $actions;
-            }
-
-            if (in_array('Status', $columns)) {
-                $row[] = $status_badge;
-            }
-
-            if (in_array('Detail', $columns)) {
-                $row[] = '<a href="javascript:void(0)" onclick="show_detail(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\')" title="Detail Purchase Request" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i> Detail </a>';
-            }
-
-            if (in_array('PR Number', $columns)) {
-                $row[] = $item->pr_number;
-            }
-
-            if (in_array('Perusahaan', $columns)) {
-                $row[] = $item->perusahaan;
-            }
-
-            if (in_array('Investasi', $columns)) {
-                $row[] = $item->investasi;
-            }
-
-            if (in_array('Klasifikasi', $columns)) {
-                $row[] = $item->id_klasifikasi;
-            }
-
-            if (in_array('Sifat', $columns)) {
-                $row[] = $item->sifat;
-            }
-
-            if (in_array('Nilai Investasi', $columns)) {
-                $row[] = $item->nilai_investasi;
-            }
-
-            if (in_array('Wilayah Operasi', $columns)) {
-                $row[] = $item->wilayah_operasi;
-            }
-
-            if (in_array('File FSNBD', $columns)) {
-                $row[] = $item->file_fsnbd;
-            }
-
-            if (in_array('ID Keekonomian', $columns)) {
-                $row[] = $item->id_keekonomian;
-            }
-
-            if (in_array('NPV', $columns)) {
-                $row[] = $item->npv;
-            }
-
-            if (in_array('IRR', $columns)) {
-                $row[] = $item->irr;
-            }
-
-            if (in_array('PP', $columns)) {
-                $row[] = $item->pp;
-            }
-
-            if (in_array('PI', $columns)) {
-                $row[] = $item->pi;
-            }
-
-            if (in_array('File FS', $columns)) {
-                $row[] = $item->file_fs;
-            }
-
-            if (in_array('File PR', $columns)) {
-                $row[] = $item->file_pr;
-            }
-
-            if (in_array('File Spesifikasi', $columns)) {
-                $row[] = $item->file_spesifikasi;
-            }
-
-            if (in_array('File Tambahan', $columns)) {
-                $row[] = $item->file_additional;
+            $row[] = $purchase_request_investasi->investasi;
+            $row[] = $purchase_request_investasi->id_klasifikasi;
+            $row[] = $purchase_request_investasi->sifat;
+            $row[] = $purchase_request_investasi->nilai_investasi;
+            $row[] = $purchase_request_investasi->wilayah_operasi;
+            $row[] = $purchase_request_investasi->file_fsnbd;
+            if ($this->App->aplikasi()['role_id'] == 4) {
+                $row[] = $purchase_request_investasi->id_keekonomian;
+                $row[] = $purchase_request_investasi->npv;
+                $row[] = $purchase_request_investasi->irr;
+                $row[] = $purchase_request_investasi->pp;
+                $row[] = $purchase_request_investasi->pi;
+                $row[] = $purchase_request_investasi->file_fs;
+                $row[] = $purchase_request_investasi->file_pr;
+                $row[] = $purchase_request_investasi->file_spesifikasi;
+                $row[] = $purchase_request_investasi->file_additional;
             }
 
             $data[] = $row;
         }
 
-        echo json_encode([
+        $output = [
             "draw"            => $_POST['draw'],
             "recordsTotal"    => $this->purchase_request_investasi->count_all(),
             "recordsFiltered" => $this->purchase_request_investasi->count_filtered(),
             "data"            => $data,
-            "columns"         => $columns,
-        ]);
+        ];
+        echo json_encode($output);
     }
 
     private function generate_id_pengajuan_pembelian_investasi()
@@ -420,8 +349,8 @@ class Purchase_request_investasi extends CI_Controller
     // TAMBAHKAN FUNGSI BARU INI:
     public function update_status()
     {
-                                                       // Pastikan hanya role yang berhak (misal role 3) yang bisa akses
-        if ($this->App->aplikasi()['role'] != 'CPI') { // Sesuaikan role jika berbeda
+                                                      // Pastikan hanya role yang berhak (misal role_id 3) yang bisa akses
+        if ($this->App->aplikasi()['role_id'] != 4) { // Sesuaikan role_id jika berbeda
             echo json_encode(["status" => false, "message" => "Anda tidak memiliki hak akses untuk aksi ini."]);
             return;
         }
@@ -556,263 +485,5 @@ class Purchase_request_investasi extends CI_Controller
             'data'    => $data,
         ]);
     }
-
-    private function generate_id_pengajuan_pembelian_investasi_sig()
-    {
-        $ci       = get_instance();
-        $query    = "SELECT MAX(CAST((substr(id_pengajuan_pembelian_investasi_sig,4)) as unsigned)) as maxKode from pengajuan_pembelian_investasi_sig";
-        $data     = $ci->db->query($query)->row();
-        $kode     = $data->maxKode;
-        $kodeBaru = $kode + 1;
-        $id       = 'TTD_' . $kodeBaru;
-        return $id;
-    }
-
-    public function submit_tanda_tangan()
-    {
-        $post       = $this->input->post();
-        $file_name  = '';
-        $isUploaded = false;
-        $data       = [];
-        $type       = "";
-        $fileName   = "";
-
-        if (! empty($post['inputTtdTeks'])) {
-            // $data['ttd_teks'] = $post['inputTtdTeks'];
-            $fileName        = $post['inputTtdTeks'];
-            $isUploaded       = true;
-            $type             = "text";
-        }
-
-        if (! empty($post['ttd_canvas'])) {
-            $canvas    = str_replace('data:image/png;base64,', '', $post['ttd_canvas']);
-            $canvas    = str_replace(' ', '+', $canvas);
-            $imageData = base64_decode($canvas);
-            $fileName  = uniqid() . '.png';
-
-            $type = "goresan";
-
-            if (file_put_contents('./uploads/ttd/' . $fileName, $imageData)) {
-                $isUploaded         = true;
-            }
-        }
-
-        if (! empty($_FILES['file_tanda_tangan']['name'])) {
-            $config['upload_path']   = "./uploads/ttd";
-            $config['allowed_types'] = 'jpg|jpeg|png|pdf|docx|xlsx';
-            $config['max_size']      = 2048;
-
-            $type = "gambar";
-            $this->load->library('upload', $config);
-            $this->upload->initialize($config);
-
-            if (! $this->upload->do_upload('file_tanda_tangan')) {
-                echo json_encode([
-                    'status'  => false,
-                    'message' => $this->upload->display_errors('', ''),
-                ]);
-                return;
-            } else {
-                $upload_data  = $this->upload->data();
-                $ext          = pathinfo($upload_data['file_name'], PATHINFO_EXTENSION);
-                $timestamp    = date('Ymd_His');
-                $new_filename = 'ttd' . $timestamp . '.' . $ext;
-
-                rename($upload_data['full_path'], $upload_data['file_path'] . $new_filename);
-                $fileName = $new_filename;
-                $isUploaded       = true;
-            }
-        }
-
-        if (! $isUploaded) {
-            echo json_encode([
-                'status'  => false,
-                'message' => 'Tanda tangan tidak ditemukan. Silakan isi salah satu metode.',
-            ]);
-            return;
-        }
-
-        $data['id_pengajuan_pembelian_investasi_sig'] = $this->generate_id_pengajuan_pembelian_investasi_sig();
-        $data['id_pengajuan_pembelian_investasi']     = decrypt_url($post['id_pengajuan_ttd']);
-        $data['nm_sig']                               = $post['signature_type'];
-        $data['is_sig']                               = 1;
-        $data['tanggal_sig']                          = date('Y-m-d H:i:s');
-        $data['sig_by']                               = $post['signature_type'];
-        $data['nm_file_sig']                          = $fileName;
-        $data['tipe_sig']                             = $type;
-
-        $insert_header = $this->mppis->insert($data);
-
-        echo json_encode([
-            'status'  => true,
-            'message' => 'Tanda tangan berhasil disimpan.',
-            'data'    => $data,
-        ]);
-    }
-
-    //  public function ajax_list()
-    // {
-    //     $list = $this->purchase_request_investasi->get_datatables();
-    //     $data = [];
-    //     $no   = $_POST['start'];
-
-    //     foreach ($list as $item) {
-    //         $no++;
-    //         $row = [];
-
-    //         $row[] = $no;
-
-    //         $actions = '';
-    //         $sig_1   = '';
-    //         $sig_2   = '';
-    //         $role    = $this->App->aplikasi()['role'];
-    //         $id      = "'" . encrypt_url($item->id_pengajuan_pembelian_investasi) . "'";
-
-    //         if (in_array($role, ['Admin', 'Pengaju'])) {
-    //             $btnUpdate = '<button href="javascript:void(0)" title="Update" class="btn-xs btn-primary waves-effect waves-light mr-1" %s onclick="update_investasi(' . $id . ')"><i class="fas fa-edit"></i> Update </button>';
-    //             $btnDelete = '<button href="javascript:void(0)" title="Hapus" class="btn-xs btn-danger waves-effect waves-light" %s onclick="deletedatainvestasi(' . $id . ')"><i class="fas fa-trash"></i> Delete </button>';
-
-    //             switch ($item->status) {
-    //                 case 'diproses':
-    //                 case 'disetujui':
-    //                     $actions .= sprintf($btnUpdate, 'disabled') . sprintf($btnDelete, 'disabled');
-    //                     break;
-    //                 case 'ditolak':
-    //                     $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, 'disabled');
-    //                     break;
-    //                 case 'direview':
-    //                     $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, '');
-    //                     break;
-    //             }
-    //         }
-
-    //         // Tombol Approval untuk CPI
-    //         if ($role === 'CPI') {
-    //             if (in_array($item->status, ['diproses', 'direview'])) {
-    //                 $actions .= '<a href="javascript:void(0)" title="Approval" class="btn-xs btn-success waves-effect waves-light" onclick="submit_approval_status_investasi(' . $id . ')"><i class="fas fa-check-circle"></i> Approval </a>';
-    //             } elseif ($item->status === 'disetujui') {
-    //                 $actions .= $item->id_keekonomian
-    //                 ? 'sudah di keekonomian'
-    //                 : '<a href="javascript:void(0)" title="Keekonomian" class="btn-xs btn-warning waves-effect waves-light" onclick="show_keekonomian_modal(' . $id . ')"><i class="fas fa-check-circle"></i> Keekonomian </a>';
-    //             } else {
-    //                 $actions .= $item->status === 'disetujui'
-    //                 ? '<span class="badge badge-success">Disetujui</span>'
-    //                 : '<span class="badge badge-danger">Ditolak</span>';
-    //             }
-    //         }
-
-    //         // Tombol Approval untuk Direktur
-    //         if ($role === 'Direktur') {
-    //             $actions .= '<a href="javascript:void(0)" title="Approval" class="btn-xs btn-success waves-effect waves-light" onclick="submit_approval_status_investasi(' . $id . ')"><i class="fas fa-check-circle"></i> Approval </a>';
-    //         }
-
-    //         // Tombol Approval untuk VP
-    //         if ($role === 'VP') {
-    //             $sig_1 .= '<a href="javascript:void(0)" title="Approval" class="btn-xs btn-success waves-effect waves-light" onclick="submit_approval_status_investasi(' . $id . ')"><i class="fas fa-check-circle"></i> Tanda Tangan VP 1  </a>';
-    //             $sig_2 .= '<a href="javascript:void(0)" title="Approval" class="btn-xs btn-success waves-effect waves-light" onclick="submit_approval_status_investasi(' . $id . ')"><i class="fas fa-check-circle"></i> Tanda Tangan VP 1  </a>'; // Sama untuk sig_2
-    //             $row[] = $sig_1;
-    //             $row[] = $sig_2;
-    //         }
-
-    //         $row[] = $actions;
-
-    //         // Tombol Detail
-    //         $row[] = '<a href="javascript:void(0)" onclick="show_detail(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\')" title="Detail Purchase Request" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i> Detail </a>';
-
-    //         // Kolom Status
-    //         switch (strtolower($item->status)) {
-    //             case 'diproses':
-    //                 $status_badge = '<span class="badge badge-warning">Diproses</span>';
-    //                 break;
-    //             case 'direview':
-    //                 $status_badge = '<span class="badge badge-info">Direview</span>';
-    //                 break;
-    //             case 'disetujui':
-    //                 $status_badge = '<span class="badge badge-success">Disetujui</span>';
-    //                 break;
-    //             case 'ditolak':
-    //                 $status_badge = '<span class="badge badge-danger">Ditolak</span>';
-    //                 break;
-    //             default:
-    //                 $status_badge = '<span class="badge badge-secondary">' . ucfirst($item->status) . '</span>';
-    //                 break;
-    //         }
-
-    //         $columns = [
-    //             'No',
-    //             'Aksi', // atau 'Tindakan'
-    //             'Detail',
-    //             'Status',
-    //             'PR Number',
-    //             'Perusahaan',
-    //             'Investasi',
-    //             'Klasifikasi',
-    //             'Sifat',
-    //             'Nilai Investasi',
-    //             'Wilayah Operasi',
-    //             'File FSNBD',
-    //         ];
-
-    //         $row[] = $status_badge;
-
-    //         // Kolom Data
-    //         $row[] = $item->pr_number;
-    //         $row[] = $item->perusahaan;
-    //         $row[] = $item->investasi;
-    //         $row[] = $item->id_klasifikasi;
-    //         $row[] = $item->sifat;
-    //         $row[] = $item->nilai_investasi;
-    //         $row[] = $item->wilayah_operasi;
-    //         $row[] = $item->file_fsnbd;
-
-    //         // Tambahan data keekonomian jika role sesuai
-    //         if (in_array($role, ['CPI', 'Direktur'])) {
-    //             $columns = array_merge($columns, [
-    //                 'ID Keekonomian',
-    //                 'NPV',
-    //                 'IRR',
-    //                 'PP',
-    //                 'PI',
-    //                 'File FS',
-    //                 'File PR',
-    //                 'File Spesifikasi',
-    //                 'File Tambahan',
-    //             ]);
-    //             $row[] = $item->id_keekonomian;
-    //             $row[] = $item->npv;
-    //             $row[] = $item->irr;
-    //             $row[] = $item->pp;
-    //             $row[] = $item->pi;
-    //             $row[] = $item->file_fs;
-    //             $row[] = $item->file_pr;
-    //             $row[] = $item->file_spesifikasi;
-    //             $row[] = $item->file_additional;
-    //         }
-    //         if (in_array($role, ['VP'])) {
-    //             $row[] = $item->id_keekonomian;
-    //             $row[] = $item->npv;
-    //             $row[] = $item->irr;
-    //             $row[] = $item->pp;
-    //             $row[] = $item->pi;
-    //             $row[] = $item->file_fs;
-    //             $row[] = $item->file_pr;
-    //             $row[] = $item->file_spesifikasi;
-    //             $row[] = $item->file_additional;
-    //         }
-
-    //         $data[] = $row;
-    //     }
-
-    //     // Output response datatable
-    //     $output = [
-    //         "draw"            => $_POST['draw'],
-    //         "recordsTotal"    => $this->purchase_request_investasi->count_all(),
-    //         "recordsFiltered" => $this->purchase_request_investasi->count_filtered(),
-    //         "data"            => $data,
-    //         "columns"         => $columns,
-    //     ];
-
-    //     echo json_encode($output);
-    // }
 
 }

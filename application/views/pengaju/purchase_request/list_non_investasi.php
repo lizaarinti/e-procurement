@@ -18,7 +18,7 @@
 
 <?php
     $role       = $this->App->aplikasi()['role_id'];
-    $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // default aktif tergantung role
+    $active_tab = ($role == 4) ? 'investasi' : 'non-investasi'; // default aktif tergantung role
 ?>
 
 <div class="row">
@@ -27,7 +27,7 @@
 
       <!-- Tombol -->
       <div>
-        <?php if (! in_array($role, [4, 6, 7])): ?>
+        <?php if (! in_array($role, [3, 4])): ?>
         <div class="btn-group">
           <button type="button" class="btn btn-success btn-sm" onclick="add('investasi')">
             <i class="fe-plus-square"></i> Tambah PR Investasi
@@ -71,7 +71,7 @@
           </li>
           <?php endif; ?>
 
-          <?php if (in_array($role, [7, 6, 4, 3, 1])): ?>
+          <?php if (in_array($role, [4, 1])): ?>
           <li class="nav-item">
             <a class="nav-link <?php echo ($active_tab == 'investasi') ? 'active' : ''?>" id="investasi-tab-b1" data-toggle="tab" href="#investasi-b1" role="tab" aria-controls="investasi-b1" aria-selected="<?php echo ($active_tab == 'investasi') ? 'true' : 'false'?>">
               <span class="d-block d-sm-none"><i class="fa fa-user"></i></span>
@@ -114,12 +114,25 @@
           </div>
           <?php endif; ?>
 
-          <?php if (in_array($role, [7, 6, 4, 3, 1])): ?>
+          <?php if (in_array($role, [4, 1])): ?>
           <div class="tab-pane <?php echo ($active_tab == 'investasi') ? 'show active' : ''?>" id="investasi-b1" role="tabpanel" aria-labelledby="investasi-tab-b1">
             <div class="card-body table-responsive">
               <table id="table_investasi" class="table table-striped table-bordered dt-responsive nowrap" style="width:100%">
                 <thead>
-                
+                  <tr>
+                    <th>No</th>
+                    <th>Aksi</th>
+                    <th>Detail</th>
+                    <th>Status</th>
+                    <th>No PR</th>
+                    <th>Perusahaan</th>
+                    <th>Nama Item</th>
+                    <th>Klasifikasi</th>
+                    <th>Sifat</th>
+                    <th>Nilai Investasi</th>
+                    <th>Lokasi</th>
+                    <th>File</th>
+                  </tr>
                 </thead>
                 <tbody></tbody>
               </table>
@@ -214,7 +227,7 @@
 
   function reload_table() {
     table.ajax.reload(null, false);
-    table_investasi.ajax.reload(null, false);
+    table_non_investasi.ajax.reload(null, false);
   }
 
   function save_non_investasi() {

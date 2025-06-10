@@ -33,9 +33,6 @@ class M_pengajuan_pembelian_investasi extends CI_Model
         'pengajuan_pembelian_investasi.pr_number',
         'pengajuan_pembelian_investasi.jenis_pengadaan',
         'pengajuan_pembelian_investasi.status',
-        'pengajuan_pembelian_investasi.is_approve_admin',
-        'pengajuan_pembelian_investasi.is_approve_cpi',
-        'pengajuan_pembelian_investasi.is_approve_direktur',
     ];
 
     public $column_search = [
@@ -65,9 +62,6 @@ class M_pengajuan_pembelian_investasi extends CI_Model
         'pengajuan_pembelian_investasi.pr_number',
         'pengajuan_pembelian_investasi.jenis_pengadaan',
         'pengajuan_pembelian_investasi.status',
-        'pengajuan_pembelian_investasi.is_approve_admin',
-        'pengajuan_pembelian_investasi.is_approve_cpi',
-        'pengajuan_pembelian_investasi.is_approve_direktur',
     ];
 
     public $order = ['pengajuan_pembelian_investasi.id_pengajuan_pembelian_investasi' => 'DESC'];
@@ -85,41 +79,72 @@ class M_pengajuan_pembelian_investasi extends CI_Model
 
     private function _get_datatables_query()
     {
-        $role_id = $this->App->aplikasi()['role'];
-        if ($role_id == 'Admin') {
+        // Penting: Pastikan kolom 'perusahaan' terpilih.
+        // Kode Anda sebelumnya sudah menggunakan SELECT *, yang seharusnya sudah mencakup kolom 'perusahaan'.
+        // Untuk kejelasan, kita bisa menggunakan SELECT explisit pada nama tabel.
+        // Misalnya, $this->db->select($this->table . '.*');
+
+        // Logika filtering berdasarkan role_id Anda:
+        if ($this->session->userdata('role_id') == 1) {
+            $this->db->select($this->table . '.*'); // Pilih semua kolom dari tabel utama
+            $this->db->from($this->table);
+        } else if ($this->session->userdata('role_id') == 2) {
             $this->db->select($this->table . '.*');
             $this->db->from($this->table);
-        } else if ($role_id == 'Pengaju') {
+        } else if ($this->session->userdata('role_id') == 3) { // Approver
             $this->db->select($this->table . '.*');
             $this->db->from($this->table);
-        } else if (in_array($role_id, ['CPI', 'Direktur', 'VP'])) {
-            $this->db->select($this->table . '.*,
-            keekonomian.id_keekonomian,
-            keekonomian.npv,
-            keekonomian.irr,
-            keekonomian.pp,
-            keekonomian.pi,
+            // Opsional: Jika approver hanya boleh melihat perusahaan tertentu di tabel utama mereka
+            // $this->db->where_in($this->table . '.perusahaan', ['diproses', 'direview']);
+        } else if ($this->session->userdata('role_id') == 4) {
+            $this->db->select($this->table . '.*, 
+            keekonomian.id_keekonomian, 
+            keekonomian.npv, 
+            keekonomian.irr, 
+            keekonomian.pp, 
+            keekonomian.pi, 
             keekonomian.file_fs,
             keekonomian.file_pr,
             keekonomian.file_spesifikasi,
-            keekonomian.file_additional,
-            ');
+            keekonomian.file_additional
+            
+            '); // atau field keekonomian lainnya yang dibutuhkan
             $this->db->from($this->table);
             $this->db->join('keekonomian', 'keekonomian.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi', 'left');
 
-            if ($role_id == 'VP') {
-                $this->db->where('keekonomian.id_keekonomian IS NOT NULL');
-            }
+            // Pengaju
+            // Query untuk role_id 4 (pengaju) dari kode Anda:
+            // Perlu diperhatikan: JOIN ke tabel itu sendiri (pengajuan_pembelian_investasi)
+            // biasanya tidak diperlukan kecuali ada alasan spesifik.
+            // Jika tujuannya adalah memfilter berdasarkan data pengguna yang login,
+            // biasanya cukup dengan WHERE clause.
+
+            // $this->db->select($this->table . '.*, unit_usaha.nama_unit_usaha'); // Contoh jika ada kolom nama_unit_usaha
+            // $this->db->from($this->table);
+            // Contoh filter berdasarkan ID user pembuat, jika ada kolomnya
+            // $this->db->where($this->table . '.created_by_user_id', $this->session->userdata('user_id'));
+
+            // Menggunakan filter unit dari Applikasi helper Anda
+            // Pastikan field ini ada di tabel $this->table
+            // $this->db->where($this->table . '.id_unit_level', $this->App->aplikasi()['id_unit_level']);
+            // $this->db->where($this->table . '.id_unit_bisnis', $this->App->aplikasi()['id_unit_bisnis']);
+            // ... tambahkan filter unit lainnya jika ada dan relevan
+
+            // Join ke unit_usaha jika memang diperlukan untuk filtering atau display
+            // Pastikan foreign key dan primary key untuk join sudah benar
+            // $this->db->join('keekonomian', 'keekonomian.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi', 'left');
+
+            // Hapus join ke tabel itu sendiri jika tidak diperlukan:
+            // $this->db->join('pengajuan_pembelian_investasi', 'pengajuan_pembelian_investasi.id_pengajuan_pembelian_investasi = pengajuan_pembelian_investasi.id_pengajuan_pembelian_investasi', 'left');
         } else {
+            // Default jika role tidak terdefinisi
             $this->db->select($this->table . '.*');
             $this->db->from($this->table);
         }
 
-        $i            = 0;
-        $search_value = isset($_POST['search']['value']) ? $_POST['search']['value'] : null;
-
+        $i = 0;
         foreach ($this->column_search as $item) {
-            if (! empty($search_value)) {
+            if ($_POST['search']['value']) {
                 if ($i === 0) {
                     $this->db->group_start();
                     $this->db->like($item, $_POST['search']['value']);
@@ -171,33 +196,20 @@ class M_pengajuan_pembelian_investasi extends CI_Model
 
         // Atau, jika ingin konsisten dengan filter dasar dari _get_datatables_query (tanpa search/order/limit)
         // Buat query dasar berdasarkan role:
-        // if ($this->session->userdata('role_id') == 1) {
-        //     $this->db->from($this->table);
-        // } else if ($this->session->userdata('role_id') == 2) {
-        //     $this->db->from($this->table);
-        // } else if ($this->session->userdata('role_id') == 3) {
-        //     $this->db->from($this->table);
-        //     // $this->db->where_in($this->table . '.perusahaan', ['diproses', 'direview']); // Jika perlu
-        // } else if ($this->session->userdata('role_id') == 4) {
-        //     $this->db->from($this->table);
-        //     // $this->db->where($this->table . '.id_unit_level', $this->App->aplikasi()['id_unit_level']);
-        //     // ... filter unit lainnya
-        // } else {
-        //     $this->db->from($this->table);
-        // }
-        // return $this->db->count_all_results();
-        $role = $this->App->aplikasi()['role'];
-
-        if (in_array($role, ['Admin', 'Pengaju', 'CPI', 'Direktur', 'Vendor'])) {
+        if ($this->session->userdata('role_id') == 1) {
             $this->db->from($this->table);
-        } else if ($role == 'VP') {
+        } else if ($this->session->userdata('role_id') == 2) {
             $this->db->from($this->table);
-            $this->db->join('keekonomian', 'keekonomian.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi', 'left');
-            $this->db->where('keekonomian.id_keekonomian IS NOT NULL');
+        } else if ($this->session->userdata('role_id') == 3) {
+            $this->db->from($this->table);
+            // $this->db->where_in($this->table . '.perusahaan', ['diproses', 'direview']); // Jika perlu
+        } else if ($this->session->userdata('role_id') == 4) {
+            $this->db->from($this->table);
+            // $this->db->where($this->table . '.id_unit_level', $this->App->aplikasi()['id_unit_level']);
+            // ... filter unit lainnya
         } else {
             $this->db->from($this->table);
         }
-
         return $this->db->count_all_results();
     }
 

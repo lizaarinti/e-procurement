@@ -1,68 +1,48 @@
 <script type="text/javascript">
     var $type;
     var save_method; //for save method string
-    var table_investasi;
+    var table_non_investasi;
     $(document).ready(function() {
         $.ajax({
-            url: '<?php echo base_url("Klasifikasi/get_klasifikasi_dropdown") ?>',
-            type: 'GET',
-            dataType: 'json',
-            success: function(response) {
-                if (response.status === 'success') {
-                var select = $('#klasifikasi');
-                select.empty().append('<option value="">-- Pilih Klasifikasi --</option>');
-                $.each(response.data, function(i, item) {
-                    select.append($('<option>', {
-                    value: item.id_klasifikasi,
-                    text: item.nm_klasifikasi
-                    }));
-                });
-                } else {
-                alert('Gagal load data klasifikasi');
-                }
-            },
-            error: function() {
-                alert('Error saat request data klasifikasi');
+        url: '<?php echo base_url("Klasifikasi/get_klasifikasi_dropdown") ?>',
+        type: 'GET',
+        dataType: 'json',
+        success: function(response) {
+            if (response.status === 'success') {
+            var select = $('#klasifikasi');
+            select.empty().append('<option value="">-- Pilih Klasifikasi --</option>');
+            $.each(response.data, function(i, item) {
+                select.append($('<option>', {
+                value: item.id_klasifikasi,
+                text: item.nm_klasifikasi
+                }));
+            });
+            } else {
+            alert('Gagal load data klasifikasi');
             }
+        },
+        error: function() {
+            alert('Error saat request data klasifikasi');
+        }
         });
     });
 
 
     $(document).ready(function() {
-        $.ajax({
-            url: base_url + "Purchase_request_investasi/ajax_list",
-            type: "POST",
-            data: { draw: 1, start: 0, length: 1 }, // dummy untuk ambil kolom
-            dataType: "json",
-            success: function (response) {
-                let columns = response.columns;
+        table_non_investasi  = $('#table_investasi').DataTable({
+        "processing": true,
+        "serverSide": true,
+        "order": [],
+        "ajax": {
+            "url": base_url + "Purchase_request_investasi/ajax_list",
+            "type": "POST",
+        },
+        "columnDefs": [{
+            "targets": [0, 1, 2, 3],
+            "orderable": false
+        }],
 
-                // Render table header
-                let thead = '<tr>';
-                columns.forEach(col => {
-                    thead += `<th>${col}</th>`;
-                });
-                thead += '</tr>';
-                $('#table_investasi thead').html(thead);
-
-                // Inisialisasi DataTable dengan kolom dinamis
-                table_investasi = $('#table_investasi').DataTable({
-                    destroy: true, // jaga-jaga kalau dipanggil ulang
-                    processing: true,
-                    serverSide: true,
-                    ajax: {
-                        url: base_url + "Purchase_request_investasi/ajax_list",
-                        type: "POST"
-                    },
-                    columns: columns.map((_, index) => ({ data: index })), // semua pakai `data: null` karena server-side array
-                    columnDefs: [{
-                        targets: 0,
-                        orderable: false
-                    }]
-                });
-            }
         });
-
 
         $('.datepicker').datepicker({
         autoclose: true,
@@ -262,7 +242,7 @@
         $(this).next('#file_additional_name').html(fileName);
     });
 
-
+    
     function submit_keekonomian_status() {
         let $btn = $('#submit_keekonomian_status');
         $btn.text('Saving...').attr('disabled', true);
@@ -326,110 +306,4 @@
         });
     }
 
-    function show_signature_form(id, type) {
-        $('#id_pengajuan_ttd').val(id);
-        $('#signature_type').val(type);
-        $('#modal_signature').modal('show');
-    }
-
-    $(document).ready(function() {
-        $('#inputTtdTeks').on('input', function() {
-            $('#previewTeks').text($(this).val());
-        });
-
-        // Canvas Goresan
-        let canvas = document.getElementById("canvasTtd");
-        let ctx = canvas.getContext("2d");
-        let drawing = false;
-
-        canvas.addEventListener("mousedown", function(e) {
-            drawing = true;
-            ctx.beginPath();
-            ctx.moveTo(e.offsetX, e.offsetY);
-        });
-
-        canvas.addEventListener("mousemove", function(e) {
-            if (drawing) {
-                ctx.lineTo(e.offsetX, e.offsetY);
-                ctx.stroke();
-            }
-        });
-
-        canvas.addEventListener("mouseup", function(e) {
-            drawing = false;
-        });
-
-        $('#clearCanvas').click(function() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-        });
-
-    });
-
-    function isCanvasBlank(canvas) {
-        const blank = document.createElement('canvas');
-        blank.width = canvas.width;
-        blank.height = canvas.height;
-
-        return canvas.toDataURL() === blank.toDataURL();
-    }
-
-
-    $('#file_tanda_tangan').on('change', function() {
-        var fileName = $(this).val();
-        $(this).next('#file_tanda_tangan_name').html(fileName);
-    });
-
-    function submit_signature_form() {
-        const formId = '#form_signature';
-        const formData = new FormData($(formId)[0]);
-
-        // cek apakah canvas kosong
-        const canvas = document.getElementById('canvasTtd');
-        if (canvas && !isCanvasBlank(canvas)) {
-            const canvasImage = canvas.toDataURL();
-            formData.append("ttd_canvas", canvasImage);
-        }
-
-        $.ajax({
-        url: base_url + "Purchase_request_investasi/submit_tanda_tangan",
-        type: "POST",
-        data: formData,
-        contentType: false,
-        processData: false,
-        dataType: "JSON",
-        success: function(data) {
-            if (data.status) {
-                $("#id_pengajuan_ttd").val(null);
-                $("#signature_type").val(null);
-
-                $("#inputTtdTeks").val(null);
-                $("#previewTeks").text(null);
-
-                let canvas = document.getElementById("canvasTtd");
-                let ctx = canvas.getContext("2d");
-                let drawing = false;
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-                $("#file_tanda_tangan").val(null);
-                $("#file_tanda_tangan_name").html('Choose file...');
-                $("#id_pengajuan_ttd").html('Choose file...');
-
-                $('#modal_signature').modal('hide');
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Berhasil!',
-                    text: data.message || "Berhasil Tanda Tangan",
-                    showConfirmButton: false,
-                    timer: 2000
-                }).then(() => {
-                    reload_table();
-                });
-
-            }
-        },
-        error: function() {
-            alert('Terjadi kesalahan saat menyimpan data.');
-        }
-        });
-    }
 </script>
