@@ -46,6 +46,7 @@
         <!-- Toastr -->
         <link rel="stylesheet" href="<?= base_url('templates/') ?>assets/plugins/toastr/toastr.min.css">
 
-        
+        <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+
 
     </head>
