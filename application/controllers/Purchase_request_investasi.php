@@ -26,10 +26,11 @@ class Purchase_request_investasi extends CI_Controller
 
         // definisi struktur kolom per role
         $role_columns = [
-            'Admin'   => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD'],
-            'Pengaju' => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD'],
-            'CPI'     => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
-            'VP'      => ['TTD VP Finance', 'TTD VP Business Development Marketing', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
+            'Admin'    => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD'],
+            'Pengaju'  => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD'],
+            'CPI'      => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
+            'VP'       => ['TTD VP Finance', 'TTD VP Business Development Marketing', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
+            'Direktur' => ['Review', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD'],
         ];
 
         if (isset($role_columns[$role])) {
@@ -59,6 +60,7 @@ class Purchase_request_investasi extends CI_Controller
             }
 
             $actions = '';
+            $review  = '';
             if (in_array($role, ['Admin', 'Pengaju'])) {
                 $btnUpdate = '<button class="btn-xs btn-primary" %s onclick="update_investasi(' . $id . ')"><i class="fas fa-edit"></i> Update </button>';
                 $btnDelete = '<button class="btn-xs btn-danger" %s onclick="deletedatainvestasi(' . $id . ')"><i class="fas fa-trash"></i> Delete </button>';
@@ -71,11 +73,11 @@ class Purchase_request_investasi extends CI_Controller
 
             if ($role === 'CPI') {
                 if (in_array($item->status, ['diproses', 'direview'])) {
-                    $actions .= '<a class="btn-xs btn-success" onclick="submit_approval_status_investasi(' . $id . ')"><i class="fas fa-check-circle"></i> Approval </a>';
+                    $actions .= '<a href="javascript:void(0)" class="btn-xs btn-success waves-effect waves-light" onclick="submit_approval_status_investasi(' . $id . ')"><i class="fas fa-check-circle"></i> Approval </a>';
                 } elseif ($item->status === 'disetujui') {
                     $actions .= $item->id_keekonomian
                     ? 'sudah di keekonomian'
-                    : '<a class="btn-xs btn-warning" onclick="show_keekonomian_modal(' . $id . ')"><i class="fas fa-check-circle"></i> Keekonomian </a>';
+                    : '<a href="javascript:void(0)" class="btn-xs btn-warning waves-effect waves-light" onclick="show_keekonomian_modal(' . $id . ')"><i class="fas fa-check-circle"></i> Keekonomian </a>';
                 }
             }
 
@@ -108,9 +110,17 @@ class Purchase_request_investasi extends CI_Controller
                 }
             }
 
+            if ($role === 'Direktur') {
+                $review = '<a href="javascript:void(0)" onclick="show_signature_form(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\', \'vp_business_development_marketing\')" title="Review" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i>Review</a>';
+            }
+
             // Kolom Umum per Role
             if (in_array('Aksi', $columns)) {
                 $row[] = $actions;
+            }
+
+            if (in_array('Review', $columns)) {
+                $row[] = $review;
             }
 
             if (in_array('Status', $columns)) {
@@ -118,7 +128,7 @@ class Purchase_request_investasi extends CI_Controller
             }
 
             if (in_array('Detail', $columns)) {
-                $row[] = '<a href="javascript:void(0)" onclick="show_detail(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\')" title="Detail Purchase Request" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i> Detail </a>';
+                $row[] = '<a href="javascript:void(0)" onclick="show_detail_investasi(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\')" title="Detail Purchase Request" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i> Detail </a>';
             }
 
             if (in_array('PR Number', $columns)) {
@@ -220,7 +230,7 @@ class Purchase_request_investasi extends CI_Controller
 
         if (! empty($_FILES['file_fsnbd']['name'])) {
             $config['upload_path']   = "./uploads/investasi";
-            $config['allowed_types'] = 'jpg|jpeg|png|pdf|docx|xlsx';
+            $config['allowed_types'] = 'pdf|docx|xlsx';
             $config['max_size']      = 2048; // dalam KB (2MB)
 
             $this->load->library('upload', $config);
@@ -579,9 +589,9 @@ class Purchase_request_investasi extends CI_Controller
 
         if (! empty($post['inputTtdTeks'])) {
             // $data['ttd_teks'] = $post['inputTtdTeks'];
-            $fileName        = $post['inputTtdTeks'];
-            $isUploaded       = true;
-            $type             = "text";
+            $fileName   = $post['inputTtdTeks'];
+            $isUploaded = true;
+            $type       = "text";
         }
 
         if (! empty($post['ttd_canvas'])) {
@@ -593,7 +603,7 @@ class Purchase_request_investasi extends CI_Controller
             $type = "goresan";
 
             if (file_put_contents('./uploads/ttd/' . $fileName, $imageData)) {
-                $isUploaded         = true;
+                $isUploaded = true;
             }
         }
 
@@ -619,8 +629,8 @@ class Purchase_request_investasi extends CI_Controller
                 $new_filename = 'ttd' . $timestamp . '.' . $ext;
 
                 rename($upload_data['full_path'], $upload_data['file_path'] . $new_filename);
-                $fileName = $new_filename;
-                $isUploaded       = true;
+                $fileName   = $new_filename;
+                $isUploaded = true;
             }
         }
 
@@ -648,6 +658,18 @@ class Purchase_request_investasi extends CI_Controller
             'message' => 'Tanda tangan berhasil disimpan.',
             'data'    => $data,
         ]);
+    }
+
+    public function download_file($filename)
+    {
+        $path = FCPATH . 'uploads/ttd/' . $filename;
+
+        if (file_exists($path)) {
+            $this->load->helper('download');
+            force_download($path, null);
+        } else {
+            show_404(); // Tampilkan halaman 404 kalau file tidak ditemukan
+        }
     }
 
     //  public function ajax_list()

@@ -85,14 +85,14 @@ class M_pengajuan_pembelian_investasi extends CI_Model
 
     private function _get_datatables_query()
     {
-        $role_id = $this->App->aplikasi()['role'];
-        if ($role_id == 'Admin') {
+        $role = $this->App->aplikasi()['role'];
+        if ($role == 'Admin') {
             $this->db->select($this->table . '.*');
             $this->db->from($this->table);
-        } else if ($role_id == 'Pengaju') {
+        } else if ($role == 'Pengaju') {
             $this->db->select($this->table . '.*');
             $this->db->from($this->table);
-        } else if (in_array($role_id, ['CPI', 'Direktur', 'VP'])) {
+        } else if (in_array($role, ['CPI', 'Direktur', 'VP'])) {
             $this->db->select($this->table . '.*,
             keekonomian.id_keekonomian,
             keekonomian.npv,
@@ -107,10 +107,10 @@ class M_pengajuan_pembelian_investasi extends CI_Model
             $this->db->from($this->table);
             $this->db->join('keekonomian', 'keekonomian.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi', 'left');
 
-            if ($role_id == 'VP') {
+            if (in_array($role, ['Direktur', 'VP'])) {
                 $this->db->where('keekonomian.id_keekonomian IS NOT NULL');
             }
-        } else {
+        }else {
             $this->db->select($this->table . '.*');
             $this->db->from($this->table);
         }
@@ -188,9 +188,9 @@ class M_pengajuan_pembelian_investasi extends CI_Model
         // return $this->db->count_all_results();
         $role = $this->App->aplikasi()['role'];
 
-        if (in_array($role, ['Admin', 'Pengaju', 'CPI', 'Direktur', 'Vendor'])) {
+        if (in_array($role, ['Admin', 'Pengaju', 'CPI','Vendor'])) {
             $this->db->from($this->table);
-        } else if ($role == 'VP') {
+        } else if (in_array($role, ['Direktur', 'VP'])) {
             $this->db->from($this->table);
             $this->db->join('keekonomian', 'keekonomian.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi', 'left');
             $this->db->where('keekonomian.id_keekonomian IS NOT NULL');
