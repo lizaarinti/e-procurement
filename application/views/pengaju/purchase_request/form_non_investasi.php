@@ -1,8 +1,8 @@
 <div class="modal fade bs-example-modal-xl" id="modal_form_non_investasi" role="dialog" aria-labelledby="modalNonInvestasiLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
         <div class="modal-content">
-            <div class="modal-header badge-info">
-                <h4 class="modal-title mt-0" id="modalNonInvestasiLabel">Form PR Non-Investasi</h4>
+            <div class="modal-header badge-primary">
+                <h4 class="modal-title text-white mt-0" id="modalNonInvestasiLabel">Form PR Non-Investasi</h4>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
@@ -205,8 +205,8 @@
 <div class="modal fade" id="modal_approval" tabindex="-1" role="dialog" aria-labelledby="approvalModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-sm" role="document">
         <div class="modal-content">
-            <div class="modal-header badge-info">
-                <h5 class="modal-title" id="approvalModalLabel">Proses Approval Pengajuan</h5>
+            <div class="modal-header badge-primary">
+                <h5 class="modal-title text-white" id="approvalModalLabel">Proses Approval Pengajuan</h5>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>

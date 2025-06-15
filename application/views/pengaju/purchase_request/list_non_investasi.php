@@ -349,6 +349,9 @@
       success: function(data) {
         // Data utama
         $('[name="id_pengajuan_pembelian_non_investasi"]').val(data.id_pengajuan_pembelian_non_investasi);
+        $('[name="id_pengajuan_pembelian_non_investasi"]').val(data.id_pengajuan_pembelian_non_investasi);
+        $('[name="pr_number"]').val(data.pr_number);
+        $('[name="jenis_pengadaan"]').val(data.jenis_pengadaan);
         $('[name="document_date"]').val(data.document_date);
         $('[name="delivery_date"]').val(data.delivery_date);
         $('[name="no_order"]').val(data.no_order);
@@ -361,6 +364,8 @@
         $('[name="jabatan_penyetuju"]').val(data.jabatan_penyetuju);
         $('[name="recepient"]').val(data.recepient);
         $('[name="requisitioner"]').val(data.requisitioner);
+        $('#berkas_memo_name').html(data.memo);
+        $('#berkas_memo_investasi_name').html(data.memo);
 
         // --- Render Item ---
         let itemsBody = document.querySelector('#tabel_items tbody');
