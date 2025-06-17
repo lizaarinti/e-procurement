@@ -2,6 +2,8 @@
     var $type;
     var save_method; //for save method string
     var table_investasi;
+    var table_list_investasi;
+
     $(document).ready(function() {
         $.ajax({
             url: '<?php echo base_url("Klasifikasi/get_klasifikasi_dropdown") ?>',
@@ -235,7 +237,24 @@
 
     function show_keekonomian_modal(id_encrypted) {
         $('[name="id_pengajuan_pembelian_investasi"]').val(id_encrypted);
+        $('[name="id_pengajuan_pembelian_investasi_keekonomian"]').val(id_encrypted);
         $('#modal_form_keekonomian').modal('show');
+
+        $(document).ready(function() {
+        table_list_investasi = $('#list_pr_investasi').DataTable({
+            "processing": true,
+            "serverSide": true,
+            "order": [],
+            "ajax": {
+                "url": base_url + "Purchase_request_investasi/ajax_list_investasi/" + id_encrypted,
+                "type": "POST"
+            },
+            "columnDefs": [{
+                "targets": [0, 1, 2, 3],
+                "orderable": false
+            }]
+        });
+    });
     }
 
     $('#file_fs').on('change', function() {
@@ -482,6 +501,66 @@
                 $('#detail_pajak').text(data.pajak);
                 $('#detail_unit_layanan').text(data.unit_layanan);
 
+
+                 // Keekonomian
+                $('#detail_npv').text(data.npv);
+                $('#detail_irr').text(data.irr);
+                $('#detail_pp').text(data.pp);
+                $('#detail_pi').text(data.pi);
+                $('#detail_file_additional').html(`<a href="${base_url}uploads/keekonomian/${data.file_additional}" target="_blank">Download File Additional</a>`);
+                $('#detail_file_pr').html(`<a href="${base_url}uploads/keekonomian/${data.file_pr}" target="_blank">Download File PR</a>`);
+                $('#detail_file_spesifikasi').html(`<a href="${base_url}uploads/keekonomian/${data.file_spesifikasi}" target="_blank">Download File Spesifikasi</a>`);
+
+                // Non-Investasi
+                $('#non_investasi_pr_number').text(data.non_investasi_pr_number);
+                $('#non_investasi_jenis_pengadaan').text(data.non_investasi_jenis_pengadaan);
+                $('#non_investasi_document_date').text(data.non_investasi_document_date);
+                $('#non_investasi_delivery_date').text(data.non_investasi_delivery_date);
+                $('#non_investasi_recepient').text(data.non_investasi_recepient);
+                $('#non_investasi_requisitioner').text(data.non_investasi_requisitioner);
+                $('#non_investasi_no_order').text(data.non_investasi_no_order);
+                $('#non_investasi_order_text').text(data.non_investasi_order_text);
+                $('#non_investasi_location').text(data.non_investasi_location);
+                $('#non_investasi_address').text(data.non_investasi_address);
+                $('#non_investasi_pemohon').text(data.non_investasi_pemohon);
+                $('#non_investasi_penyetuju').text(data.non_investasi_penyetuju);
+                $('#non_investasi_jabatan_pemohon').text(data.non_investasi_jabatan_pemohon);
+                $('#non_investasi_jabatan_penyetuju').text(data.non_investasi_jabatan_penyetuju);
+
+                $('#table_non_investasi_items tbody').empty();
+                if (data.items && data.items.length > 0) {
+                    data.items.forEach(function(item) {
+                        $('#table_detail_investasi_items tbody').append(`
+                            <tr>
+                                <td>${item.item || '-'}</td>
+                                <td>${item.material_number || '-'}</td>
+                                <td>${item.description || '-'}</td>
+                                <td>${item.qty || 0}</td>
+                                <td>${item.unit || 0}</td>
+                                <td>${item.price || '-'}</td>
+                                <td>${item.currency || '-'}</td>
+                                <td>${item.note || '-'}</td>
+                            </tr>
+                        `);
+                    });
+                } else {
+                    $('#table_detail_investasi_items tbody').append('<tr><td colspan="5" class="text-center">Tidak ada item</td></tr>');
+                }
+
+                $('#detail_investasi_rekanan').empty();
+                if (data.rekanan && data.rekanan.length > 0) {
+                    data.rekanan.forEach(function(rek) {
+                        $('#detail_investasi_rekanan').append(`
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                ${rek.name || '-'}
+                            </li>
+                        `);
+                    });
+                } else {
+                    $('#detail_investasi_rekanan').append(`
+                        <li class="list-group-item text-muted text-center">Tidak ada rekanan</li>
+                    `);
+                }
             },
             error: function(xhr) {
                 alert('Gagal memuat detail: ' + xhr.statusText);
@@ -500,10 +579,11 @@
     }
 
     function simpan_data_form_investasi_pr() {
-        // $('#btnSateInvestasiPR').text('saving...').attr('disabled', true);
+        $('#btnSateInvestasiPR').text('saving...').attr('disabled', true);
         let formId = '#form_investasi_pr';
         var formData = new FormData($(formId)[0]);
         formData.append('type_investasi', 'investasi');
+        formData.append('id_pengajuan_pembelian_investasi_keekonomian', $('[name="id_pengajuan_pembelian_investasi_keekonomian"]').val());
 
         $.ajax({
             url: base_url + "purchase_request/insert",
@@ -514,11 +594,6 @@
             dataType: "JSON",
             success: function(data) {
                 if (data.status) {
-                $('.modal').modal('hide');
-                $("#berkas_memo").val(null);
-                $("#berkas_memo").val(null);
-                $("#berkas_memo_name").html('Choose file...');
-                reload_table();
                 Swal.fire({
                     icon: 'success',
                     title: 'Berhasil!',
@@ -526,17 +601,20 @@
                     showConfirmButton: false,
                     timer: 2000
                 }).then(() => {
-                    $('.modal').modal('hide');
+                    $('.modal_form_non_investasi').modal('hide');
+                    $('#add_pr_investasi').collapse('hide');
+                    $("#berkas_memo_investasi").val(null);
+                    $("#berkas_memo_investasi_name").html('Choose file...');
+                    $('#btnSateInvestasiPR').html('<i class="fe-save"></i> Save').attr('disabled', false);
                     reload_table();
                 });
 
                 } else {
-                for (var i = 0; i < data.inputerror.length; i++) {
-                    $('[name="' + data.inputerror[i] + '"]').parent().addClass('has-error');
-                    $('[name="' + data.inputerror[i] + '"]').next().text(data.error_string[i]);
+                    for (var i = 0; i < data.inputerror.length; i++) {
+                        $('[name="' + data.inputerror[i] + '"]').parent().addClass('has-error');
+                        $('[name="' + data.inputerror[i] + '"]').next().text(data.error_string[i]);
+                    }
                 }
-                }
-                $('#btnSaveNonInvestasi').html('<i class="fe-save"></i> Save').attr('disabled', false);
             },
             error: function() {
                 alert('Terjadi kesalahan saat menyimpan data.');
@@ -545,36 +623,88 @@
         });
     }
 
-    var table_list_investasi;
-    $(document).ready(function() {
-        table_list_investasi = $('#list_pr_investasi').DataTable({
-            "processing": true,
-            "serverSide": true,
-            "order": [],
-            "ajax": {
-                "url": base_url + "Purchase_request_investasi/ajax_list_investasi",
-                "type": "POST"
-            },
-            "columnDefs": [{
-                "targets": [0, 1, 2, 3],
-                "orderable": false
-            }]
-        });
 
-        $('.datepicker').datepicker({
-        autoclose: true,
-        format: "yyyy-mm-dd",
-        todayHighlight: true,
-        orientation: "auto",
-        locale: "id",
-        });
-    });
 
     $('#berkas_memo_investasi').on('change', function() {
         //Untuk Munculkan nama File
         var fileName = $(this).val();
         $(this).next('#berkas_memo_investasi_name').html(fileName);
     });
+
+    function show_approval_direktur($id) {
+        $('#modal_approval_direktur').modal('show')
+        $('[name="id_pengajuan_pembelian_investasi"]').val($id);
+    }
+
+    function handleApprovalChange() {
+        const status = document.getElementById('approval_status_direktur').value;
+        const pelimpahanSection = document.getElementById('section_pelimpahan');
+        const catatanSection = document.getElementById('section_catatan');
+        const uploadSection = document.getElementById('section_upload_file');
+
+        if (status === 'disetujui') {
+            pelimpahanSection.style.display = 'block';
+            catatanSection.style.display = 'none';
+            uploadSection.style.display = 'none'; // hide upload by default
+        } else if (status === 'ditolak') {
+            pelimpahanSection.style.display = 'none';
+            catatanSection.style.display = 'block';
+            uploadSection.style.display = 'none';
+        } else {
+            pelimpahanSection.style.display = 'none';
+            catatanSection.style.display = 'none';
+            uploadSection.style.display = 'none';
+        }
+    }
+
+    function handlePelimpahanChange() {
+        const pelimpahan = document.getElementById('pelimpahan').value;
+        const uploadSection = document.getElementById('section_upload_file');
+
+        if (pelimpahan === 'unit') {
+            uploadSection.style.display = 'block';
+        } else {
+            uploadSection.style.display = 'none';
+        }
+    }
+
+    function submit_approval_status_direktur() {
+        let formId = '#form_approval_direktur';
+        var formData = new FormData($(formId)[0]);
+
+        $.ajax({
+        url: base_url + "purchase_request_investasi/pelimpahan_wewenang",
+        type: "POST",
+        data: formData,
+        contentType: false,
+        processData: false,
+        dataType: "JSON",
+        success: function(data) {
+            if (data.status) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil!',
+                    text: data.message || "Data berhasil disimpan",
+                    showConfirmButton: false,
+                    timer: 2000
+                }).then(() => {
+                    $('.modal').modal('hide');
+                    $(formId)[0].reset();
+                    $(formId).find('input[type="file"]').val('');
+                    $('#pelimpahan_group').hide();
+                    $('#alasan_group').hide();
+                    $('#upload_file_group').hide();
+                    reload_table();
+                });
+            }
+        },
+        error: function() {
+            alert('Terjadi kesalahan saat menyimpan data.');
+            $('#btnSaveInvestasi').text('Save').attr('disabled', false);
+        }
+        });
+    }
+
 
     // function show_detail(id_encrypted) {
     //     $.ajax({

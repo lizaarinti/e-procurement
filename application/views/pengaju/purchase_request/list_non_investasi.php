@@ -216,6 +216,7 @@
   function reload_table() {
     table.ajax.reload(null, false);
     table_investasi.ajax.reload(null, false);
+    table_list_investasi.ajax.reload(null, false);
   }
 
   function save_non_investasi() {

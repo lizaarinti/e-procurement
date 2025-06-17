@@ -272,7 +272,7 @@
                                     <label for="pp">PP</label>
                                     <input type="text" name="pp" id="pp" class="form-control" placeholder="Masukkan  PP" required>
                                 </div>
-        
+
                                 <div class="form-group">
                                     <label for="pi">PI</label>
                                     <input type="text" name="pi" id="pi" class="form-control" placeholder="Masukkan  PI" required>
@@ -308,18 +308,19 @@
                                     <span class="help-block text-danger"></span>
                                 </div>
                             </div>
-                        </div>                       
+                        </div>
                     </form>
                     <div class="row">
                         <div class="col-md-12">
                             <div id="add_pr_investasi" class="card collapse">
                                 <div class="card-header bg-primary">
-                                    <h4 class="card-title text-white mb-0">Tambah peldik Pegawai</h4>
+                                    <h4 class="card-title text-white mb-0">Tambah</h4>
                                 </div>
                                 <div class="card-body">
                                     <form action="#" id="form_investasi_pr" method="POST">
                                         <div class="row">
                                             <input type="hidden" name="id_pengajuan_pembelian_non_investasi" class="form-control">
+                                            <input type="hidden" name="id_pengajuan_pembelian_investasi_keekonomian" class="form-control">
 
                                             <div class="col-md-12">
                                                 <div class="form-group">
@@ -504,7 +505,7 @@
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="row">
                         <div class="col-sm-12">
                             <div class="card card-border">
@@ -531,10 +532,10 @@
                                                 <th>Pemohon</th>
                                                 <th>Jabatan Pemohon</th>
                                                 <th>Penyetuju</th>
-                                                <th>Jabatan Penyetuju</th>   
-                                            </tr>                   
+                                                <th>Jabatan Penyetuju</th>
+                                            </tr>
                                         </thead>
-                                        <tbody> 
+                                        <tbody>
 
                                         </tbody>
                                     </table>
@@ -603,6 +604,65 @@
             <div class="modal-footer">
 
                 <button type="button" class="btn btn-info waves-effect waves-light" id="submit_signature_form" onclick="submit_signature_form()">
+                    Submit
+                </button>
+                <button type="button" class="btn btn-secondary waves-effect waves-light" data-dismiss="modal">Batal</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="modal_approval_direktur" tabindex="-1" role="dialog" aria-labelledby="approvalModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-sm" role="document">
+        <div class="modal-content">
+            <div class="modal-header badge-primary">
+                <h5 class="modal-title text-white" id="approvalModalLabel">Proses Approval Direktur</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form action="" method="post" id="form_approval_direktur" enctype="multipart/form-data">
+                    <div class="row">
+                        <input type="hidden" name="id_pengajuan_pembelian_investasi">
+                        <div class="col-sm-12">
+                            <div class="form-group">
+                                <label for="approval_status_direktur">Pilih tindakan pelimpahan untuk pengajuan ini:</label>
+                                <select class="form-control" id="approval_status_direktur" name="approval_status_direktur" onchange="handleApprovalChange()">
+                                    <option value="">--- Pilih ---</option>
+                                    <option value="disetujui">Setuju</option>
+                                    <option value="ditolak">Tolak</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-sm-12" id="section_pelimpahan" style="display: none;">
+                            <div class="form-group">
+                                <label for="pelimpahan">Pilih pelimpahan ke:</label>
+                                <select class="form-control" id="pelimpahan" name="pelimpahan" onchange="handlePelimpahanChange()">
+                                    <option value="">--- Pilih ---</option>
+                                    <option value="unit">Unit</option>
+                                    <option value="korporat">Korporat</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-sm-12" id="section_upload_file" style="display: none;">
+                            <div class="form-group">
+                                <label for="file_pelimpahan">Upload File Pelimpahan:</label>
+                                <input type="file" class="form-control" id="file_pelimpahan" name="file_pelimpahan">
+                            </div>
+                        </div>
+                        <div class="col-sm-12" id="section_catatan" style="display: none;">
+                            <div class="form-group">
+                                <label for="catatan_approval">Alasan Penolakan:</label> 
+                                <textarea class="form-control" rows="5" id="catatan_approval" name="catatan_approval"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-info waves-effect waves-light" onclick="submit_approval_status_direktur()">
                     Submit
                 </button>
                 <button type="button" class="btn btn-secondary waves-effect waves-light" data-dismiss="modal">Batal</button>
