@@ -165,7 +165,7 @@ class Purchase_request extends CI_Controller
         $post         = $this->input->post();
         $id_pengajuan = $this->generate_id_pengajuan_pembelian_non_investasi();
         $file_name    = '';
-        $memo;
+        $memo         = 'berkas_memo';
         if (isset($post['type_investasi'])) {
             $memo = $post['type_investasi'] == 'investasi' ? 'berkas_memo_investasi' : 'berkas_memo';
         }
@@ -223,7 +223,7 @@ class Purchase_request extends CI_Controller
             'total_pengajuan'                      => 1,
             'memo'                                 => $file_name ?? '',
             'type'                                 => $post['type_investasi'] ?? 'non_investasi',
-            'id_pengajuan_pembelian_investasi'     => decrypt_url($post['id_pengajuan_pembelian_investasi_keekonomian']) ?? null,
+            'id_pengajuan_pembelian_investasi'     => isset($post['id_pengajuan_pembelian_investasi']) ?? decrypt_url($post['id_pengajuan_pembelian_investasi']) ?? null,
         ];
 
         $insert_header = $this->purchase_request->insert($data);
