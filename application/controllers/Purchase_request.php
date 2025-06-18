@@ -165,8 +165,10 @@ class Purchase_request extends CI_Controller
         $post         = $this->input->post();
         $id_pengajuan = $this->generate_id_pengajuan_pembelian_non_investasi();
         $file_name    = '';
-
-        $memo = $post['type_investasi'] == 'investasi' ? 'berkas_memo_investasi' : 'berkas_memo';
+        $memo;
+        if (isset($post['type_investasi'])) {
+            $memo = $post['type_investasi'] == 'investasi' ? 'berkas_memo_investasi' : 'berkas_memo';
+        }
 
         if (! empty($_FILES[$memo]['name'])) {
             $config['upload_path']   = "./uploads/non_investasi";
@@ -217,7 +219,7 @@ class Purchase_request extends CI_Controller
             'jabatan_pemohon'                      => $post['jabatan_pemohon'] ?? '',
             'penyetuju'                            => $post['penyetuju_nama'] ?? '',
             'jabatan_penyetuju'                    => $post['jabatan_penyetuju'] ?? '',
-            'status'                               => $post['type_investasi'] ?? ''  == 'investasi' ? 'disetujui' : 'diproses',
+            'status'                               => $post['type_investasi'] ?? '' == 'investasi' ? 'disetujui' : 'diproses',
             'total_pengajuan'                      => 1,
             'memo'                                 => $file_name ?? '',
             'type'                                 => $post['type_investasi'] ?? 'non_investasi',
