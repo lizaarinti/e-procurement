@@ -221,89 +221,333 @@
     </div>
 </div>
 
+
+<!-- <div class="modal fade bs-example-modal-lg" tabindex="-1" role="dialog" aria-labelledby="modalKeekonomian" style="display: block; padding-right: 15px;" aria-modal="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title mt-0" id="myLargeModalLabel">Large modal</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">×</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                ...
+            </div>
+        </div>
+    </div>
+</div> -->
+
+
 <div class="modal fade bs-example-modal-xl" id="modal_form_keekonomian" tabindex="-1" role="dialog" aria-labelledby="modalKeekonomian" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
         <div class="modal-content">
-            <div class="modal-header badge-info">
-                <h5 class="modal-title" id="modalKeekonomian">Proses Approval Keekonomian</h5>
+            <div class="modal-header badge-primary">
+                <h5 class="modal-title text-white" id="modalKeekonomian">Proses Approval Keekonomian</h5>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
             <div class="modal-body form">
-                <form action="#" id="form_keekonomian" class="form-horizontal" method="POST">
-                <div class="row">
-                        <input type="hidden" name="id_pengajuan_pembelian_investasi" id="id_pengajuan_pembelian_investasi" class="form-control" placeholder="Masukkan PR Number" required>
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label for="npv">NPV</label>
-                                <input type="text" name="npv" id="npv" class="form-control" placeholder="Masukkan  NPV" required>
+                <div class="form-body">
+                    <form action="#" id="form_keekonomian" method="POST">
+                        <div class="row">
+                            <div class="col-md-6" style="display: none;">
+                                <input type="hidden" name="id_pengajuan_pembelian_investasi" id="id_pengajuan_pembelian_investasi" class="form-control" placeholder="Masukkan PR Number" required>
                             </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label for="irr">IRR</label>
-                                <input type="text" name="irr" id="irr" class="form-control" placeholder="Masukkan  IRR" required>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label for="pp">PP</label>
-                                <input type="text" name="pp" id="pp" class="form-control" placeholder="Masukkan  PP" required>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label for="pi">PI</label>
-                                <input type="text" name="pi" id="pi" class="form-control" placeholder="Masukkan  PI" required>
-                            </div>
-                        </div>
-                        <div class="col-md-12 file_fs">
-                            <div class="form-group">
-                                <label for="file_fs">Upload FS<span class="text-danger">*</span></label>
-                                <div class='custom-file'>
-                                    <input type="file" class="custom-file-input" parsley-trigger="change" required id="file_fs" name="file_fs">
-                                    <label class="custom-file-label" id="file_fs_name" for="file_fs">Choose file FS...</label>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="npv">NPV</label>
+                                    <input type="text" name="npv" id="npv" class="form-control" placeholder="Masukkan  NPV" required>
                                 </div>
-                                <span class="help-block text-danger"></span>
+
+                                <div class="form-group">
+                                    <label for="irr">IRR</label>
+                                    <input type="text" name="irr" id="irr" class="form-control" placeholder="Masukkan  IRR" required>
+                                </div>
+
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="pp">PP</label>
+                                    <input type="text" name="pp" id="pp" class="form-control" placeholder="Masukkan  PP" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="pi">PI</label>
+                                    <input type="text" name="pi" id="pi" class="form-control" placeholder="Masukkan  PI" required>
+                                </div>
+                            </div>
+                            <div class="col-md-12 file_pr">
+                                <div class="form-group">
+                                    <label for="file_pr">Upload PR<span class="text-danger">*</span></label>
+                                    <div class='custom-file'>
+                                        <input type="file" class="custom-file-input" parsley-trigger="change" required id="file_pr" name="file_pr">
+                                        <label class="custom-file-label" id="file_pr_name" for="file_pr">Choose file PR...</label>
+                                    </div>
+                                    <span class="help-block text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-12 file_spesifikasi">
+                                <div class="form-group">
+                                    <label for="file_spesifikasi">Upload Spesifikasi<span class="text-danger">*</span></label>
+                                    <div class='custom-file'>
+                                        <input type="file" class="custom-file-input" parsley-trigger="change" required id="file_spesifikasi" name="file_spesifikasi">
+                                        <label class="custom-file-label" id="file_spesifikasi_name" for="customFile">Choose file Spesifikasi...</label>
+                                    </div>
+                                    <span class="help-block text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-12 file_additional">
+                                <div class="form-group">
+                                    <label for="file_additional">Upload Additional<span class="text-danger">*</span></label>
+                                    <div class='custom-file'>
+                                        <input type="file" class="custom-file-input" parsley-trigger="change" required id="file_additional" name="file_additional">
+                                        <label class="custom-file-label" id="file_additional_name" for="customFile">Choose file Additional...</label>
+                                    </div>
+                                    <span class="help-block text-danger"></span>
+                                </div>
                             </div>
                         </div>
-                        <div class="col-md-12 file_pr">
-                            <div class="form-group">
-                                <label for="file_pr">Upload PR<span class="text-danger">*</span></label>
-                                <div class='custom-file'>
-                                    <input type="file" class="custom-file-input" parsley-trigger="change" required id="file_pr" name="file_pr">
-                                    <label class="custom-file-label" id="file_pr_name" for="file_pr">Choose file PR...</label>
+                    </form>
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div id="add_pr_investasi" class="card collapse">
+                                <div class="card-header bg-primary">
+                                    <h4 class="card-title text-white mb-0">Tambah</h4>
                                 </div>
-                                <span class="help-block text-danger"></span>
-                            </div>
-                        </div>
-                        <div class="col-md-12 file_spesifikasi">
-                            <div class="form-group">
-                                <label for="file_spesifikasi">Upload Spesifikasi<span class="text-danger">*</span></label>
-                                <div class='custom-file'>
-                                    <input type="file" class="custom-file-input" parsley-trigger="change" required id="file_spesifikasi" name="file_spesifikasi">
-                                    <label class="custom-file-label" id="file_spesifikasi_name" for="customFile">Choose file Spesifikasi...</label>
+                                <div class="card-body">
+                                    <form action="#" id="form_investasi_pr" method="POST">
+                                        <div class="row">
+                                            <input type="hidden" name="id_pengajuan_pembelian_non_investasi" class="form-control">
+                                            <input type="hidden" name="id_pengajuan_pembelian_investasi_keekonomian" class="form-control">
+
+                                            <div class="col-md-12">
+                                                <div class="form-group">
+                                                    <label>PR Number</label>
+                                                    <input type="text" name="pr_number" class="form-control" placeholder="PR Number">
+                                                </div>
+                                            </div>
+                                            <div class="col-md-12">
+                                                <div class="form-group">
+                                                    <label>Jenis Pengadaan</label>
+                                                    <select class="form-control" id="jenis_pengadaan" name="jenis_pengadaan">
+                                                        <option default>--- Pilih ---</option>
+                                                        <option value="barang">Barang</option>
+                                                        <option value="jasa_konsultasi">Jasa Konsultasi</option>
+                                                        <option value="jasa_kontruksi">Jasa Konstruksi</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label>Document Date</label>
+                                                    <input type="date" name="document_date" class="form-control" value="<?php echo date('Y-m-d') ?>" readonly>
+                                                </div>
+                                            </div>
+
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label>Delivery Date</label>
+                                                    <input type="date" name="delivery_date" class="form-control" required>
+                                                </div>
+                                            </div>
+
+                                            <div class="col-md-12">
+                                                <div class="form-group">
+                                                    <label>Recepient</label>
+                                                    <input type="text" name="recepient" class="form-control" placeholder="Contoh: Pengadaan Sewa Laptop untuk PT. BTM">
+                                                </div>
+                                            </div>
+
+                                            <div class="col-md-12">
+                                                <div class="form-group">
+                                                    <label>Requisitioner</label>
+                                                    <input type="text" name="requisitioner" class="form-control" placeholder="">
+                                                </div>
+                                            </div>
+
+                                            <div class="col-md-12">
+                                                <div class="form-group">
+                                                    <label>No Order</label>
+                                                    <input type="text" name="no_order" class="form-control" placeholder="">
+                                                </div>
+                                            </div>
+                                            <div class="col-md-12">
+                                                <div class="form-group">
+                                                    <label>Order Text</label>
+                                                    <input type="text" name="order_text" class="form-control" placeholder="">
+                                                </div>
+                                            </div>
+                                            <div class="col-md-12">
+                                                <div class="form-group">
+                                                    <label>Location</label>
+                                                    <input type="text" name="location" class="form-control" value="PT. BAKTI TIMAH MEDIKA" readonly>
+                                                </div>
+                                            </div>
+
+                                            <div class="col-md-12">
+                                                <div class="form-group">
+                                                    <label>Address</label>
+                                                    <textarea name="address" class="form-control" readonly>Jl. Jend. Sudirman 51 B Pangkalpinang</textarea>
+                                                </div>
+                                            </div>
+
+                                            <div class="col-md-12">
+                                                <div class="form-group">
+                                                    <label>Rekanan yang Disarankan</label>
+                                                    <div id="vendor_list_investasi">
+                                                        <div class="input-group">
+                                                            <input type="text" name="nameRekanan[]" class="form-control" placeholder="Vendor 1">
+                                                            <div class="input-group-append">
+                                                                <button class="btn btn-danger btn-sm" type="button" onclick="removeRekanan(this)">
+                                                                    <i class="fe-trash-2"></i>
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <button type="button" class="btn btn-secondary btn-sm mt-2" onclick="addRekanan()">+ Tambah Rekanan</button>
+                                                </div>
+                                            </div>
+
+
+
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label>Pemohon (Nama / NIK)</label>
+                                                    <input type="text" name="pemohon_nama" class="form-control" placeholder="Contoh: Eggy Febriano / 123456 ">
+                                                </div>
+                                            </div>
+
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label>Pemohon (Jabatan)</label>
+                                                    <input type="text" name="jabatan_pemohon" class="form-control" placeholder="Contoh: Mgr IT">
+                                                </div>
+                                            </div>
+
+
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label>Penyetuju (Nama / NIK)</label>
+                                                    <input type="text" name="penyetuju_nama" class="form-control" placeholder="Contoh: Tommy Firmansyah / 654321 ">
+                                                </div>
+                                            </div>
+
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label>Penyetuju (Jabatan)</label>
+                                                    <input type="text" name="jabatan_penyetuju" class="form-control" placeholder="Contoh: Mgr IT">
+                                                </div>
+                                            </div>
+
+
+                                            <div class="col-md-12 mb-2">
+                                                <label>Daftar Barang / Jasa</label>
+                                                <div class="table-responsive">
+                                                    <table class="table table-bordered" id="tabel_items_investasi" style="min-width:900px;">
+                                                        <thead class="thead-light">
+                                                            <tr>
+                                                                <th>Item</th>
+                                                                <th>Material Number</th>
+                                                                <th>Material Description</th>
+                                                                <th>Qty</th>
+                                                                <th>Unit</th>
+                                                                <th>Price</th>
+                                                                <th>Curr.</th>
+                                                                <th>Keterangan</th>
+                                                                <th>Aksi</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <tr>
+                                                                <td><input type="text" name="item[]" class="form-control"></td>
+                                                                <td><input type="text" name="material_number[]" class="form-control"></td>
+                                                                <td><textarea name="description[]" class="form-control" rows="3"></textarea></td>
+                                                                <td><input type="number" name="qty[]" class="form-control"></td>
+                                                                <td><input type="text" name="unit[]" class="form-control"></td>
+                                                                <td><input type="number" name="price[]" class="form-control"></td>
+                                                                <td style="min-width:120px;">
+                                                                    <select name="currency[]" class="form-control" style="padding: 0.25rem 0.5rem; font-size: 0.875rem;">
+                                                                        <option value="IDR">Rupiah</option>
+                                                                        <option value="USD">USD</option>
+                                                                    </select>
+                                                                </td>
+                                                                <td><input type="text" name="note[]" class="form-control"></td>
+                                                                <td><button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)">Hapus</button></td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+
+                                                <button type="button" class="btn btn-secondary btn-sm" onclick="addItem()">+ Tambah Item</button>
+                                            </div>
+
+
+                                            <div class="col-md-12 berkas_memo_investasi">
+                                                <div class="form-group">
+                                                    <label for="berkas_memo_investasi">Upload Memo<span class="text-danger">*</span></label>
+                                                    <div class='custom-file'>
+                                                        <input type="file" class="custom-file-input" parsley-trigger="change" required id="berkas_memo_investasi" name='berkas_memo_investasi'>
+                                                        <label class="custom-file-label" id='berkas_memo_investasi_name' for="customFile">Choose file...</label>
+                                                    </div>
+                                                    <span class="help-block text-danger"></span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </form>
                                 </div>
-                                <span class="help-block text-danger"></span>
-                            </div>
-                        </div>
-                        <div class="col-md-12 file_additional">
-                            <div class="form-group">
-                                <label for="file_additional">Upload Additional<span class="text-danger">*</span></label>
-                                <div class='custom-file'>
-                                    <input type="file" class="custom-file-input" parsley-trigger="change" required id="file_additional" name="file_additional">
-                                    <label class="custom-file-label" id="file_additional_name" for="customFile">Choose file Additional...</label>
+                                <div class="card-footer border-primary pb-2">
+                                    <button type="button" id="btnSateInvestasiPR" name='btnSateInvestasiPR' onclick="simpan_data_form_investasi_pr()" class="btn btn-primary"><i class="fe-save"></i>Simpan</button>
+                                    <button type="button" name="btnCancelPRInvestment" id="btnCancelPRInvestment" class="btn btn-danger" onclick="cancel_input_pr_investment()">Cancel</button>
                                 </div>
-                                <span class="help-block text-danger"></span>
                             </div>
                         </div>
                     </div>
-                </form>
+
+                    <div class="row">
+                        <div class="col-sm-12">
+                            <div class="card card-border">
+                                <div class="card-header text-right border-primary pb-0">
+                                    <button type="button"data-toggle="collapse"onclick="add_pr_investasi()"class="btn btn-sm btn-primary"><i class="fe-plus"> </i> Tambah</button>
+                                </div>
+                                <div class="card-body table-responsive">
+                                    <table class="table table-striped table-bordered dt-responsive nowrap" id="list_pr_investasi">
+                                        <thead>
+                                            <tr>
+                                                <th>No</th>
+                                                <th>Aksi</th>
+                                                <th>Detail</th>
+                                                <th>Status</th>
+                                                <th>Lokasi</th>
+                                                <th>Alamat</th>
+                                                <th>Tanggal Pengiriman</th>
+                                                <th>No Order</th>
+                                                <th>Order Text</th>
+                                                <th>PR Number</th>
+                                                <th>Document Date</th>
+                                                <th>Recepient</th>
+                                                <th>Requisitioner</th>
+                                                <th>Pemohon</th>
+                                                <th>Jabatan Pemohon</th>
+                                                <th>Penyetuju</th>
+                                                <th>Jabatan Penyetuju</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="modal-footer">
 
-                <button type="button" id="submit_keekonomian_status" class="btn btn-info waves-effect waves-light" onclick="submit_keekonomian_status()">
+                <button type="button" id="submit_keekonomian_status" id="submit_keekonomian_status" class="btn btn-info waves-effect waves-light" onclick="submit_keekonomian_status()">
                     Submit
                 </button>
                 <button type="button" class="btn btn-secondary waves-effect waves-light" data-dismiss="modal">Batal</button>
@@ -328,13 +572,7 @@
                     <div class="card-body">
                         <ul class="nav nav-tabs nav-bordered nav-justified" role="tablist">
                             <li class="nav-item">
-                                <a class="nav-link active" id="home-tab-b2" data-toggle="tab" href="#home-b2" role="tab" aria-controls="home-b2" aria-selected="false">
-                                    <span class="d-block d-sm-none"><i class="fa fa-home"></i></span>
-                                    <span class="d-none d-sm-block">Teks</span>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" id="profile-tab-b2" data-toggle="tab" href="#profile-b2" role="tab" aria-controls="profile-b2" aria-selected="true">
+                                <a class="nav-link active" id="profile-tab-b2" data-toggle="tab" href="#profile-b2" role="tab" aria-controls="profile-b2" aria-selected="true">
                                     <span class="d-block d-sm-none"><i class="fa fa-user"></i></span>
                                     <span class="d-none d-sm-block">Goresan</span>
                                 </a>
@@ -347,16 +585,7 @@
                             </li>
                         </ul>
                         <div class="tab-content">
-                            <div class="tab-pane show active" id="home-b2" role="tabpanel" aria-labelledby="home-tab-b2">
-                                <input type="text" class="form-control" id="inputTtdTeks" name="inputTtdTeks" placeholder="Tulis tanda tangan...">
-                                <div class="mt-3">
-                                    <label>Pratinjau</label>
-                                    <div class="border p-3" style="font-family: 'Great Vibes', cursive; font-size: 32px;" id="previewTeks">
-                                        <!-- hasil preview -->
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="tab-pane" id="profile-b2" role="tabpanel" aria-labelledby="profile-tab-b2">
+                            <div class="tab-pane show active" id="profile-b2" role="tabpanel" aria-labelledby="profile-tab-b2">
                                 <canvas id="canvasTtd" width="420" height="150" style="border:1px solid #ccc;"></canvas>
                                 <button class="btn btn-sm btn-warning mt-2" id="clearCanvas">Hapus</button>
                             </div>
@@ -374,7 +603,66 @@
             </div>
             <div class="modal-footer">
 
-                <button type="button" class="btn btn-info waves-effect waves-light" onclick="submit_signature_form()">
+                <button type="button" class="btn btn-info waves-effect waves-light" id="submit_signature_form" onclick="submit_signature_form()">
+                    Submit
+                </button>
+                <button type="button" class="btn btn-secondary waves-effect waves-light" data-dismiss="modal">Batal</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="modal fade" id="modal_approval_direktur" tabindex="-1" role="dialog" aria-labelledby="approvalModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-sm" role="document">
+        <div class="modal-content">
+            <div class="modal-header badge-primary">
+                <h5 class="modal-title text-white" id="approvalModalLabel">Proses Approval Direktur</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form action="" method="post" id="form_approval_direktur" enctype="multipart/form-data">
+                    <div class="row">
+                        <input type="hidden" name="id_pengajuan_pembelian_investasi">
+                        <div class="col-sm-12">
+                            <div class="form-group">
+                                <label for="approval_status_direktur">Pilih tindakan pelimpahan untuk pengajuan ini:</label>
+                                <select class="form-control" id="approval_status_direktur" name="approval_status_direktur" onchange="handleApprovalChange()">
+                                    <option value="">--- Pilih ---</option>
+                                    <option value="disetujui">Setuju</option>
+                                    <option value="ditolak">Tolak</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-sm-12" id="section_pelimpahan" style="display: none;">
+                            <div class="form-group">
+                                <label for="pelimpahan">Pilih pelimpahan ke:</label>
+                                <select class="form-control" id="pelimpahan" name="pelimpahan" onchange="handlePelimpahanChange()">
+                                    <option value="">--- Pilih ---</option>
+                                    <option value="unit">Unit</option>
+                                    <option value="korporat">Korporat</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-sm-12" id="section_upload_file" style="display: none;">
+                            <div class="form-group">
+                                <label for="file_pelimpahan">Upload File Pelimpahan:</label>
+                                <input type="file" class="form-control" id="file_pelimpahan" name="file_pelimpahan">
+                            </div>
+                        </div>
+                        <div class="col-sm-12" id="section_catatan" style="display: none;">
+                            <div class="form-group">
+                                <label for="catatan_approval">Alasan Penolakan:</label> 
+                                <textarea class="form-control" rows="5" id="catatan_approval" name="catatan_approval"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-info waves-effect waves-light" onclick="submit_approval_status_direktur()">
                     Submit
                 </button>
                 <button type="button" class="btn btn-secondary waves-effect waves-light" data-dismiss="modal">Batal</button>

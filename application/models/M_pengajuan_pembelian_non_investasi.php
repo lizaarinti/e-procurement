@@ -3,15 +3,15 @@ defined('BASEPATH') or exit('No direct script access allowed');
 
 class M_pengajuan_pembelian_non_investasi extends CI_Model
 {
-    public $table        = 'pengajuan_pembelian_non_investasi';
-    public $id           = 'id_pengajuan_pembelian_non_investasi'; // Primary key column name
+    public $table = 'pengajuan_pembelian_non_investasi';
+    public $id    = 'id_pengajuan_pembelian_non_investasi'; // Primary key column name
 
     // --- AWAL PERUBAHAN: Penyesuaian column_order & column_search ---
     public $column_order = [
-        null, // Kolom No (tidak bisa diorder)
-        null, // Kolom Aksi (tidak bisa diorder)
-        null, // Kolom Detail (tidak bisa diorder)
-        'pengajuan_pembelian_non_investasi.status',        // Kolom Status Baru (index 3)
+        null,                                       // Kolom No (tidak bisa diorder)
+        null,                                       // Kolom Aksi (tidak bisa diorder)
+        null,                                       // Kolom Detail (tidak bisa diorder)
+        'pengajuan_pembelian_non_investasi.status', // Kolom Status Baru (index 3)
         'pengajuan_pembelian_non_investasi.location',
         'pengajuan_pembelian_non_investasi.address',
         'pengajuan_pembelian_non_investasi.delivery_date',
@@ -28,8 +28,8 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
     ];
 
     public $column_search = [
-        // Hapus 'pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi' jika tidak umum dicari
-        'pengajuan_pembelian_non_investasi.status',         // Tambahkan status jika ingin bisa dicari
+                                                    // Hapus 'pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi' jika tidak umum dicari
+        'pengajuan_pembelian_non_investasi.status', // Tambahkan status jika ingin bisa dicari
         'pengajuan_pembelian_non_investasi.location',
         'pengajuan_pembelian_non_investasi.address',
         'pengajuan_pembelian_non_investasi.delivery_date',
@@ -68,23 +68,27 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
         if ($this->session->userdata('role_id') == 1) {
             $this->db->select($this->table . '.*'); // Pilih semua kolom dari tabel utama
             $this->db->from($this->table);
+            $this->db->where('type !=', 'investasi');
         } else if ($this->session->userdata('role_id') == 2) {
             $this->db->select($this->table . '.*');
             $this->db->from($this->table);
+            $this->db->where('type !=', 'investasi');
         } else if ($this->session->userdata('role_id') == 3) { // Approver
             $this->db->select($this->table . '.*');
             $this->db->from($this->table);
-            // Opsional: Jika approver hanya boleh melihat status tertentu di tabel utama mereka
-            // $this->db->where_in($this->table . '.status', ['diproses', 'direview']);
+            $this->db->where('type !=', 'investasi');
+                                                                   // Opsional: Jika approver hanya boleh melihat status tertentu di tabel utama mereka
+                                                                   // $this->db->where_in($this->table . '.status', ['diproses', 'direview']);
         } else if ($this->session->userdata('role_id') == 4) { // Pengaju
-            // Query untuk role_id 4 (pengaju) dari kode Anda:
-            // Perlu diperhatikan: JOIN ke tabel itu sendiri (pengajuan_pembelian_non_investasi)
-            // biasanya tidak diperlukan kecuali ada alasan spesifik.
-            // Jika tujuannya adalah memfilter berdasarkan data pengguna yang login,
-            // biasanya cukup dengan WHERE clause.
+                                                                   // Query untuk role_id 4 (pengaju) dari kode Anda:
+                                                                   // Perlu diperhatikan: JOIN ke tabel itu sendiri (pengajuan_pembelian_non_investasi)
+                                                                   // biasanya tidak diperlukan kecuali ada alasan spesifik.
+                                                                   // Jika tujuannya adalah memfilter berdasarkan data pengguna yang login,
+                                                                   // biasanya cukup dengan WHERE clause.
 
             // $this->db->select($this->table . '.*, unit_usaha.nama_unit_usaha'); // Contoh jika ada kolom nama_unit_usaha
             $this->db->from($this->table);
+            $this->db->where('type !=', 'investasi');
             // Contoh filter berdasarkan ID user pembuat, jika ada kolomnya
             // $this->db->where($this->table . '.created_by_user_id', $this->session->userdata('user_id'));
 
@@ -104,8 +108,8 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
             // Default jika role tidak terdefinisi
             $this->db->select($this->table . '.*');
             $this->db->from($this->table);
+            $this->db->where('type !=', 'investasi');
         }
-
 
         $i = 0;
         foreach ($this->column_search as $item) {
@@ -126,7 +130,7 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
         if (isset($_POST['order'])) {
             // Pastikan index kolom pada $_POST['order']['0']['column'] valid
             if (isset($this->column_order[$_POST['order']['0']['column']])) {
-                 $this->db->order_by($this->column_order[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
+                $this->db->order_by($this->column_order[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
             }
         } else if (isset($this->order)) {
             $order = $this->order;
@@ -140,6 +144,13 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
         if ($_POST['length'] != -1) {
             $this->db->limit($_POST['length'], $_POST['start']);
         }
+        $query = $this->db->get();
+        return $query->result();
+    }
+    public function get_datatables_investasi($id)
+    {
+        $this->db->from($this->table);
+        $this->db->where($this->table . '.id_pengajuan_pembelian_investasi', $id);
         $query = $this->db->get();
         return $query->result();
     }
@@ -167,7 +178,7 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
             $this->db->from($this->table);
         } else if ($this->session->userdata('role_id') == 3) {
             $this->db->from($this->table);
-             // $this->db->where_in($this->table . '.status', ['diproses', 'direview']); // Jika perlu
+            // $this->db->where_in($this->table . '.status', ['diproses', 'direview']); // Jika perlu
         } else if ($this->session->userdata('role_id') == 4) {
             $this->db->from($this->table);
             // $this->db->where($this->table . '.id_unit_level', $this->App->aplikasi()['id_unit_level']);
@@ -180,8 +191,8 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
 
     public function get_by_id($id_pengajuan_pembelian_non_investasi)
     {
-        // Pastikan kolom status juga terpilih. SELECT * sudah mencakup ini.
-        $this->db->select($this->table . '.*'); // Eksplisit memilih semua kolom dari tabel utama
+                                                                            // Pastikan kolom status juga terpilih. SELECT * sudah mencakup ini.
+        $this->db->select($this->table . '.*');                             // Eksplisit memilih semua kolom dari tabel utama
         $this->db->where($this->id, $id_pengajuan_pembelian_non_investasi); // Gunakan $this->id
         return $this->db->get($this->table)->row();
     }
@@ -206,9 +217,9 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
         ]);
         $this->db->join('pengajuan_pembelian_non_investasi_item item', 'item.id_pengajuan_pembelian_non_investasi = ' . $this->table . '.id_pengajuan_pembelian_non_investasi', 'left');
         $this->db->join('pengajuan_pembelian_non_investasi_rekan rekan', 'rekan.id_pengajuan_pembelian_non_investasi = ' . $this->table . '.id_pengajuan_pembelian_non_investasi', 'left');
-        // Jika ingin mengambil semua item dan semua rekanan sebagai group, mungkin perlu query terpisah atau GROUP_CONCAT
-        // Saat ini, jika ada multiple item/rekanan, akan menghasilkan multiple rows untuk PR yang sama.
-        // Untuk detail view, ini mungkin oke jika di-handle di sisi view.
+                                                    // Jika ingin mengambil semua item dan semua rekanan sebagai group, mungkin perlu query terpisah atau GROUP_CONCAT
+                                                    // Saat ini, jika ada multiple item/rekanan, akan menghasilkan multiple rows untuk PR yang sama.
+                                                    // Untuk detail view, ini mungkin oke jika di-handle di sisi view.
         return $this->db->get($this->table)->row(); // atau result() jika detail bisa banyak baris karena join
     }
 
@@ -218,19 +229,19 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
         return $this->db->affected_rows() > 0; // Memberikan feedback boolean
     }
 
-    // Fungsi update Anda sudah benar dan generik.
+                                                          // Fungsi update Anda sudah benar dan generik.
     public function update($id_value, $table_name, $data) // $id_value adalah nilai dari primary key
     {
         $this->db->where($this->id, $id_value); // Gunakan $this->id untuk nama kolom primary key
-        $this->db->update($table_name, $data); // $table_name bisa diganti $this->table jika selalu tabel ini
-        return $this->db->affected_rows() > 0; // Memberikan feedback boolean
+        $this->db->update($table_name, $data);  // $table_name bisa diganti $this->table jika selalu tabel ini
+        return $this->db->affected_rows() > 0;  // Memberikan feedback boolean
     }
 
-    // Fungsi delete Anda sudah benar.
+                                                   // Fungsi delete Anda sudah benar.
     public function delete($id_value, $table_name) // $id_value adalah nilai dari primary key
     {
         $this->db->where($this->id, $id_value); // Gunakan $this->id
-        $this->db->delete($table_name); // atau $this->delete($this->table);
+        $this->db->delete($table_name);         // atau $this->delete($this->table);
 
         // Cascade delete untuk item dan rekanan (sudah ada di kode Anda)
         $this->db->where('id_pengajuan_pembelian_non_investasi', $id_value);

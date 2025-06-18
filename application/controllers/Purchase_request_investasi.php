@@ -11,7 +11,9 @@ class Purchase_request_investasi extends CI_Controller
         is_logged_in();
         $this->load->model('M_pengajuan_pembelian_investasi', 'purchase_request_investasi');
         $this->load->model('M_pengajuan_pembelian_investasi_sig', 'mppis');
+        $this->load->model('M_pengajuan_pembelian_non_investasi', 'purchase_request');
         $this->load->model('M_keekonomian', 'keekonomian');
+        $this->load->model('M_pengajuan_pembelian_investasi_file', 'pbif');
         $this->load->model('App');
         $this->load->library('upload');
     }
@@ -26,10 +28,11 @@ class Purchase_request_investasi extends CI_Controller
 
         // definisi struktur kolom per role
         $role_columns = [
-            'Admin'   => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD'],
-            'Pengaju' => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD'],
-            'CPI'     => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
-            'VP'      => ['TTD VP Finance', 'TTD VP Business Development Marketing', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
+            'Admin'    => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD'],
+            'Pengaju'  => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD'],
+            'CPI'      => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
+            'VP'       => ['TTD VP Finance', 'TTD VP Business Development Marketing', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
+            'Direktur' => ['Aksi', 'Review', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD'],
         ];
 
         if (isset($role_columns[$role])) {
@@ -59,6 +62,7 @@ class Purchase_request_investasi extends CI_Controller
             }
 
             $actions = '';
+            $review  = '';
             if (in_array($role, ['Admin', 'Pengaju'])) {
                 $btnUpdate = '<button class="btn-xs btn-primary" %s onclick="update_investasi(' . $id . ')"><i class="fas fa-edit"></i> Update </button>';
                 $btnDelete = '<button class="btn-xs btn-danger" %s onclick="deletedatainvestasi(' . $id . ')"><i class="fas fa-trash"></i> Delete </button>';
@@ -71,11 +75,11 @@ class Purchase_request_investasi extends CI_Controller
 
             if ($role === 'CPI') {
                 if (in_array($item->status, ['diproses', 'direview'])) {
-                    $actions .= '<a class="btn-xs btn-success" onclick="submit_approval_status_investasi(' . $id . ')"><i class="fas fa-check-circle"></i> Approval </a>';
+                    $actions .= '<a href="javascript:void(0)" class="btn-xs btn-success waves-effect waves-light" onclick="submit_approval_status_investasi(' . $id . ')"><i class="fas fa-check-circle"></i> Approval </a>';
                 } elseif ($item->status === 'disetujui') {
                     $actions .= $item->id_keekonomian
-                    ? 'sudah di keekonomian'
-                    : '<a class="btn-xs btn-warning" onclick="show_keekonomian_modal(' . $id . ')"><i class="fas fa-check-circle"></i> Keekonomian </a>';
+                    ? '<button class="btn-xs btn-success" disabled>Sudah di Approve</button>'
+                    : '<a href="javascript:void(0)" class="btn-xs btn-warning waves-effect waves-light" onclick="show_keekonomian_modal(' . $id . ')"><i class="fas fa-check-circle"></i> Keekonomian </a>';
                 }
             }
 
@@ -108,9 +112,34 @@ class Purchase_request_investasi extends CI_Controller
                 }
             }
 
+            if ($role === 'Direktur') {
+                $dataTtd = $this->db->get_where('pengajuan_pembelian_investasi_sig', [
+                    'id_pengajuan_pembelian_investasi' => $item->id_pengajuan_pembelian_investasi,
+                ])->result();
+                $ttd_direktur_done = false;
+                foreach ($dataTtd as $key) {
+                    if ($key->sig_by === 'direktur') {
+                        $ttd_direktur_done = true;
+                    }
+                }
+
+                if ($ttd_direktur_done) {
+                    $review = '<button class="btn-xs btn-success" disabled>Sudah di Review</button>';
+                } else {
+                    $review = '<a href="javascript:void(0)" onclick="show_signature_form(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\', \'vp_business_development_marketing\')" title="Review" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i>Review</a>';
+                }
+
+                $actions = '<a href="javascript:void(0)" onclick="show_approval_direktur(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\')" class="btn-xs btn-success waves-effect waves-light"><i class="fas fa-users"></i>Approve</a>';
+
+            }
+
             // Kolom Umum per Role
             if (in_array('Aksi', $columns)) {
                 $row[] = $actions;
+            }
+
+            if (in_array('Review', $columns)) {
+                $row[] = $review;
             }
 
             if (in_array('Status', $columns)) {
@@ -118,7 +147,7 @@ class Purchase_request_investasi extends CI_Controller
             }
 
             if (in_array('Detail', $columns)) {
-                $row[] = '<a href="javascript:void(0)" onclick="show_detail(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\')" title="Detail Purchase Request" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i> Detail </a>';
+                $row[] = '<a href="javascript:void(0)" onclick="show_detail_investasi(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\')" title="Detail Purchase Request" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i> Detail </a>';
             }
 
             if (in_array('PR Number', $columns)) {
@@ -220,7 +249,7 @@ class Purchase_request_investasi extends CI_Controller
 
         if (! empty($_FILES['file_fsnbd']['name'])) {
             $config['upload_path']   = "./uploads/investasi";
-            $config['allowed_types'] = 'jpg|jpeg|png|pdf|docx|xlsx';
+            $config['allowed_types'] = 'pdf|docx|xlsx';
             $config['max_size']      = 2048; // dalam KB (2MB)
 
             $this->load->library('upload', $config);
@@ -294,6 +323,9 @@ class Purchase_request_investasi extends CI_Controller
     {
         $id   = decrypt_url($id_encrypted);
         $data = $this->purchase_request_investasi->get_by_id($id);
+
+        $data->items   = $this->db->get_where('pengajuan_pembelian_non_investasi_item', ['id_pengajuan_pembelian_non_investasi' => $id])->result();
+        $data->rekanan = $this->db->get_where('pengajuan_pembelian_non_investasi_rekan', ['id_pengajuan_pembelian_non_investasi' => $id])->result();
 
         echo json_encode($data);
     }
@@ -497,7 +529,7 @@ class Purchase_request_investasi extends CI_Controller
         $post         = $this->input->post();
         $id_pengajuan = $this->generate_id_keekonomian();
 
-        $file_fields    = ['file_fs', 'file_pr', 'file_spesifikasi', 'file_additional'];
+        $file_fields    = ['file_pr', 'file_spesifikasi', 'file_additional'];
         $uploaded_files = [];
 
         $config['upload_path']   = "./uploads/investasi/keekonomian";
@@ -570,85 +602,529 @@ class Purchase_request_investasi extends CI_Controller
 
     public function submit_tanda_tangan()
     {
-        $post       = $this->input->post();
-        $file_name  = '';
-        $isUploaded = false;
-        $data       = [];
-        $type       = "";
-        $fileName   = "";
+        try {
+            $post       = $this->input->post();
+            $role       = $this->App->aplikasi()['role'];
+            $file_name  = '';
+            $isUploaded = false;
+            $data       = [];
+            $type       = "";
+            $fileName   = "";
 
-        if (! empty($post['inputTtdTeks'])) {
-            // $data['ttd_teks'] = $post['inputTtdTeks'];
-            $fileName        = $post['inputTtdTeks'];
-            $isUploaded       = true;
-            $type             = "text";
-        }
-
-        if (! empty($post['ttd_canvas'])) {
-            $canvas    = str_replace('data:image/png;base64,', '', $post['ttd_canvas']);
-            $canvas    = str_replace(' ', '+', $canvas);
-            $imageData = base64_decode($canvas);
-            $fileName  = uniqid() . '.png';
-
-            $type = "goresan";
-
-            if (file_put_contents('./uploads/ttd/' . $fileName, $imageData)) {
-                $isUploaded         = true;
+            if (! empty($post['inputTtdTeks'])) {
+                // $data['ttd_teks'] = $post['inputTtdTeks'];
+                $fileName   = $post['inputTtdTeks'];
+                $isUploaded = true;
+                $type       = "text";
             }
-        }
 
-        if (! empty($_FILES['file_tanda_tangan']['name'])) {
-            $config['upload_path']   = "./uploads/ttd";
-            $config['allowed_types'] = 'jpg|jpeg|png|pdf|docx|xlsx';
-            $config['max_size']      = 2048;
+            if (! empty($post['ttd_canvas'])) {
+                $canvas    = str_replace('data:image/png;base64,', '', $post['ttd_canvas']);
+                $canvas    = str_replace(' ', '+', $canvas);
+                $imageData = base64_decode($canvas);
+                $fileName  = uniqid() . '.png';
 
-            $type = "gambar";
-            $this->load->library('upload', $config);
-            $this->upload->initialize($config);
+                $type = "goresan";
 
-            if (! $this->upload->do_upload('file_tanda_tangan')) {
+                if (file_put_contents('./uploads/ttd/' . $fileName, $imageData)) {
+                    $isUploaded = true;
+                }
+            }
+
+            if (! empty($_FILES['file_tanda_tangan']['name'])) {
+                $config['upload_path']   = "./uploads/ttd";
+                $config['allowed_types'] = 'jpg|jpeg|png|pdf|docx|xlsx';
+                $config['max_size']      = 2048;
+
+                $type = "gambar";
+                $this->load->library('upload', $config);
+                $this->upload->initialize($config);
+
+                if (! $this->upload->do_upload('file_tanda_tangan')) {
+                    echo json_encode([
+                        'status'  => false,
+                        'message' => $this->upload->display_errors('', ''),
+                    ]);
+                    return;
+                } else {
+                    $upload_data  = $this->upload->data();
+                    $ext          = pathinfo($upload_data['file_name'], PATHINFO_EXTENSION);
+                    $timestamp    = date('Ymd_His');
+                    $new_filename = 'ttd' . $timestamp . '.' . $ext;
+
+                    rename($upload_data['full_path'], $upload_data['file_path'] . $new_filename);
+                    $fileName   = $new_filename;
+                    $isUploaded = true;
+                }
+            }
+
+            if (! $isUploaded) {
                 echo json_encode([
                     'status'  => false,
-                    'message' => $this->upload->display_errors('', ''),
+                    'message' => 'Tanda tangan tidak ditemukan. Silakan isi salah satu metode.',
                 ]);
                 return;
-            } else {
-                $upload_data  = $this->upload->data();
-                $ext          = pathinfo($upload_data['file_name'], PATHINFO_EXTENSION);
-                $timestamp    = date('Ymd_His');
-                $new_filename = 'ttd' . $timestamp . '.' . $ext;
+            }
 
-                rename($upload_data['full_path'], $upload_data['file_path'] . $new_filename);
-                $fileName = $new_filename;
-                $isUploaded       = true;
+            $ttdBy = $role == 'Direktur' ? 'direktur' : $post['signature_type'];
+
+            $data['id_pengajuan_pembelian_investasi_sig'] = $this->generate_id_pengajuan_pembelian_investasi_sig();
+            $data['id_pengajuan_pembelian_investasi']     = decrypt_url($post['id_pengajuan_ttd']);
+            $data['nm_sig']                               = $ttdBy;
+            $data['is_sig']                               = 1;
+            $data['tanggal_sig']                          = date('Y-m-d H:i:s');
+            $data['sig_by']                               = $ttdBy;
+            $data['nm_file_sig']                          = $fileName;
+            $data['tipe_sig']                             = $type;
+
+            $insert_header = $this->mppis->insert($data);
+
+            $this->insert_signature_to_excel($fileName, decrypt_url($post['id_pengajuan_ttd']), $ttdBy);
+
+            echo json_encode([
+                'status'  => true,
+                'message' => 'Tanda tangan berhasil disimpan.',
+                'data'    => $data,
+            ]);
+        } catch (\Throwable $th) {
+            echo json_encode([
+                'status'  => false,
+                'message' => 'Terjadi kesalahan.',
+                'data'    => $th,
+            ]);
+        }
+    }
+
+    private function insert_signature_to_excel($signatureFileName, $id_pengajuan, $sig_by)
+    {
+        $allowedRoles = ['vp_finance', 'vp_business_development_marketing', 'direktur'];
+        if (! in_array($sig_by, $allowedRoles)) {
+            log_message('error', 'Unknown signature role: ' . $sig_by);
+            return false;
+        }
+
+        $data = $this->purchase_request_investasi->get_by_id($id_pengajuan);
+        if (! $data) {
+            log_message('error', 'Data pengajuan tidak ditemukan untuk ID: ' . $id_pengajuan);
+            return false;
+        }
+
+        require_once APPPATH . '../vendor/autoload.php';
+
+        // Lokasi file Excel
+        $excelPath = './uploads/investasi/' . $data->file_fsnbd;
+        if (! file_exists($excelPath)) {
+            log_message('error', 'Excel file not found: ' . $excelPath);
+            return false;
+        }
+
+        // Lokasi file tanda tangan
+        $signaturePath = './uploads/ttd/' . $signatureFileName;
+        if (! file_exists($signaturePath)) {
+            log_message('error', 'Signature file not found: ' . $signaturePath);
+            return false;
+        }
+
+        // Load file Excel
+        $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($excelPath);
+        $sheets      = [
+            'FAI 01' => $spreadsheet->getSheetByName('FAI 01'),
+            'FAI 02' => $spreadsheet->getSheetByName('FAI 02'),
+            'FAI 03' => $spreadsheet->getSheetByName('FAI 03'),
+            'FAI 04' => $spreadsheet->getSheetByName('FAI 04'),
+            'FAI 05' => $spreadsheet->getSheetByName('FAI 05'),
+        ];
+
+        // Validasi semua sheet ada
+        foreach ($sheets as $name => $sheet) {
+            if (! $sheet) {
+                log_message('error', 'Sheet not found: ' . $name);
+                return false;
             }
         }
 
-        if (! $isUploaded) {
-            echo json_encode([
-                'status'  => false,
-                'message' => 'Tanda tangan tidak ditemukan. Silakan isi salah satu metode.',
-            ]);
-            return;
+        // Map posisi tanda tangan berdasarkan sheet dan role
+        $signatureCoordinates = [
+            'FAI 01' => [
+                'vp_finance'                        => 'G54',
+                'vp_business_development_marketing' => 'N43',
+                'direktur'                          => 'M53',
+            ],
+            'FAI 02' => [
+                'vp_finance' => 'I44',
+                'direktur'   => 'M44',
+            ],
+            'FAI 03' => [
+                'direktur' => 'M22',
+            ],
+            'FAI 04' => [
+                'direktur' => 'P29',
+            ],
+            'FAI 05' => [
+                'vp_finance'                        => 'D37',
+                'vp_business_development_marketing' => 'M30',
+                'direktur'                          => 'M37',
+            ],
+        ];
+
+        // Sisipkan tanda tangan pada sheet sesuai role
+        foreach ($signatureCoordinates as $sheetName => $roleCoords) {
+            if (isset($roleCoords[$sig_by])) {
+                $this->add_signature_drawing(
+                    $signaturePath,
+                    $roleCoords[$sig_by],
+                    $sheets[$sheetName]
+                );
+            }
         }
 
-        $data['id_pengajuan_pembelian_investasi_sig'] = $this->generate_id_pengajuan_pembelian_investasi_sig();
-        $data['id_pengajuan_pembelian_investasi']     = decrypt_url($post['id_pengajuan_ttd']);
-        $data['nm_sig']                               = $post['signature_type'];
-        $data['is_sig']                               = 1;
-        $data['tanggal_sig']                          = date('Y-m-d H:i:s');
-        $data['sig_by']                               = $post['signature_type'];
-        $data['nm_file_sig']                          = $fileName;
-        $data['tipe_sig']                             = $type;
+        // Simpan file
+        $outputPath = './uploads/investasi/' . $data->file_fsnbd;
+        $writer     = \PhpOffice\PhpSpreadsheet\IOFactory::createWriter($spreadsheet, 'Xlsx');
+        $writer->save($outputPath);
 
-        $insert_header = $this->mppis->insert($data);
+        return $outputPath;
+    }
+
+    private function add_signature_drawing($imagePath, $coordinate, $sheet)
+    {
+        $drawing = new \PhpOffice\PhpSpreadsheet\Worksheet\Drawing();
+        $drawing->setName('Tanda Tangan');
+        $drawing->setDescription('Tanda Tangan Digital');
+        $drawing->setPath($imagePath);
+        $drawing->setHeight(80);
+        $drawing->setCoordinates($coordinate);
+        $drawing->setWorksheet($sheet);
+    }
+
+    private function generate_id_pelimpanhan_file()
+    {
+        $ci       = get_instance();
+        $query    = "SELECT MAX(CAST((substr(id_file,4)) as unsigned)) as maxKode from pengajuan_pembelian_investasi_file";
+        $data     = $ci->db->query($query)->row();
+        $kode     = $data->maxKode;
+        $kodeBaru = $kode + 1;
+        $id       = 'FF_' . $kodeBaru;
+        return $id;
+    }
+
+    public function pelimpahan_wewenang($id = null)
+    {
+        $post    = $this->input->post();
+        $id_file = $this->generate_id_pelimpanhan_file();
+
+        $file_fields    = ['file_pelimpahan'];
+        $uploaded_files = [];
+
+        $config['upload_path']   = "./uploads/investasi/file";
+        $config['allowed_types'] = 'jpg|jpeg|png|pdf|docx|xlsx';
+        $config['max_size']      = 2048; // 2MB
+
+        $this->load->library('upload');
+
+        $id_pengajuan_pembelian_investasi = decrypt_url($post['id_pengajuan_pembelian_investasi']);
+        if ($post['pelimpahan'] == 'unit') {
+            foreach ($file_fields as $field) {
+                if (! empty($_FILES[$field]['name'])) {
+                    $this->upload->initialize($config);
+                    if (! $this->upload->do_upload($field)) {
+                        echo json_encode([
+                            'status'  => false,
+                            'message' => "Gagal upload $field: " . $this->upload->display_errors('', ''),
+                        ]);
+                        return;
+                    }
+
+                    $upload_data = $this->upload->data();
+
+                    $ext          = pathinfo($upload_data['file_name'], PATHINFO_EXTENSION);
+                    $timestamp    = date('Ymd_His');
+                    $new_filename = $field . '_' . $timestamp . '.' . $ext;
+
+                    rename($upload_data['full_path'], $upload_data['file_path'] . $new_filename);
+                    $uploaded_files[$field] = $new_filename;
+                } else {
+                    echo json_encode([
+                        'status'  => false,
+                        'message' => "File $field belum dipilih.",
+                    ]);
+                    return;
+                }
+            }
+            $dataFile = [
+                'id_file'                          => $id_file,
+                'id_pengajuan_pembelian_investasi' => $id_pengajuan_pembelian_investasi ?? '',
+                'name'                             => $uploaded_files['file_pelimpahan'],
+                'type'                             => $post['type'] ?? '-',
+                'proses'                           => $post['proses'] ?? '-',
+            ];
+            $insert = $this->pbif->insert($dataFile);
+        }
+
+        $data = [
+            'authority_coverage'        => $post['pelimpahan'] ?? '',
+            'is_approve_direktur'       => $post['approval_status_direktur'] == 'disetujui' ? 1 : 0,
+            'catatan_approval_direktur' => $post['catatan_approval'] ?? '-',
+        ];
+
+        $update = $this->purchase_request_investasi->update($id_pengajuan_pembelian_investasi, 'pengajuan_pembelian_investasi', $data);
 
         echo json_encode([
             'status'  => true,
-            'message' => 'Tanda tangan berhasil disimpan.',
+            'message' => 'Data File berhasil disimpan',
             'data'    => $data,
         ]);
     }
+
+    public function ajax_list_investasi($id = null)
+    {
+
+        $list = $this->purchase_request->get_datatables_investasi(decrypt_url($id));
+        $data = [];
+        $no   = $_POST['start'];
+        foreach ($list as $purchase_request_item) {
+
+            $no++;
+            $row = [];
+
+            $row[] = $no;
+
+            $actions = '';
+
+            if (in_array($this->App->aplikasi()['role_id'], [4])) {
+                $id        = "'" . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . "'";
+                $btnUpdate = '<button href="javascript:void(0)" title="Update" class="btn-xs btn-primary waves-effect waves-light mr-1" %s onclick="update(' . $id . ')"><i class="fas fa-edit"></i> Update </button>';
+                $btnDelete = '<button href="javascript:void(0)" title="Hapus" class="btn-xs btn-danger waves-effect waves-light" %s onclick="deletedata(' . $id . ')"><i class="fas fa-trash"></i> Delete </button>';
+
+                $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, '');
+            }
+
+            $row[] = $actions;
+
+            $row[]        = '<a href="javascript:void(0)" onclick="show_detail(\'' . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . '\')" title="Detail Purchase Request" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i> Detail </a>';
+            $status_badge = '';
+            switch (strtolower($purchase_request_item->status)) { // strtolower untuk konsistensi
+                case 'diproses':
+                    $status_badge = '<span class="badge badge-warning">Diproses</span>';
+                    break;
+                case 'direview':
+                    $status_badge = '<span class="badge badge-info">Direview</span>';
+                    break;
+                case 'disetujui':
+                    $status_badge = '<span class="badge badge-success">Disetujui</span>';
+                    break;
+                case 'ditolak':
+                    $status_badge = '<span class="badge badge-danger">Ditolak</span>';
+                    break;
+                default:
+                    $status_badge = '<span class="badge badge-secondary">' . ucfirst($purchase_request_item->status) . '</span>';
+            }
+            $row[] = $status_badge; // Kolom Status baru
+                                    // --- AKHIR PENAMBAHAN KOLOM STATUS ---
+
+            $row[] = $purchase_request_item->location;
+            $row[] = $purchase_request_item->address;
+            $row[] = $purchase_request_item->delivery_date;
+            $row[] = $purchase_request_item->no_order;
+            $row[] = $purchase_request_item->order_text;
+            $row[] = $purchase_request_item->pr_number;
+            $row[] = $purchase_request_item->document_date;
+            $row[] = $purchase_request_item->recepient;
+            $row[] = $purchase_request_item->requisitioner;
+            $row[] = $purchase_request_item->pemohon;
+            $row[] = $purchase_request_item->jabatan_pemohon;
+            $row[] = $purchase_request_item->penyetuju;
+            $row[] = $purchase_request_item->jabatan_penyetuju;
+
+            $data[] = $row;
+
+        }
+
+        $output = [
+            "draw"            => $_POST['draw'],
+            "recordsTotal"    => count($list),
+            "recordsFiltered" => count($list),
+            "data"            => $data,
+        ];
+        echo json_encode($output);
+    }
+
+    // private function insert_signature_to_excel($signatureFileName, $id_pengajuan, $sig_by)
+    // {
+    //     $data = $this->purchase_request_investasi->get_by_id($id_pengajuan);
+    //     require_once APPPATH . '../vendor/autoload.php';
+
+    //     // Lokasi file Excel
+    //     $excelPath = './uploads/investasi/' . $data->file_fsnbd;
+    //     if (! file_exists($excelPath)) {
+    //         log_message('error', 'Excel file not found: ' . $excelPath);
+    //         return false;
+    //     }
+
+    //     // Load file Excel
+    //     $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($excelPath);
+    //     $sheet1      = $spreadsheet->getSheetByName('FAI 01');
+    //     $sheet2      = $spreadsheet->getSheetByName('FAI 02');
+    //     $sheet3      = $spreadsheet->getSheetByName('FAI 03');
+    //     $sheet4      = $spreadsheet->getSheetByName('FAI 04');
+    //     $sheet5      = $spreadsheet->getSheetByName('FAI 05');
+
+    //     // Lokasi tanda tangan
+    //     $signaturePath = './uploads/ttd/' . $signatureFileName;
+    //     if (! file_exists($signaturePath)) {
+    //         log_message('error', 'Signature file not found: ' . $signaturePath);
+    //         return false;
+    //     }
+
+    //     // Gambar untuk Sheet 1 - FAI 01
+    //     $draw1 = new \PhpOffice\PhpSpreadsheet\Worksheet\Drawing();
+    //     $draw1->setName('Tanda Tangan');
+    //     $draw1->setDescription('Tanda Tangan Digital');
+    //     $draw1->setPath($signaturePath);
+    //     $draw1->setHeight(80);
+    //     if ($sig_by == 'vp_finance') {
+    //         $draw1->setCoordinates('G54');
+    //     } elseif ($sig_by == 'vp_business_development_marketing') {
+    //         $draw1->setCoordinates('N43');
+    //     } elseif ($sig_by == 'direktur') {
+    //         $draw1->setCoordinates('M53');
+    //     }
+    //     $draw1->setWorksheet($sheet1);
+
+    //     // Gambar untuk Sheet 2 - FAI 02
+    //     $draw2 = new \PhpOffice\PhpSpreadsheet\Worksheet\Drawing();
+    //     $draw2->setName('Tanda Tangan');
+    //     $draw2->setDescription('Tanda Tangan Digital');
+    //     $draw2->setPath($signaturePath);
+    //     $draw2->setHeight(80);
+    //     if ($sig_by == 'vp_finance') {
+    //         $draw2->setCoordinates('I44');
+    //     } elseif ($sig_by == 'direktur') {
+    //         $draw2->setCoordinates('M44');
+    //     }
+    //     $draw2->setWorksheet($sheet2);
+
+    //     // Gambar untuk Sheet 3 - FAI 03
+    //     $draw3 = new \PhpOffice\PhpSpreadsheet\Worksheet\Drawing();
+    //     $draw3->setName('Tanda Tangan');
+    //     $draw3->setDescription('Tanda Tangan Digital');
+    //     $draw3->setPath($signaturePath);
+    //     $draw3->setHeight(80);
+    //     if ($sig_by == 'direktur') {
+    //         $draw3->setCoordinates('M22');
+    //     }
+    //     $draw3->setWorksheet($sheet3);
+
+    //     // Gambar untuk Sheet 4 - FAI 04
+    //     $draw4 = new \PhpOffice\PhpSpreadsheet\Worksheet\Drawing();
+    //     $draw4->setName('Tanda Tangan');
+    //     $draw4->setDescription('Tanda Tangan Digital');
+    //     $draw4->setPath($signaturePath);
+    //     $draw4->setHeight(80);
+    //     if ($sig_by == 'direktur') {
+    //         $draw4->setCoordinates('P29');
+    //     }
+    //     $draw4->setWorksheet($sheet4);
+
+    //     // Gambar untuk Sheet 3 - FAI 05
+    //     $draw5 = new \PhpOffice\PhpSpreadsheet\Worksheet\Drawing();
+    //     $draw5->setName('Tanda Tangan');
+    //     $draw5->setDescription('Tanda Tangan Digital');
+    //     $draw5->setPath($signaturePath);
+    //     $draw5->setHeight(80);
+    //     if ($sig_by == 'vp_finance') {
+    //         $draw5->setCoordinates('D37');
+    //     } elseif ($sig_by == 'vp_business_development_marketing') {
+    //         $draw5->setCoordinates('M30');
+    //     } elseif ($sig_by == 'direktur') {
+    //         $draw5->setCoordinates('M37');
+    //     }
+    //     $draw5->setWorksheet($sheet5);
+
+    //     // Simpan kembali ke file Excel
+    //     $outputPath = './uploads/investasi/' . $data->file_fsnbd;
+    //     $writer     = \PhpOffice\PhpSpreadsheet\IOFactory::createWriter($spreadsheet, 'Xlsx');
+
+    //     // Optional: aktifkan cache jika loading lama
+    //     // \PhpOffice\PhpSpreadsheet\Settings::setCacheStorageMethod(\PhpOffice\PhpSpreadsheet\CachedObjectStorageFactory::cache_in_memory_gzip);
+
+    //     $writer->save($outputPath);
+
+    //     return $outputPath;
+    // }
+
+    // private function insert_signature_to_excel($signatureFileName, $id_pengajuan, $sig_by)
+    // {
+
+    //     $data = $this->purchase_request_investasi->get_by_id($id_pengajuan);
+    //     // var_dump($data->file_fsnbd);
+    //     // exit();
+    //     require_once APPPATH . '../vendor/autoload.php';
+
+    //     // Lokasi file Excel yang akan dimodifikasi
+    //     $excelPath = './uploads/investasi/' . $data->file_fsnbd;
+    //     if (! file_exists($excelPath)) {
+    //         log_message('error', 'Excel file not found: ' . $excelPath);
+    //         return false;
+    //     }
+
+    //     // Load Excel
+    //     $spreadsheet = IOFactory::load($excelPath);
+    //     $sheet       = $spreadsheet->getSheetByName('FAI 01'); // Ganti jika sheet-nya beda
+    //     $sheet1      = $spreadsheet->getSheetByName('FAI 02'); // Ganti jika sheet-nya beda
+    //     $sheet2      = $spreadsheet->getSheetByName('FAI 05'); // Ganti jika sheet-nya beda
+
+    //     // Path ke file PNG tanda tangan
+    //     $signaturePath = './uploads/ttd/' . $signatureFileName;
+    //     if (! file_exists($signaturePath)) {
+    //         log_message('error', 'Signature image not found: ' . $signaturePath);
+    //         return false;
+    //     }
+
+    //     // Sisipkan gambar ke sel tertentu
+    //     $drawing = new Drawing();
+    //     $drawing->setName('Tanda Tangan');
+    //     $drawing->setDescription('Tanda Tangan Digital');
+    //     $drawing->setPath($signaturePath);
+    //     $drawing->setHeight(80);
+    //     if ($sig_by == 'vp_finance') {
+    //         $drawing->setCoordinates('G54');
+    //     } else if ($sig_by == 'vp_business_development_marketing') {
+    //         $drawing->setCoordinates('N43');
+    //     }
+    //     $drawing->setWorksheet($sheet);
+
+    //     $drawing1 = new Drawing();
+    //     $drawing1->setName('Tanda Tangan');
+    //     $drawing1->setDescription('Tanda Tangan Digital');
+    //     $drawing1->setPath($signaturePath);
+    //     $drawing1->setHeight(80);
+    //     if ($sig_by == 'vp_finance') {
+    //         $drawing1->setCoordinates('I44');
+    //     }
+
+    //     $drawing1->setWorksheet($sheet1);
+
+    //     $drawing2 = new Drawing();
+    //     $drawing2->setName('Tanda Tangan');
+    //     $drawing2->setDescription('Tanda Tangan Digital');
+    //     $drawing2->setPath($signaturePath);
+    //     $drawing2->setHeight(80);
+    //     if ($sig_by == 'vp_finance') {
+    //         $drawing2->setCoordinates('D37');
+    //     } else if ($sig_by == 'vp_business_development_marketing') {
+    //         $drawing2->setCoordinates('M30');
+    //     }
+    //     $drawing2->setWorksheet($sheet2);
+
+    //     // Simpan file Excel baru (replace lama atau simpan baru)
+    //     $outputPath = './uploads/investasi/' . $data->file_fsnbd;
+    //     $writer     = IOFactory::createWriter($spreadsheet, 'Xlsx');
+    //     $writer->save($outputPath);
+
+    //     // Bisa juga update DB atau balikan file path
+    //     return $outputPath;
+    // }
 
     //  public function ajax_list()
     // {

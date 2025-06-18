@@ -85,29 +85,48 @@ class M_pengajuan_pembelian_investasi extends CI_Model
 
     private function _get_datatables_query()
     {
-        $role_id = $this->App->aplikasi()['role'];
-        if ($role_id == 'Admin') {
+        $role = $this->App->aplikasi()['role'];
+        if ($role == 'Admin') {
             $this->db->select($this->table . '.*');
             $this->db->from($this->table);
-        } else if ($role_id == 'Pengaju') {
+        } else if ($role == 'Pengaju') {
             $this->db->select($this->table . '.*');
             $this->db->from($this->table);
-        } else if (in_array($role_id, ['CPI', 'Direktur', 'VP'])) {
+        } else if (in_array($role, ['CPI', 'Direktur', 'VP'])) {
             $this->db->select($this->table . '.*,
-            keekonomian.id_keekonomian,
-            keekonomian.npv,
-            keekonomian.irr,
-            keekonomian.pp,
-            keekonomian.pi,
-            keekonomian.file_fs,
-            keekonomian.file_pr,
-            keekonomian.file_spesifikasi,
-            keekonomian.file_additional,
-            ');
-            $this->db->from($this->table);
-            $this->db->join('keekonomian', 'keekonomian.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi', 'left');
+                keekonomian.id_keekonomian,
+                keekonomian.npv,
+                keekonomian.irr,
+                keekonomian.pp,
+                keekonomian.pi,
+                keekonomian.file_fs,
+                keekonomian.file_pr,
+                keekonomian.file_spesifikasi,
+                keekonomian.file_additional,
 
-            if ($role_id == 'VP') {
+                pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi,
+                pengajuan_pembelian_non_investasi.status AS non_investasi_status,
+                pengajuan_pembelian_non_investasi.location AS non_investasi_location,
+                pengajuan_pembelian_non_investasi.address AS non_investasi_address,
+                pengajuan_pembelian_non_investasi.delivery_date AS non_investasi_delivery_date,
+                pengajuan_pembelian_non_investasi.no_order AS non_investasi_no_order,
+                pengajuan_pembelian_non_investasi.order_text AS non_investasi_order_text,
+                pengajuan_pembelian_non_investasi.pr_number AS non_investasi_pr_number,
+                pengajuan_pembelian_non_investasi.document_date AS non_investasi_document_date,
+                pengajuan_pembelian_non_investasi.recepient AS non_investasi_recepient,
+                pengajuan_pembelian_non_investasi.requisitioner AS non_investasi_requisitioner,
+                pengajuan_pembelian_non_investasi.pemohon AS non_investasi_pemohon,
+                pengajuan_pembelian_non_investasi.jabatan_pemohon AS non_investasi_jabatan_pemohon,
+                pengajuan_pembelian_non_investasi.penyetuju AS non_investasi_penyetuju,
+                pengajuan_pembelian_non_investasi.jabatan_penyetuju AS non_investasi_jabatan_penyetuju,
+                pengajuan_pembelian_non_investasi.jenis_pengadaan AS non_investasi_jenis_pengadaan,
+                pengajuan_pembelian_non_investasi.memo AS non_investasi_memo,
+            ');
+            $this->db->from($this->table); // ← hanya sekali
+            $this->db->join('keekonomian', 'keekonomian.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi', 'left');
+            $this->db->join('pengajuan_pembelian_non_investasi', 'pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi', 'left');
+
+            if (in_array($role, ['Direktur', 'VP'])) {
                 $this->db->where('keekonomian.id_keekonomian IS NOT NULL');
             }
         } else {
@@ -188,9 +207,9 @@ class M_pengajuan_pembelian_investasi extends CI_Model
         // return $this->db->count_all_results();
         $role = $this->App->aplikasi()['role'];
 
-        if (in_array($role, ['Admin', 'Pengaju', 'CPI', 'Direktur', 'Vendor'])) {
+        if (in_array($role, ['Admin', 'Pengaju', 'CPI', 'Vendor'])) {
             $this->db->from($this->table);
-        } else if ($role == 'VP') {
+        } else if (in_array($role, ['Direktur', 'VP'])) {
             $this->db->from($this->table);
             $this->db->join('keekonomian', 'keekonomian.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi', 'left');
             $this->db->where('keekonomian.id_keekonomian IS NOT NULL');
@@ -203,10 +222,76 @@ class M_pengajuan_pembelian_investasi extends CI_Model
 
     public function get_by_id($id_pengajuan_pembelian_investasi)
     {
-                                                                        // Pastikan kolom perusahaan juga terpilih. SELECT * sudah mencakup ini.
-        $this->db->select($this->table . '.*');                         // Eksplisit memilih semua kolom dari tabel utama
-        $this->db->where($this->id, $id_pengajuan_pembelian_investasi); // Gunakan $this->id
-        return $this->db->get($this->table)->row();
+        $this->db->select("
+            pengajuan_pembelian_investasi.id_pengajuan_pembelian_investasi,
+            pengajuan_pembelian_investasi.perusahaan,
+            pengajuan_pembelian_investasi.direktur,
+            pengajuan_pembelian_investasi.nik,
+            pengajuan_pembelian_investasi.investasi,
+            pengajuan_pembelian_investasi.id_klasifikasi,
+            pengajuan_pembelian_investasi.sifat,
+            pengajuan_pembelian_investasi.nilai_investasi,
+            pengajuan_pembelian_investasi.wilayah_operasi,
+            pengajuan_pembelian_investasi.unit_bisnis,
+            pengajuan_pembelian_investasi.justifikasi,
+            pengajuan_pembelian_investasi.pajak,
+            pengajuan_pembelian_investasi.unit_layanan,
+            pengajuan_pembelian_investasi.tahun_anggaran,
+            pengajuan_pembelian_investasi.file_fsnbd,
+            pengajuan_pembelian_investasi.equity,
+            pengajuan_pembelian_investasi.kurs,
+            pengajuan_pembelian_investasi.interest_rate,
+            pengajuan_pembelian_investasi.usia_ekonomis,
+            pengajuan_pembelian_investasi.company_tax,
+            pengajuan_pembelian_investasi.jumlah_unit,
+            pengajuan_pembelian_investasi.waktu_pengerjaan,
+            pengajuan_pembelian_investasi.bagian,
+            pengajuan_pembelian_investasi.mata_anggaran,
+            pengajuan_pembelian_investasi.pr_number,
+            pengajuan_pembelian_investasi.jenis_pengadaan,
+            pengajuan_pembelian_investasi.status,
+            pengajuan_pembelian_investasi.total_pengajuan,
+            pengajuan_pembelian_investasi.catatan,
+            pengajuan_pembelian_investasi.is_approve_admin,
+            pengajuan_pembelian_investasi.is_approve_cpi,
+            pengajuan_pembelian_investasi.is_approve_direktur,
+            pengajuan_pembelian_investasi.authority_coverage,
+            pengajuan_pembelian_investasi.catatan_approval_direktur,
+
+            keekonomian.id_keekonomian,
+            keekonomian.npv,
+            keekonomian.irr,
+            keekonomian.pp,
+            keekonomian.pi,
+            keekonomian.file_fs,
+            keekonomian.file_pr,
+            keekonomian.file_spesifikasi,
+            keekonomian.file_additional,
+
+            pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi,
+            pengajuan_pembelian_non_investasi.status AS non_investasi_status,
+            pengajuan_pembelian_non_investasi.location AS non_investasi_location,
+            pengajuan_pembelian_non_investasi.address AS non_investasi_address,
+            pengajuan_pembelian_non_investasi.jenis_pengadaan AS non_investasi_jenis_pengadaan,
+            pengajuan_pembelian_non_investasi.delivery_date AS non_investasi_delivery_date,
+            pengajuan_pembelian_non_investasi.no_order AS non_investasi_no_order,
+            pengajuan_pembelian_non_investasi.order_text AS non_investasi_order_text,
+            pengajuan_pembelian_non_investasi.pr_number AS non_investasi_pr_number,
+            pengajuan_pembelian_non_investasi.document_date AS non_investasi_document_date,
+            pengajuan_pembelian_non_investasi.recepient AS non_investasi_recepient,
+            pengajuan_pembelian_non_investasi.requisitioner AS non_investasi_requisitioner,
+            pengajuan_pembelian_non_investasi.pemohon AS non_investasi_pemohon,
+            pengajuan_pembelian_non_investasi.jabatan_pemohon AS non_investasi_jabatan_pemohon,
+            pengajuan_pembelian_non_investasi.penyetuju AS non_investasi_penyetuju,
+            pengajuan_pembelian_non_investasi.jabatan_penyetuju AS non_investasi_jabatan_penyetuju
+        ");
+
+        $this->db->from('pengajuan_pembelian_investasi');
+        $this->db->join('keekonomian', 'keekonomian.id_pengajuan_pembelian_investasi = pengajuan_pembelian_investasi.id_pengajuan_pembelian_investasi', 'left');
+        $this->db->join('pengajuan_pembelian_non_investasi', 'pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = pengajuan_pembelian_investasi.id_pengajuan_pembelian_investasi', 'left');
+        $this->db->where('pengajuan_pembelian_investasi.id_pengajuan_pembelian_investasi', $id_pengajuan_pembelian_investasi);
+
+        return $this->db->get()->row();
     }
 
     public function get_detail_by_id($id_pengajuan_pembelian_investasi)

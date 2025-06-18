@@ -67,7 +67,7 @@ class Purchase_request extends CI_Controller
             $actions = '';
             // Tombol aksi berdasarkan role_id
             // Misalkan role_id 1 = Super Admin, role_id 2 = Admin biasa, role_id 3 = Approver
-            if (in_array($this->App->aplikasi()['role_id'], [1, 2])) {
+            if (in_array($this->App->aplikasi()['role_id'], [1, 2, 3])) {
                 $id        = "'" . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . "'";
                 $btnUpdate = '<button href="javascript:void(0)" title="Update" class="btn-xs btn-primary waves-effect waves-light mr-1" %s onclick="update(' . $id . ')"><i class="fas fa-edit"></i> Update </button>';
                 $btnDelete = '<button href="javascript:void(0)" title="Hapus" class="btn-xs btn-danger waves-effect waves-light" %s onclick="deletedata(' . $id . ')"><i class="fas fa-trash"></i> Delete </button>';
@@ -88,7 +88,7 @@ class Purchase_request extends CI_Controller
 
             // Tombol Approval untuk role_id 3 (Approver)
             // Tombol ini hanya muncul jika status pengajuan adalah 'diproses' atau 'direview'
-            if (in_array($this->App->aplikasi()['role_id'], [3, 4])) {
+            if (in_array($this->App->aplikasi()['role_id'], [4])) {
                 if ($purchase_request_item->status == 'diproses' || $purchase_request_item->status == 'direview') {
                     $actions .= '<a href="javascript:void(0)" title="Approval" class="btn-xs btn-success waves-effect waves-light" onclick="show_approval_modal(' . "'" . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . "'" . ')"><i class="fas fa-check-circle"></i> Approval </a>';
                 } else {
@@ -166,14 +166,16 @@ class Purchase_request extends CI_Controller
         $id_pengajuan = $this->generate_id_pengajuan_pembelian_non_investasi();
         $file_name    = '';
 
-        if (! empty($_FILES['berkas_memo']['name'])) {
+        $memo = $post['type_investasi'] == 'investasi' ? 'berkas_memo_investasi' : 'berkas_memo';
+
+        if (! empty($_FILES[$memo]['name'])) {
             $config['upload_path']   = "./uploads/non_investasi";
             $config['allowed_types'] = 'jpg|jpeg|png|pdf|docx|xlsx';
             $config['max_size']      = 2048; // dalam KB (2MB)
 
             $this->load->library('upload', $config);
             $this->upload->initialize($config);
-            if (! $this->upload->do_upload('berkas_memo')) {
+            if (! $this->upload->do_upload($memo)) {
                 echo json_encode([
                     'status'  => false,
                     'message' => $this->upload->display_errors('', ''),
@@ -215,9 +217,11 @@ class Purchase_request extends CI_Controller
             'jabatan_pemohon'                      => $post['jabatan_pemohon'] ?? '',
             'penyetuju'                            => $post['penyetuju_nama'] ?? '',
             'jabatan_penyetuju'                    => $post['jabatan_penyetuju'] ?? '',
-            'status'                               => 'diproses',
+            'status'                               => $post['type_investasi'] == 'investasi' ? 'disetujui' : 'diproses',
             'total_pengajuan'                      => 1,
             'memo'                                 => $file_name ?? '',
+            'type'                                 => $post['type_investasi'] ?? 'non_investasi',
+            'id_pengajuan_pembelian_investasi'     => decrypt_url($post['id_pengajuan_pembelian_investasi_keekonomian']) ?? null,
         ];
 
         $insert_header = $this->purchase_request->insert($data);
@@ -359,9 +363,11 @@ class Purchase_request extends CI_Controller
         }
 
         $data = [
+            'pr_number'         => str_replace("'", "", $post['pr_number']),
             'document_date'     => str_replace("'", "", $post['document_date']),
             'delivery_date'     => str_replace("'", "", $post['delivery_date']),
             'no_order'          => str_replace("'", "", $post['no_order']),
+            'jenis_pengadaan'   => str_replace("'", "", $post['jenis_pengadaan']),
             'order_text'        => str_replace("'", "", $post['order_text']),
             'location'          => str_replace("'", "", $post['location']),
             'address'           => str_replace("'", "", $post['address']),
