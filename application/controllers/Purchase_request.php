@@ -217,7 +217,7 @@ class Purchase_request extends CI_Controller
             'jabatan_pemohon'                      => $post['jabatan_pemohon'] ?? '',
             'penyetuju'                            => $post['penyetuju_nama'] ?? '',
             'jabatan_penyetuju'                    => $post['jabatan_penyetuju'] ?? '',
-            'status'                               => $post['type_investasi'] == 'investasi' ? 'disetujui' : 'diproses',
+            'status'                               => $post['type_investasi'] ?? ''  == 'investasi' ? 'disetujui' : 'diproses',
             'total_pengajuan'                      => 1,
             'memo'                                 => $file_name ?? '',
             'type'                                 => $post['type_investasi'] ?? 'non_investasi',
