@@ -77,54 +77,74 @@
     });
 
 
-    function save_investasi() {
-        $('#btnSaveInvestasi').text('saving...').attr('disabled', true);
+function save_investasi() {
+    $('#btnSaveInvestasi').text('saving...').attr('disabled', true);
 
-        let url = (save_method == 'add') ?
-        base_url + "Purchase_request_investasi/insert" :
-        base_url + "Purchase_request_investasi/update";
+    let url = (save_method == 'add') ?
+    base_url + "Purchase_request_investasi/insert" :
+    base_url + "Purchase_request_investasi/update";
 
-        let formId = '#form_investasi';
-        var formData = new FormData($(formId)[0]);
+    let formId = '#form_investasi';
+    var formData = new FormData($(formId)[0]);
 
-        $.ajax({
-        url: url,
-        type: "POST",
-        data: formData,
-        contentType: false,
-        processData: false,
-        dataType: "JSON",
-        success: function(data) {
-            if (data.status) {
+    $.ajax({
+    url: url,
+    type: "POST",
+    data: formData,
+    contentType: false,
+    processData: false,
+    dataType: "JSON",
+    success: function(data) {
+        console.log('Response:', data); // Tambah ini untuk debug
+        
+        if (data.status) {
+        $('.modal').modal('hide');
+        $("#file_fsnbd").val(null);
+        $("#file_fsnbd_name").html('Choose file...');
+        reload_table();
+        Swal.fire({
+            icon: 'success',
+            title: 'Berhasil!',
+            text: data.message || "Data berhasil disimpan",
+            showConfirmButton: false,
+            timer: 2000
+        }).then(() => {
             $('.modal').modal('hide');
-            $("#file_fsnbd").val(null);
-            $("#file_fsnbd_name").html('Choose file...');
             reload_table();
-            Swal.fire({
-                icon: 'success',
-                title: 'Berhasil!',
-                text: data.message || "Data berhasil disimpan",
-                showConfirmButton: false,
-                timer: 2000
-            }).then(() => {
-                $('.modal').modal('hide');
-                reload_table();
-            });
+        });
 
-            } else {
+        } else {
+        console.log('Validation errors:', data); // Debug validation
+        
+        // Tampilkan pesan error yang lebih informatif
+        if (data.message) {
+            alert('Error: ' + data.message);
+        }
+        
+        if (data.inputerror && data.error_string) {
             for (var i = 0; i < data.inputerror.length; i++) {
                 $('[name="' + data.inputerror[i] + '"]').parent().addClass('has-error');
                 $('[name="' + data.inputerror[i] + '"]').next().text(data.error_string[i]);
             }
-            }
-            $('#btnSaveInvestasi').html('<i class="fe-save"></i> Save').attr('disabled', false);
-        },
-        error: function() {
-            alert('Terjadi kesalahan saat menyimpan data.');
-            $('#btnSaveInvestasi').text('Save').attr('disabled', false);
         }
+        }
+        $('#btnSaveInvestasi').html('<i class="fe-save"></i> Save').attr('disabled', false);
+    },
+    error: function(xhr, status, error) {
+        // Debug lebih detail
+        console.log('AJAX Error Details:', {
+            status: status,
+            error: error,
+            statusCode: xhr.status,
+            responseText: xhr.responseText,
+            readyState: xhr.readyState
         });
+        
+        alert('Error Details:\nStatus: ' + status + '\nError: ' + error + '\nStatus Code: ' + xhr.status + '\nResponse: ' + xhr.responseText);
+        $('#btnSaveInvestasi').text('Save').attr('disabled', false);
     }
+    });
+}
 
     $('#file_fsnbd').on('change', function() {
         //Untuk Munculkan nama File

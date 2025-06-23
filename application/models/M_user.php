@@ -405,15 +405,30 @@ class M_user extends CI_Model
         }
 
         public function get_unit_kerja_sub(){
+            // PERBAIKAN: Gunakan subquery untuk mendapatkan data unik tanpa GROUP BY
             $this->db->select('unit_kerja_sub.id_unit_kerja_sub, unit_kerja_sub.nm_unit_kerja_sub');
             $this->db->where('pegawai_penempatan.id_unit_usaha',$this->App->aplikasi()['id_unit_usaha']);
+            $this->db->where('unit_kerja_sub.id_unit_kerja_sub IS NOT NULL');
             $this->db->join('pegawai', 'pegawai.id_pegawai = user.id_pegawai', 'left');
             $this->db->join('pegawai_penempatan', 'pegawai_penempatan.id_pegawai = pegawai.id_pegawai', 'left');
             $this->db->join('unit_kerja_sub', 'unit_kerja_sub.id_unit_kerja_sub = pegawai_penempatan.id_unit_kerja_sub', 'left');
-            $this->db->group_by('pegawai_penempatan.id_unit_kerja_sub');
+            $this->db->order_by('unit_kerja_sub.nm_unit_kerja_sub', 'ASC');
             $unit = $this->db->get('user');
-
-            return $unit->result_array();
+            
+            // PERBAIKAN: Filter untuk mendapatkan data unik di PHP level
+            $result = $unit->result_array();
+            $unique_units = array();
+            $seen = array();
+            
+            foreach($result as $row) {
+                $key = $row['id_unit_kerja_sub'];
+                if (!isset($seen[$key]) && !empty($row['id_unit_kerja_sub'])) {
+                    $seen[$key] = true;
+                    $unique_units[] = $row;
+                }
+            }
+            
+            return $unique_units;
         }
 
     }

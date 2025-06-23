@@ -250,7 +250,7 @@ class Purchase_request_investasi extends CI_Controller
         if (! empty($_FILES['file_fsnbd']['name'])) {
             $config['upload_path']   = "./uploads/investasi";
             $config['allowed_types'] = 'pdf|docx|xlsx';
-            $config['max_size']      = 2048; // dalam KB (2MB)
+            $config['max_size']      = 10240; // dalam KB (2MB)
 
             $this->load->library('upload', $config);
             $this->upload->initialize($config);
