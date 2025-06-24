@@ -148,9 +148,329 @@ class Daftar_vendor extends CI_Controller
         echo json_encode($response);
     }
 
-    public function get_by_id($id)
+
+    /**
+     * Get vendor by ID dengan AJAX
+     */
+    public function get_by_id($id_vendor)
     {
-        $vendor = $this->M_DaftarVendor->get_by_id($id);
-        echo json_encode($vendor);
+        // Set content type untuk JSON response
+        header('Content-Type: application/json');
+
+        try {
+            $vendor = $this->M_DaftarVendor->get_by_id($id_vendor);
+
+            if (!$vendor) {
+                $response = array(
+                    'status' => 'error',
+                    'message' => 'Vendor tidak ditemukan'
+                );
+            } else {
+                $response = array(
+                    'status' => 'success',
+                    'data' => $vendor
+                );
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'status' => 'error',
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+            );
+        }
+
+        echo json_encode($response);
+    }
+
+    /**
+     * Get vendor documents dengan AJAX
+     */
+    public function get_vendor_documents($id_vendor)
+    {
+        // Set content type untuk JSON response
+        header('Content-Type: application/json');
+
+        try {
+            // Cek apakah vendor ada
+            $vendor = $this->M_DaftarVendor->get_by_id($id_vendor);
+
+            if (!$vendor) {
+                $response = array(
+                    'status' => 'error',
+                    'message' => 'Vendor tidak ditemukan'
+                );
+            } else {
+                // Load model vendor untuk get documents
+                $this->load->model('M_vendor');
+                $documents = $this->M_vendor->get_vendor_documents($id_vendor);
+
+                $response = array(
+                    'status' => 'success',
+                    'data' => $documents,
+                    'count' => count($documents)
+                );
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'status' => 'error',
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+            );
+        }
+
+        echo json_encode($response);
+    }
+
+    /**
+     * View vendor details - untuk halaman detail terpisah (optional)
+     */
+    public function view_vendor($id_vendor)
+    {
+        $vendor = $this->M_DaftarVendor->get_by_id($id_vendor);
+
+        if (!$vendor) {
+            show_404();
+        }
+
+        $this->load->model('M_vendor');
+
+        $data['title'] = 'Detail Vendor - ' . $vendor->company_name;
+        $data['vendor'] = $vendor;
+        $data['documents'] = $this->M_vendor->get_vendor_documents($id_vendor);
+        $data['app'] = $this->App->aplikasi();
+        $data['m'] = 'Master Vendor';
+        $data['ml'] = 'Detail Vendor';
+
+        $this->template->load('templates/master', 'admin/daftar_vendor/detail_vendor', $data);
+    }
+
+    /**
+     * Download vendor document
+     */
+    public function download_document($id_document)
+    {
+        $this->load->model('M_vendor');
+
+        // Get document info
+        $document = $this->db->select('vd.*, v.company_name')
+            ->from('vendor_documents vd')
+            ->join('vendor v', 'v.id_vendor = vd.id_vendor')
+            ->where('vd.id_document', $id_document)
+            ->get()
+            ->row();
+
+        if (!$document) {
+            show_404();
+        }
+
+        $file_path = FCPATH . $document->file_path;
+
+        if (!file_exists($file_path)) {
+            show_404();
+        }
+
+        // Force download
+        $this->load->helper('download');
+        $file_name = $document->company_name . '_' . $document->document_type . '_' . date('Y-m-d') . '.' . pathinfo($document->file_path, PATHINFO_EXTENSION);
+
+        force_download($file_name, file_get_contents($file_path));
+    }
+
+    /**
+     * Approve vendor - untuk admin
+     */
+    public function approve_vendor($id_vendor)
+    {
+        // Cek permission
+        if (!in_array($this->session->userdata('role_id'), [1, 2, 3])) {
+            $response = array(
+                'status' => 'error',
+                'message' => 'Tidak memiliki permission'
+            );
+            echo json_encode($response);
+            return;
+        }
+
+        header('Content-Type: application/json');
+
+        try {
+            $vendor = $this->M_DaftarVendor->get_by_id($id_vendor);
+
+            if (!$vendor) {
+                $response = array(
+                    'status' => 'error',
+                    'message' => 'Vendor tidak ditemukan'
+                );
+            } else if ($vendor->registration_status !== 'pending') {
+                $response = array(
+                    'status' => 'error',
+                    'message' => 'Vendor sudah diproses sebelumnya'
+                );
+            } else {
+                // Load model vendor
+                $this->load->model('M_vendor');
+
+                // Approve vendor
+                $approved = $this->M_vendor->approve_vendor($id_vendor, $this->session->userdata('user_id'));
+
+                if ($approved) {
+                    // Optional: Send email notification
+                    // $this->_send_approval_notification($vendor, 'approved');
+
+                    $response = array(
+                        'status' => 'success',
+                        'message' => 'Vendor berhasil diapprove'
+                    );
+                } else {
+                    $response = array(
+                        'status' => 'error',
+                        'message' => 'Gagal mengapprove vendor'
+                    );
+                }
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'status' => 'error',
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+            );
+        }
+
+        echo json_encode($response);
+    }
+
+    /**
+     * Reject vendor - untuk admin
+     */
+    public function reject_vendor($id_vendor)
+    {
+        // Cek permission
+        if (!in_array($this->session->userdata('role_id'), [1, 2, 3])) {
+            $response = array(
+                'status' => 'error',
+                'message' => 'Tidak memiliki permission'
+            );
+            echo json_encode($response);
+            return;
+        }
+
+        header('Content-Type: application/json');
+
+        try {
+            $this->form_validation->set_rules('rejection_reason', 'Alasan Penolakan', 'required');
+
+            if ($this->form_validation->run() == FALSE) {
+                $response = array(
+                    'status' => 'error',
+                    'message' => validation_errors()
+                );
+            } else {
+                $vendor = $this->M_DaftarVendor->get_by_id($id_vendor);
+
+                if (!$vendor) {
+                    $response = array(
+                        'status' => 'error',
+                        'message' => 'Vendor tidak ditemukan'
+                    );
+                } else {
+                    // Load model vendor
+                    $this->load->model('M_vendor');
+
+                    $rejection_reason = $this->input->post('rejection_reason');
+
+                    // Reject vendor
+                    $rejected = $this->M_vendor->reject_vendor($id_vendor, $rejection_reason, $this->session->userdata('user_id'));
+
+                    if ($rejected) {
+                        // Optional: Send email notification
+                        // $this->_send_approval_notification($vendor, 'rejected', $rejection_reason);
+
+                        $response = array(
+                            'status' => 'success',
+                            'message' => 'Vendor berhasil ditolak'
+                        );
+                    } else {
+                        $response = array(
+                            'status' => 'error',
+                            'message' => 'Gagal menolak vendor'
+                        );
+                    }
+                }
+            }
+        } catch (Exception $e) {
+            $response = array(
+                'status' => 'error',
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+            );
+        }
+
+        echo json_encode($response);
+    }
+
+    /**
+     * Private: Send notification email (optional)
+     */
+    private function _send_approval_notification($vendor, $status, $rejection_reason = null)
+    {
+        // Implementasi email notification jika diperlukan
+        // Sesuaikan dengan email library yang digunakan
+
+        /*
+    $this->load->library('email');
+    
+    $config['mailtype'] = 'html';
+    $this->email->initialize($config);
+    
+    $this->email->from('noreply@yourcompany.com', 'E-Procurement System');
+    $this->email->to($vendor->email);
+    
+    if ($status == 'approved') {
+        $this->email->subject('Registrasi Vendor Disetujui - ' . $vendor->company_name);
+        
+        $message = "
+            <h3>Registrasi Vendor Disetujui</h3>
+            <p>Selamat! Registrasi vendor Anda telah disetujui.</p>
+            <p><strong>Nama Perusahaan:</strong> {$vendor->company_name}</p>
+            <p><strong>Email:</strong> {$vendor->email}</p>
+            <p>Anda sekarang dapat mengikuti tender yang tersedia di sistem.</p>
+            <p>Login ke sistem: <a href='" . base_url('auth/login') . "'>Login Vendor</a></p>
+        ";
+    } else {
+        $this->email->subject('Registrasi Vendor Ditolak - ' . $vendor->company_name);
+        
+        $message = "
+            <h3>Registrasi Vendor Ditolak</h3>
+            <p>Mohon maaf, registrasi vendor Anda ditolak.</p>
+            <p><strong>Nama Perusahaan:</strong> {$vendor->company_name}</p>
+            <p><strong>Alasan Penolakan:</strong> {$rejection_reason}</p>
+            <p>Silakan perbaiki dokumen dan daftar ulang.</p>
+        ";
+    }
+    
+    $this->email->message($message);
+    $this->email->send();
+    */
+    }
+
+    /**
+     * Get vendor statistics untuk dashboard
+     */
+    public function get_vendor_stats()
+    {
+        header('Content-Type: application/json');
+
+        try {
+            $this->load->model('M_vendor');
+            $stats = $this->M_vendor->get_vendor_statistics();
+
+            $response = array(
+                'status' => 'success',
+                'data' => $stats
+            );
+        } catch (Exception $e) {
+            $response = array(
+                'status' => 'error',
+                'message' => 'Gagal memuat statistik'
+            );
+        }
+
+        echo json_encode($response);
     }
 }
