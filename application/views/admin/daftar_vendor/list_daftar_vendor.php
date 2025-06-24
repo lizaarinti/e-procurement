@@ -28,10 +28,10 @@
                             <label>Status Vendor</label>
                             <select name="status" id="filter_status" class="form-control select2">
                                 <option value="">Semua</option>
-                                <option value="1">Aktif</option>
-                                <option value="2">Tidak Aktif</option>
-                                <option value="3">Lolos Verifikasi</option>
-                                <option value="4">Tidak Lolos Verifikasi</option>
+                                <option value="pending">Pending</option>
+                                <option value="active">Active</option>
+                                <option value="rejected">Rejected</option>
+                                <option value="suspended">Suspended</option>
                             </select>
                         </div>
                         <div class="col-md-2" style="padding-top:30px">
@@ -72,46 +72,96 @@
     </div>
 </div>
 
-<!-- Modal Approve Vendor -->
-<div class="modal fade" id="modal_approve" role="dialog">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+<!-- Modal View Detail Vendor -->
+<div class="modal fade" id="modalViewVendor" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
         <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
-                <h4 class="modal-title">Approve Vendor</h4>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            <div class="modal-header bg-info text-white">
+                <h4 class="modal-title">Detail Vendor</h4>
+                <button type="button" class="close text-white" data-dismiss="modal">
+                    <span aria-hidden="true">&times;</span>
+                </button>
             </div>
-            <div class="modal-body form">
-                <form id="formApp" class="form-horizontal">
-                    <div class="form-body">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <label>Nama Vendor</label>
-                                <input type="text" name="vendor_app" class="form-control" id="vendor_app" readonly>
-                            </div>
-                            <div class="col-md-6">
-                                <label>Jenis Vendor</label>
-                                <input type="text" name="item_app" class="form-control" id="item_app" readonly>
-                            </div>
-                            <div class="col-md-6">
-                                <label>Status</label>
-                                <select name="status" id="status" class="form-control select2">
-                                    <option value="">Pilih</option>
-                                    <option value="1">Setujui</option>
-                                    <option value="2">Tolak</option>
-                                </select>
-                            </div>
-                            <div class="col-md-12">
-                                <label>Catatan</label>
-                                <textarea name="catatan_app" id="catatan_app" class="form-control" rows="3"></textarea>
-                            </div>
-                            <input type="hidden" name="idapp" id="idapp">
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label><strong>Nama Perusahaan</strong></label>
+                            <p id="dtl_company_name" class="form-control-static">-</p>
                         </div>
                     </div>
-                </form>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label><strong>Email</strong></label>
+                            <p id="dtl_email" class="form-control-static">-</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label><strong>Kontak Person</strong></label>
+                            <p id="dtl_contact_person" class="form-control-static">-</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label><strong>No. Telepon</strong></label>
+                            <p id="dtl_phone" class="form-control-static">-</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label><strong>Status</strong></label>
+                            <p id="dtl_status" class="form-control-static">-</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label><strong>Kategori Bisnis</strong></label>
+                            <p id="dtl_business_category" class="form-control-static">-</p>
+                        </div>
+                    </div>
+                    <div class="col-md-12">
+                        <div class="form-group">
+                            <label><strong>Alamat</strong></label>
+                            <p id="dtl_address" class="form-control-static">-</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label><strong>NPWP</strong></label>
+                            <p id="dtl_npwp" class="form-control-static">-</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label><strong>Izin Usaha</strong></label>
+                            <p id="dtl_business_license" class="form-control-static">-</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label><strong>Website</strong></label>
+                            <p id="dtl_website" class="form-control-static">-</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label><strong>Tanggal Daftar</strong></label>
+                            <p id="dtl_created_at" class="form-control-static">-</p>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="modal-footer">
-                <button type="button" id="btnSetuju" onclick="simpan_approve()" class="btn btn-primary"><i class="fe-save"></i> Simpan</button>
-                <button type="button" class="btn btn-danger" data-dismiss="modal"><i class="far fa-window-close"></i> Cancel</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    <i class="fe-x"></i> Tutup
+                </button>
+                <button type="button" class="btn btn-success" id="btnApproveModal">
+                    <i class="fe-check"></i> Approve
+                </button>
+                <button type="button" class="btn btn-danger" id="btnRejectModal">
+                    <i class="fe-x-circle"></i> Reject
+                </button>
             </div>
         </div>
     </div>
@@ -120,49 +170,73 @@
 <?php $this->load->view('templates/includes/footer') ?>
 
 <script>
-    var table;
-    $(document).ready(function() {
-        table = $('#table').DataTable({
-            "processing": true,
-            "serverSide": true,
-            "order": [],
-            "ajax": {
-                "url": "<?= site_url('') ?>", // Ganti dengan controller Anda
-                "type": "POST",
-                "data": function(data) {
-                    data.status = $('#filter_status').val();
-                    data.length = $('#show_limit').val();
-                    data.search_vendor = $('#search_vendor').val();
-                }
-            },
-            "columnDefs": [{
-                "targets": [-1, -2],
-                "orderable": false
-            }]
-        });
+    window.APP_BASE_URL = '<?= base_url() ?>';
+</script>
 
-        $('#btn-filter').click(function() {
-            table.ajax.reload();
-        });
+<script src="<?= base_url('assets/js/vendor-module.js') ?>"></script>
 
-        $('#reset').click(function() {
-            $('#filter_status').val('').trigger('change');
-            $('#search_vendor').val('');
-            $('#show_limit').val('10').trigger('change');
-            table.ajax.reload();
-        });
-
-        $('#reload').click(function() {
-            table.ajax.reload();
-        });
+<script>
+    VendorModule.init({
+        baseUrl: window.APP_BASE_URL
     });
 </script>
 
-<!-- Tambahkan CSS untuk hilangkan warna abu-abu di sorting -->
 <style>
     table.dataTable thead .sorting,
     table.dataTable thead .sorting_asc,
     table.dataTable thead .sorting_desc {
         background: none !important;
     }
+
+    /* Custom SweetAlert Styles */
+    .swal-custom-popup {
+        border-radius: 10px !important;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2) !important;
+    }
+
+    .swal-custom-title {
+        font-size: 1.5rem !important;
+        font-weight: 600 !important;
+        color: #2c3e50 !important;
+    }
+
+    .swal2-popup .form-control {
+        display: block;
+        width: 100%;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.9rem;
+        border: 1px solid #ced4da;
+        border-radius: 0.375rem;
+    }
+
+    .swal2-popup .form-control:focus {
+        border-color: #80bdff;
+        box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+    }
+
+    .swal2-popup .text-left {
+        text-align: left !important;
+    }
+
+    .swal2-popup .text-primary {
+        color: #007bff !important;
+        font-weight: 500;
+    }
+
+    .swal2-popup .text-danger {
+        color: #dc3545 !important;
+        font-weight: 500;
+    }
+
+    .swal2-popup .text-muted {
+        color: #6c757d !important;
+    }
+
+    /* DataTable CSS */
+    table.dataTable thead .sorting,
+    table.dataTable thead .sorting_asc,
+    table.dataTable thead .sorting_desc {
+        background: none !important;
+    }
+</style>
 </style>
