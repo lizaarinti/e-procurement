@@ -278,16 +278,6 @@
                                     <input type="text" name="pi" id="pi" class="form-control" placeholder="Masukkan  PI" required>
                                 </div>
                             </div>
-                            <div class="col-md-12 file_pr">
-                                <div class="form-group">
-                                    <label for="file_pr">Upload PR<span class="text-danger">*</span></label>
-                                    <div class='custom-file'>
-                                        <input type="file" class="custom-file-input" parsley-trigger="change" required id="file_pr" name="file_pr">
-                                        <label class="custom-file-label" id="file_pr_name" for="file_pr">Choose file PR...</label>
-                                    </div>
-                                    <span class="help-block text-danger"></span>
-                                </div>
-                            </div>
                             <div class="col-md-12 file_spesifikasi">
                                 <div class="form-group">
                                     <label for="file_spesifikasi">Upload Spesifikasi<span class="text-danger">*</span></label>
@@ -482,18 +472,6 @@
                                                 </div>
 
                                                 <button type="button" class="btn btn-secondary btn-sm" onclick="addItem()">+ Tambah Item</button>
-                                            </div>
-
-
-                                            <div class="col-md-12 berkas_memo_investasi">
-                                                <div class="form-group">
-                                                    <label for="berkas_memo_investasi">Upload Memo<span class="text-danger">*</span></label>
-                                                    <div class='custom-file'>
-                                                        <input type="file" class="custom-file-input" parsley-trigger="change" required id="berkas_memo_investasi" name='berkas_memo_investasi'>
-                                                        <label class="custom-file-label" id='berkas_memo_investasi_name' for="customFile">Choose file...</label>
-                                                    </div>
-                                                    <span class="help-block text-danger"></span>
-                                                </div>
                                             </div>
                                         </div>
                                     </form>

@@ -221,9 +221,12 @@ class Purchase_request extends CI_Controller
             'total_pengajuan'                      => 1,
             'memo'                                 => $file_name ?? '',
             'type'                                 => $post['type_investasi'] ?? 'non_investasi',
-            'id_pengajuan_pembelian_investasi'     => isset($post['id_pengajuan_pembelian_investasi']) ?? decrypt_url($post['id_pengajuan_pembelian_investasi']) ?? null,
-        ];
 
+            // PERBAIKAN: Logic untuk ID investasi yang benar
+            'id_pengajuan_pembelian_investasi'     => !empty($post['id_pengajuan_pembelian_investasi_keekonomian'])
+                ? decrypt_url($post['id_pengajuan_pembelian_investasi_keekonomian'])
+                : null,
+        ];
         $insert_header = $this->purchase_request->insert($data);
 
         // DEBUG: apakah insert header berhasil?
@@ -575,376 +578,376 @@ class Purchase_request extends CI_Controller
         }
     }
 
-// =======================================================
-// TAMBAHKAN METHOD-METHOD INI KE CONTROLLER Purchase_request YANG SUDAH ADA
-// Jangan buat file baru, copy paste method-method ini ke dalam class Purchase_request
-// =======================================================
+    // =======================================================
+    // TAMBAHKAN METHOD-METHOD INI KE CONTROLLER Purchase_request YANG SUDAH ADA
+    // Jangan buat file baru, copy paste method-method ini ke dalam class Purchase_request
+    // =======================================================
 
-/**
- * Generate tender dari PR yang sudah disetujui
- */
-public function generate_tender($id_pr)
-{
-    // Check user permission (admin atau approver)
-    if (!in_array($this->session->userdata('role_id'), [1, 2, 3])) {
-        $response = array(
-            'status' => 'error',
-            'message' => 'Anda tidak memiliki permission untuk generate tender'
-        );
-        echo json_encode($response);
-        return;
-    }
+    /**
+     * Generate tender dari PR yang sudah disetujui
+     */
+    public function generate_tender($id_pr)
+    {
+        // Check user permission (admin atau approver)
+        if (!in_array($this->session->userdata('role_id'), [1, 2, 3])) {
+            $response = array(
+                'status' => 'error',
+                'message' => 'Anda tidak memiliki permission untuk generate tender'
+            );
+            echo json_encode($response);
+            return;
+        }
 
-    // Load tender model
-    $this->load->model('M_tender');
+        // Load tender model
+        $this->load->model('M_tender');
 
-    // Get PR data
-    $pr = $this->purchase_request->get_by_id($id_pr);
-    
-    if (!$pr) {
-        $response = array(
-            'status' => 'error',
-            'message' => 'Purchase Request tidak ditemukan'
-        );
-        echo json_encode($response);
-        return;
-    }
+        // Get PR data
+        $pr = $this->purchase_request->get_by_id($id_pr);
 
-    // Check if PR is approved
-    if ($pr->status !== 'disetujui') {
-        $response = array(
-            'status' => 'error',
-            'message' => 'Purchase Request belum disetujui, tidak bisa generate tender'
-        );
-        echo json_encode($response);
-        return;
-    }
+        if (!$pr) {
+            $response = array(
+                'status' => 'error',
+                'message' => 'Purchase Request tidak ditemukan'
+            );
+            echo json_encode($response);
+            return;
+        }
 
-    // Check if tender already exists
-    $existing_tender = $this->M_tender->get_by_pr_id($id_pr);
-    if ($existing_tender) {
-        $response = array(
-            'status' => 'info',
-            'message' => 'Tender sudah pernah dibuat untuk PR ini',
-            'tender_id' => $existing_tender->id_tender,
-            'tender_number' => $existing_tender->tender_number
-        );
-        echo json_encode($response);
-        return;
-    }
+        // Check if PR is approved
+        if ($pr->status !== 'disetujui') {
+            $response = array(
+                'status' => 'error',
+                'message' => 'Purchase Request belum disetujui, tidak bisa generate tender'
+            );
+            echo json_encode($response);
+            return;
+        }
 
-    // Generate new tender
-    $tender_id = $this->M_tender->generate_from_pr($id_pr, $this->session->userdata('user_id'));
+        // Check if tender already exists
+        $existing_tender = $this->M_tender->get_by_pr_id($id_pr);
+        if ($existing_tender) {
+            $response = array(
+                'status' => 'info',
+                'message' => 'Tender sudah pernah dibuat untuk PR ini',
+                'tender_id' => $existing_tender->id_tender,
+                'tender_number' => $existing_tender->tender_number
+            );
+            echo json_encode($response);
+            return;
+        }
 
-    if ($tender_id) {
-        $tender = $this->M_tender->get_by_id($tender_id);
-        $response = array(
-            'status' => 'success',
-            'message' => 'Tender berhasil dibuat',
-            'tender_id' => $tender_id,
-            'tender_number' => $tender->tender_number
-        );
-    } else {
-        $response = array(
-            'status' => 'error',
-            'message' => 'Gagal membuat tender'
-        );
-    }
+        // Generate new tender
+        $tender_id = $this->M_tender->generate_from_pr($id_pr, $this->session->userdata('user_id'));
 
-    echo json_encode($response);
-}
-
-/**
- * View tender details
- */
-public function view_tender($id_tender)
-{
-    $this->load->model('M_tender');
-    
-    $tender = $this->M_tender->get_by_id($id_tender);
-    
-    if (!$tender) {
-        show_404();
-    }
-
-    $data['title'] = 'Detail Tender';
-    $data['tender'] = $tender;
-
-    // Load view sesuai dengan template yang Anda gunakan
-    $this->load->view('purchase_request/tender_detail', $data);
-}
-
-/**
- * Update tender information
- */
-public function update_tender()
-{
-    // Check user permission
-    if (!in_array($this->session->userdata('role_id'), [1, 2, 3])) {
-        $response = array(
-            'status' => 'error',
-            'message' => 'Anda tidak memiliki permission'
-        );
-        echo json_encode($response);
-        return;
-    }
-
-    $this->load->model('M_tender');
-    $this->load->library('form_validation');
-
-    $this->form_validation->set_rules('id_tender', 'ID Tender', 'required|numeric');
-    $this->form_validation->set_rules('title', 'Judul Tender', 'required');
-    $this->form_validation->set_rules('specifications', 'Spesifikasi', 'required');
-
-    if ($this->form_validation->run() == FALSE) {
-        $response = array(
-            'status' => 'error',
-            'message' => validation_errors()
-        );
-    } else {
-        $id_tender = $this->input->post('id_tender');
-        
-        $update_data = array(
-            'title' => $this->input->post('title'),
-            'description' => $this->input->post('description'),
-            'specifications' => $this->input->post('specifications'),
-            'terms_conditions' => $this->input->post('terms_conditions'),
-            'estimated_budget' => $this->input->post('estimated_budget')
-        );
-
-        if ($this->M_tender->update($id_tender, $update_data)) {
+        if ($tender_id) {
+            $tender = $this->M_tender->get_by_id($tender_id);
             $response = array(
                 'status' => 'success',
-                'message' => 'Tender berhasil diupdate'
+                'message' => 'Tender berhasil dibuat',
+                'tender_id' => $tender_id,
+                'tender_number' => $tender->tender_number
             );
         } else {
             $response = array(
                 'status' => 'error',
-                'message' => 'Gagal mengupdate tender'
+                'message' => 'Gagal membuat tender'
             );
         }
-    }
 
-    echo json_encode($response);
-}
-
-/**
- * Publish tender to public
- */
-public function publish_tender()
-{
-    // Check user permission
-    if (!in_array($this->session->userdata('role_id'), [1, 2, 3])) {
-        $response = array(
-            'status' => 'error',
-            'message' => 'Anda tidak memiliki permission'
-        );
         echo json_encode($response);
-        return;
     }
 
-    $this->load->model('M_tender');
-    $this->load->library('form_validation');
+    /**
+     * View tender details
+     */
+    public function view_tender($id_tender)
+    {
+        $this->load->model('M_tender');
 
-    $this->form_validation->set_rules('id_tender', 'ID Tender', 'required|numeric');
-    $this->form_validation->set_rules('submission_deadline', 'Deadline Submission', 'required');
-    $this->form_validation->set_rules('evaluation_deadline', 'Deadline Evaluation', 'required');
+        $tender = $this->M_tender->get_by_id($id_tender);
 
-    if ($this->form_validation->run() == FALSE) {
-        $response = array(
-            'status' => 'error',
-            'message' => validation_errors()
-        );
-    } else {
-        $id_tender = $this->input->post('id_tender');
-        
-        $publish_data = array(
-            'submission_deadline' => $this->input->post('submission_deadline'),
-            'evaluation_deadline' => $this->input->post('evaluation_deadline'),
-            'specifications' => $this->input->post('specifications'),
-            'terms_conditions' => $this->input->post('terms_conditions'),
-            'estimated_budget' => $this->input->post('estimated_budget')
-        );
+        if (!$tender) {
+            show_404();
+        }
 
-        if ($this->M_tender->publish_tender($id_tender, $publish_data)) {
-            $response = array(
-                'status' => 'success',
-                'message' => 'Tender berhasil dipublikasi'
-            );
+        $data['title'] = 'Detail Tender';
+        $data['tender'] = $tender;
 
-            // Optional: Send notification to qualified vendors
-            $this->_notify_qualified_vendors($id_tender);
-        } else {
+        // Load view sesuai dengan template yang Anda gunakan
+        $this->load->view('purchase_request/tender_detail', $data);
+    }
+
+    /**
+     * Update tender information
+     */
+    public function update_tender()
+    {
+        // Check user permission
+        if (!in_array($this->session->userdata('role_id'), [1, 2, 3])) {
             $response = array(
                 'status' => 'error',
-                'message' => 'Gagal mempublikasi tender'
+                'message' => 'Anda tidak memiliki permission'
             );
+            echo json_encode($response);
+            return;
         }
+
+        $this->load->model('M_tender');
+        $this->load->library('form_validation');
+
+        $this->form_validation->set_rules('id_tender', 'ID Tender', 'required|numeric');
+        $this->form_validation->set_rules('title', 'Judul Tender', 'required');
+        $this->form_validation->set_rules('specifications', 'Spesifikasi', 'required');
+
+        if ($this->form_validation->run() == FALSE) {
+            $response = array(
+                'status' => 'error',
+                'message' => validation_errors()
+            );
+        } else {
+            $id_tender = $this->input->post('id_tender');
+
+            $update_data = array(
+                'title' => $this->input->post('title'),
+                'description' => $this->input->post('description'),
+                'specifications' => $this->input->post('specifications'),
+                'terms_conditions' => $this->input->post('terms_conditions'),
+                'estimated_budget' => $this->input->post('estimated_budget')
+            );
+
+            if ($this->M_tender->update($id_tender, $update_data)) {
+                $response = array(
+                    'status' => 'success',
+                    'message' => 'Tender berhasil diupdate'
+                );
+            } else {
+                $response = array(
+                    'status' => 'error',
+                    'message' => 'Gagal mengupdate tender'
+                );
+            }
+        }
+
+        echo json_encode($response);
     }
 
-    echo json_encode($response);
-}
+    /**
+     * Publish tender to public
+     */
+    public function publish_tender()
+    {
+        // Check user permission
+        if (!in_array($this->session->userdata('role_id'), [1, 2, 3])) {
+            $response = array(
+                'status' => 'error',
+                'message' => 'Anda tidak memiliki permission'
+            );
+            echo json_encode($response);
+            return;
+        }
 
-/**
- * Get tender list for admin
- */
-public function tender_list()
-{
-    $this->load->model('M_tender');
-    
-    $data['title'] = 'Manajemen Tender';
-    $data['tenders'] = $this->M_tender->get_all();
+        $this->load->model('M_tender');
+        $this->load->library('form_validation');
 
-    // Load view sesuai dengan template yang Anda gunakan
-    $this->load->view('purchase_request/tender_list', $data);
-}
+        $this->form_validation->set_rules('id_tender', 'ID Tender', 'required|numeric');
+        $this->form_validation->set_rules('submission_deadline', 'Deadline Submission', 'required');
+        $this->form_validation->set_rules('evaluation_deadline', 'Deadline Evaluation', 'required');
 
-/**
- * AJAX: Get tender data for DataTables
- */
-public function ajax_tender_list()
-{
-    $this->load->model('M_tender');
-    
-    $list = $this->M_tender->get_datatables();
-    $data = array();
-    $no = $_POST['start'];
-    
-    foreach ($list as $tender) {
-        $no++;
-        $row = array();
-        $row[] = $no;
-        $row[] = $tender->tender_number;
-        $row[] = $tender->title;
-        $row[] = ucfirst(str_replace('_', ' ', $tender->jenis_pengadaan));
-        $row[] = $this->_get_status_badge($tender->status);
-        $row[] = $tender->submission_deadline ? date('d/m/Y H:i', strtotime($tender->submission_deadline)) : '-';
-        $row[] = $this->_get_tender_actions($tender);
-        
-        $data[] = $row;
+        if ($this->form_validation->run() == FALSE) {
+            $response = array(
+                'status' => 'error',
+                'message' => validation_errors()
+            );
+        } else {
+            $id_tender = $this->input->post('id_tender');
+
+            $publish_data = array(
+                'submission_deadline' => $this->input->post('submission_deadline'),
+                'evaluation_deadline' => $this->input->post('evaluation_deadline'),
+                'specifications' => $this->input->post('specifications'),
+                'terms_conditions' => $this->input->post('terms_conditions'),
+                'estimated_budget' => $this->input->post('estimated_budget')
+            );
+
+            if ($this->M_tender->publish_tender($id_tender, $publish_data)) {
+                $response = array(
+                    'status' => 'success',
+                    'message' => 'Tender berhasil dipublikasi'
+                );
+
+                // Optional: Send notification to qualified vendors
+                $this->_notify_qualified_vendors($id_tender);
+            } else {
+                $response = array(
+                    'status' => 'error',
+                    'message' => 'Gagal mempublikasi tender'
+                );
+            }
+        }
+
+        echo json_encode($response);
     }
-    
-    $output = array(
-        "draw" => $_POST['draw'],
-        "recordsTotal" => $this->M_tender->count_all(),
-        "recordsFiltered" => $this->M_tender->count_filtered(),
-        "data" => $data,
-    );
-    
-    echo json_encode($output);
-}
 
-/**
- * Private: Get status badge for tender
- */
-private function _get_status_badge($status)
-{
-    $badges = array(
-        'draft' => '<span class="badge bg-secondary">Draft</span>',
-        'published' => '<span class="badge bg-info">Published</span>',
-        'submission_open' => '<span class="badge bg-success">Open</span>',
-        'evaluation' => '<span class="badge bg-warning">Evaluation</span>',
-        'awarded' => '<span class="badge bg-primary">Awarded</span>',
-        'cancelled' => '<span class="badge bg-danger">Cancelled</span>'
-    );
-    
-    return isset($badges[$status]) ? $badges[$status] : $status;
-}
+    /**
+     * Get tender list for admin
+     */
+    public function tender_list()
+    {
+        $this->load->model('M_tender');
 
-/**
- * Private: Get action buttons for tender
- */
-private function _get_tender_actions($tender)
-{
-    $actions = '<div class="btn-group btn-group-sm">';
-    
-    // View button
-    $actions .= '<a href="' . base_url('purchase_request/view_tender/' . $tender->id_tender) . '" class="btn btn-info btn-sm" title="Lihat Detail">
+        $data['title'] = 'Manajemen Tender';
+        $data['tenders'] = $this->M_tender->get_all();
+
+        // Load view sesuai dengan template yang Anda gunakan
+        $this->load->view('purchase_request/tender_list', $data);
+    }
+
+    /**
+     * AJAX: Get tender data for DataTables
+     */
+    public function ajax_tender_list()
+    {
+        $this->load->model('M_tender');
+
+        $list = $this->M_tender->get_datatables();
+        $data = array();
+        $no = $_POST['start'];
+
+        foreach ($list as $tender) {
+            $no++;
+            $row = array();
+            $row[] = $no;
+            $row[] = $tender->tender_number;
+            $row[] = $tender->title;
+            $row[] = ucfirst(str_replace('_', ' ', $tender->jenis_pengadaan));
+            $row[] = $this->_get_status_badge($tender->status);
+            $row[] = $tender->submission_deadline ? date('d/m/Y H:i', strtotime($tender->submission_deadline)) : '-';
+            $row[] = $this->_get_tender_actions($tender);
+
+            $data[] = $row;
+        }
+
+        $output = array(
+            "draw" => $_POST['draw'],
+            "recordsTotal" => $this->M_tender->count_all(),
+            "recordsFiltered" => $this->M_tender->count_filtered(),
+            "data" => $data,
+        );
+
+        echo json_encode($output);
+    }
+
+    /**
+     * Private: Get status badge for tender
+     */
+    private function _get_status_badge($status)
+    {
+        $badges = array(
+            'draft' => '<span class="badge bg-secondary">Draft</span>',
+            'published' => '<span class="badge bg-info">Published</span>',
+            'submission_open' => '<span class="badge bg-success">Open</span>',
+            'evaluation' => '<span class="badge bg-warning">Evaluation</span>',
+            'awarded' => '<span class="badge bg-primary">Awarded</span>',
+            'cancelled' => '<span class="badge bg-danger">Cancelled</span>'
+        );
+
+        return isset($badges[$status]) ? $badges[$status] : $status;
+    }
+
+    /**
+     * Private: Get action buttons for tender
+     */
+    private function _get_tender_actions($tender)
+    {
+        $actions = '<div class="btn-group btn-group-sm">';
+
+        // View button
+        $actions .= '<a href="' . base_url('purchase_request/view_tender/' . $tender->id_tender) . '" class="btn btn-info btn-sm" title="Lihat Detail">
                     <i class="fas fa-eye"></i>
                  </a>';
-    
-    // Edit button (hanya untuk draft)
-    if ($tender->status == 'draft') {
-        $actions .= '<button type="button" class="btn btn-warning btn-sm" onclick="editTender(' . $tender->id_tender . ')" title="Edit">
+
+        // Edit button (hanya untuk draft)
+        if ($tender->status == 'draft') {
+            $actions .= '<button type="button" class="btn btn-warning btn-sm" onclick="editTender(' . $tender->id_tender . ')" title="Edit">
                         <i class="fas fa-edit"></i>
                      </button>';
-    }
-    
-    // Publish button (hanya untuk draft)
-    if ($tender->status == 'draft') {
-        $actions .= '<button type="button" class="btn btn-success btn-sm" onclick="publishTender(' . $tender->id_tender . ')" title="Publish">
+        }
+
+        // Publish button (hanya untuk draft)
+        if ($tender->status == 'draft') {
+            $actions .= '<button type="button" class="btn btn-success btn-sm" onclick="publishTender(' . $tender->id_tender . ')" title="Publish">
                         <i class="fas fa-share"></i>
                      </button>';
-    }
-    
-    // Cancel button (tidak untuk yang sudah awarded)
-    if (!in_array($tender->status, ['awarded', 'cancelled'])) {
-        $actions .= '<button type="button" class="btn btn-danger btn-sm" onclick="cancelTender(' . $tender->id_tender . ')" title="Cancel">
+        }
+
+        // Cancel button (tidak untuk yang sudah awarded)
+        if (!in_array($tender->status, ['awarded', 'cancelled'])) {
+            $actions .= '<button type="button" class="btn btn-danger btn-sm" onclick="cancelTender(' . $tender->id_tender . ')" title="Cancel">
                         <i class="fas fa-times"></i>
                      </button>';
+        }
+
+        $actions .= '</div>';
+
+        return $actions;
     }
-    
-    $actions .= '</div>';
-    
-    return $actions;
-}
 
-/**
- * Private: Notify qualified vendors about new tender
- */
-private function _notify_qualified_vendors($id_tender)
-{
-    $this->load->model('M_vendor');
-    
-    $tender = $this->M_tender->get_by_id($id_tender);
-    $qualified_vendors = $this->M_vendor->get_qualified_vendors($tender->jenis_pengadaan);
-    
-    // Send email notification to each qualified vendor
-    // Implementation sesuai dengan email system yang Anda gunakan
-    foreach ($qualified_vendors as $vendor) {
-        // $this->_send_tender_notification($vendor, $tender);
+    /**
+     * Private: Notify qualified vendors about new tender
+     */
+    private function _notify_qualified_vendors($id_tender)
+    {
+        $this->load->model('M_vendor');
+
+        $tender = $this->M_tender->get_by_id($id_tender);
+        $qualified_vendors = $this->M_vendor->get_qualified_vendors($tender->jenis_pengadaan);
+
+        // Send email notification to each qualified vendor
+        // Implementation sesuai dengan email system yang Anda gunakan
+        foreach ($qualified_vendors as $vendor) {
+            // $this->_send_tender_notification($vendor, $tender);
+        }
     }
-}
 
-// =======================================================
-// TAMBAHKAN JUGA DI BAGIAN VIEW LIST PR (EXISTING)
-// Tambahkan button "Generate Tender" untuk PR yang status = 'disetujui'
-// =======================================================
+    // =======================================================
+    // TAMBAHKAN JUGA DI BAGIAN VIEW LIST PR (EXISTING)
+    // Tambahkan button "Generate Tender" untuk PR yang status = 'disetujui'
+    // =======================================================
 
-/**
- * Method untuk menambahkan button di view list PR existing
- * 
- * Dalam view list PR, tambahkan button seperti ini di action column:
- * 
- * <?php if ($pr->status == 'disetujui'): ?>
- *     <button type="button" class="btn btn-success btn-sm" 
- *             onclick="generateTender(<?= $pr->id_pengajuan_pembelian_non_investasi ?>)" 
- *             title="Generate Tender">
- *         <i class="fas fa-plus"></i> Tender
- *     </button>
- * <?php endif; ?>
- * 
- * Dan tambahkan JavaScript:
- * 
- * function generateTender(id_pr) {
- *     if (confirm('Generate tender dari PR ini?')) {
- *         $.ajax({
- *             url: '<?= base_url("purchase_request/generate_tender") ?>/' + id_pr,
- *             type: 'POST',
- *             dataType: 'json',
- *             success: function(response) {
- *                 if (response.status === 'success') {
- *                     alert('Tender berhasil dibuat: ' + response.tender_number);
- *                     location.reload();
- *                 } else {
- *                     alert(response.message);
- *                 }
- *             },
- *             error: function() {
- *                 alert('Terjadi kesalahan sistem');
- *             }
- *         });
- *     }
- * }
- */
+    /**
+     * Method untuk menambahkan button di view list PR existing
+     * 
+     * Dalam view list PR, tambahkan button seperti ini di action column:
+     * 
+     * <?php if ($pr->status == 'disetujui'): ?>
+     *     <button type="button" class="btn btn-success btn-sm" 
+     *             onclick="generateTender(<?= $pr->id_pengajuan_pembelian_non_investasi ?>)" 
+     *             title="Generate Tender">
+     *         <i class="fas fa-plus"></i> Tender
+     *     </button>
+     * <?php endif; ?>
+     * 
+     * Dan tambahkan JavaScript:
+     * 
+     * function generateTender(id_pr) {
+     *     if (confirm('Generate tender dari PR ini?')) {
+     *         $.ajax({
+     *             url: '<?= base_url("purchase_request/generate_tender") ?>/' + id_pr,
+     *             type: 'POST',
+     *             dataType: 'json',
+     *             success: function(response) {
+     *                 if (response.status === 'success') {
+     *                     alert('Tender berhasil dibuat: ' + response.tender_number);
+     *                     location.reload();
+     *                 } else {
+     *                     alert(response.message);
+     *                 }
+     *             },
+     *             error: function() {
+     *                 alert('Terjadi kesalahan sistem');
+     *             }
+     *         });
+     *     }
+     * }
+     */
 }

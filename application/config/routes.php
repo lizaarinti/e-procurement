@@ -1,5 +1,5 @@
 <?php
-defined('BASEPATH') OR exit('No direct script access allowed');
+defined('BASEPATH') or exit('No direct script access allowed');
 
 /*
 | -------------------------------------------------------------------------
@@ -54,12 +54,17 @@ $route['404_override'] = '';
 $route['translate_uri_dashes'] = FALSE;
 
 // Member shop
-$route['setting-app']					= 'settingApp';
-$route['setting-app/insert']			= 'settingApp/insert';
-$route['setting-app/update']			= 'settingApp/ajax_update';
-$route['setting-app/delete']			= 'settingApp/delete';
-$route['setting-app/id']				= 'settingApp/get_by_id';
-$route['setting-app/get-id/(:any)']		= 'settingApp/get_by_id/$1';
+$route['setting-app']                    = 'settingApp';
+$route['setting-app/insert']            = 'settingApp/insert';
+$route['setting-app/update']            = 'settingApp/ajax_update';
+$route['setting-app/delete']            = 'settingApp/delete';
+$route['setting-app/id']                = 'settingApp/get_by_id';
+$route['setting-app/get-id/(:any)']        = 'settingApp/get_by_id/$1';
+
+// Public Tender Routes
+$route['tender'] = 'public_tender/index';
+$route['tender-portal'] = 'public_tender/index';
+$route['public-tender'] = 'public_tender/index';
 
 // Member shop
 // $route['rekening-toko']						= 'admin/rekening_toko';

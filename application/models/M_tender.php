@@ -1,11 +1,11 @@
 <?php
-defined('BASEPATH') OR exit('No direct script access allowed');
+defined('BASEPATH') or exit('No direct script access allowed');
 
-class M_tender extends CI_Model 
+class M_tender extends CI_Model
 {
     var $table = 'tender';
     var $id = 'id_tender';
-    
+
     // Untuk DataTables
     var $column_order = array('tender.id_tender', 'tender.tender_number', 'tender.title', 'tender.jenis_pengadaan', 'tender.status', 'tender.submission_deadline');
     var $column_search = array('tender.tender_number', 'tender.title', 'tender.jenis_pengadaan', 'pr.pr_number');
@@ -26,7 +26,7 @@ class M_tender extends CI_Model
         $this->db->join('pengajuan_pembelian_non_investasi pr', 'pr.id_pengajuan_pembelian_non_investasi = tender.id_pengajuan_pembelian_non_investasi', 'left');
         $this->db->join('user', 'user.user_id = tender.created_by', 'left');
         $this->db->order_by('tender.created_at', 'DESC');
-        
+
         return $this->db->get()->result();
     }
 
@@ -41,7 +41,7 @@ class M_tender extends CI_Model
         $this->db->where_in('tender.status', array('published', 'submission_open'));
         $this->db->where('tender.submission_deadline >', date('Y-m-d H:i:s'));
         $this->db->order_by('tender.submission_deadline', 'ASC');
-        
+
         return $this->db->get()->result();
     }
 
@@ -55,7 +55,7 @@ class M_tender extends CI_Model
         $this->db->join('pengajuan_pembelian_non_investasi pr', 'pr.id_pengajuan_pembelian_non_investasi = tender.id_pengajuan_pembelian_non_investasi', 'left');
         $this->db->join('user', 'user.user_id = tender.created_by', 'left');
         $this->db->where('tender.id_tender', $id_tender);
-        
+
         return $this->db->get()->row();
     }
 
@@ -67,7 +67,7 @@ class M_tender extends CI_Model
         $this->db->select('tender.*');
         $this->db->from($this->table);
         $this->db->where('tender.id_pengajuan_pembelian_non_investasi', $id_pr);
-        
+
         return $this->db->get()->row();
     }
 
@@ -107,16 +107,16 @@ class M_tender extends CI_Model
     {
         $year = date('Y');
         $month = date('m');
-        
+
         // Format: SPP/001/MM/YYYY
         $this->db->select('tender_number');
         $this->db->from($this->table);
         $this->db->like('tender_number', "SPP/%/$month/$year");
         $this->db->order_by('tender_number', 'DESC');
         $this->db->limit(1);
-        
+
         $last_tender = $this->db->get()->row();
-        
+
         if ($last_tender) {
             // Extract number dari format SPP/001/MM/YYYY
             $parts = explode('/', $last_tender->tender_number);
@@ -125,7 +125,7 @@ class M_tender extends CI_Model
         } else {
             $new_number = 1;
         }
-        
+
         return sprintf("SPP/%03d/%s/%s", $new_number, $month, $year);
     }
 
@@ -139,22 +139,22 @@ class M_tender extends CI_Model
         $this->db->from('pengajuan_pembelian_non_investasi');
         $this->db->where('id_pengajuan_pembelian_non_investasi', $id_pr);
         $pr = $this->db->get()->row();
-        
+
         if (!$pr) {
             return false;
         }
-        
+
         // Check if PR status is approved
         if ($pr->status !== 'disetujui') {
             return false;
         }
-        
+
         // Check if tender already exists for this PR
         $existing_tender = $this->get_by_pr_id($id_pr);
         if ($existing_tender) {
             return $existing_tender->id_tender; // Return existing tender ID
         }
-        
+
         // Create new tender
         $tender_data = array(
             'id_pengajuan_pembelian_non_investasi' => $id_pr,
@@ -167,7 +167,7 @@ class M_tender extends CI_Model
             'created_by' => $created_by,
             'created_at' => date('Y-m-d H:i:s')
         );
-        
+
         return $this->insert($tender_data);
     }
 
@@ -184,11 +184,11 @@ class M_tender extends CI_Model
             'specifications' => $publish_data['specifications'],
             'terms_conditions' => $publish_data['terms_conditions']
         );
-        
+
         if (isset($publish_data['estimated_budget'])) {
             $update_data['estimated_budget'] = $publish_data['estimated_budget'];
         }
-        
+
         return $this->update($id_tender, $update_data);
     }
 
@@ -198,25 +198,25 @@ class M_tender extends CI_Model
     public function get_available_for_vendor($vendor_business_category)
     {
         $categories = explode(',', $vendor_business_category);
-        
+
         $this->db->select('tender.*, pr.pr_number, pr.document_date');
         $this->db->from($this->table);
         $this->db->join('pengajuan_pembelian_non_investasi pr', 'pr.id_pengajuan_pembelian_non_investasi = tender.id_pengajuan_pembelian_non_investasi', 'left');
         $this->db->where_in('tender.status', array('published', 'submission_open'));
         $this->db->where('tender.submission_deadline >', date('Y-m-d H:i:s'));
-        
+
         // Filter by vendor's business category
         $category_conditions = array();
         foreach ($categories as $category) {
             $category_conditions[] = "tender.jenis_pengadaan = '" . trim($category) . "'";
         }
-        
+
         if (!empty($category_conditions)) {
             $this->db->where('(' . implode(' OR ', $category_conditions) . ')');
         }
-        
+
         $this->db->order_by('tender.submission_deadline', 'ASC');
-        
+
         return $this->db->get()->result();
     }
 
@@ -310,6 +310,309 @@ class M_tender extends CI_Model
     {
         $this->db->from($this->table);
         return $this->db->count_all_results();
+    }
+
+    // TAMBAHKAN METHODS INI KE FILE M_tender.php YANG SUDAH ADA
+
+    /**
+     * Get published tenders with filters for public view
+     */
+    public function get_published_tenders_filtered($category = null, $search = null, $status = null)
+    {
+        $this->db->select('tender.*, pr.pr_number, pr.document_date, 
+                       CASE WHEN COUNT(td.id_document) > 0 THEN 1 ELSE 0 END as has_documents');
+        $this->db->from($this->table);
+        $this->db->join('pengajuan_pembelian_non_investasi pr', 'pr.id_pengajuan_pembelian_non_investasi = tender.id_pengajuan_pembelian_non_investasi', 'left');
+        $this->db->join('tender_documents td', 'td.id_tender = tender.id_tender', 'left');
+        $this->db->where_in('tender.status', array('published', 'submission_open'));
+        $this->db->where('tender.submission_deadline >', date('Y-m-d H:i:s'));
+
+        // Apply filters
+        if ($category && $category != 'all') {
+            $this->db->where('tender.jenis_pengadaan', $category);
+        }
+
+        if ($search) {
+            $this->db->group_start();
+            $this->db->like('tender.title', $search);
+            $this->db->or_like('tender.tender_number', $search);
+            $this->db->or_like('tender.description', $search);
+            $this->db->group_end();
+        }
+
+        if ($status && $status != 'all') {
+            $this->db->where('tender.status', $status);
+        }
+
+        $this->db->group_by('tender.id_tender');
+        $this->db->order_by('tender.submission_deadline', 'ASC');
+
+        return $this->db->get()->result();
+    }
+
+    /**
+     * Get tender categories for filter
+     */
+    public function get_tender_categories()
+    {
+        $this->db->select('jenis_pengadaan');
+        $this->db->from($this->table);
+        $this->db->where_in('status', array('published', 'submission_open'));
+        $this->db->where('submission_deadline >', date('Y-m-d H:i:s'));
+        $this->db->group_by('jenis_pengadaan');
+        $this->db->order_by('jenis_pengadaan', 'ASC');
+
+        $result = $this->db->get()->result();
+
+        $categories = array();
+        foreach ($result as $row) {
+            $categories[] = array(
+                'value' => $row->jenis_pengadaan,
+                'label' => ucfirst(str_replace('_', ' ', $row->jenis_pengadaan))
+            );
+        }
+
+        return $categories;
+    }
+
+    /**
+     * Get public tender statistics
+     */
+    public function get_public_tender_statistics()
+    {
+        // Total active tenders
+        $this->db->where_in('status', array('published', 'submission_open'));
+        $this->db->where('submission_deadline >', date('Y-m-d H:i:s'));
+        $total_active = $this->db->count_all_results($this->table);
+
+        // Closing soon (within 7 days)
+        $this->db->where_in('status', array('published', 'submission_open'));
+        $this->db->where('submission_deadline >', date('Y-m-d H:i:s'));
+        $this->db->where('submission_deadline <=', date('Y-m-d H:i:s', strtotime('+7 days')));
+        $closing_soon = $this->db->count_all_results($this->table);
+
+        // New this week
+        $this->db->where_in('status', array('published', 'submission_open'));
+        $this->db->where('publish_date >=', date('Y-m-d H:i:s', strtotime('-7 days')));
+        $new_this_week = $this->db->count_all_results($this->table);
+
+        // Total value estimation
+        $this->db->select_sum('estimated_budget');
+        $this->db->where_in('status', array('published', 'submission_open'));
+        $this->db->where('submission_deadline >', date('Y-m-d H:i:s'));
+        $budget_result = $this->db->get($this->table)->row();
+        $total_budget = $budget_result->estimated_budget ?: 0;
+
+        return array(
+            'total_active' => $total_active,
+            'closing_soon' => $closing_soon,
+            'new_this_week' => $new_this_week,
+            'total_budget' => $total_budget
+        );
+    }
+
+    /**
+     * DataTables server-side processing for public tender list
+     */
+    public function get_datatables_public($category = null, $search = null, $status = null)
+    {
+        $this->_get_datatables_query_public($category, $search, $status);
+
+        if ($_POST['length'] != -1) {
+            $this->db->limit($_POST['length'], $_POST['start']);
+        }
+
+        $query = $this->db->get();
+        return $query->result();
+    }
+
+    public function count_filtered_public()
+    {
+        $this->_get_datatables_query_public();
+        $query = $this->db->get();
+        return $query->num_rows();
+    }
+
+    public function count_all_public()
+    {
+        $this->db->where_in('status', array('published', 'submission_open'));
+        $this->db->where('submission_deadline >', date('Y-m-d H:i:s'));
+        return $this->db->count_all_results($this->table);
+    }
+
+    private function _get_datatables_query_public($category = null, $search = null, $status = null)
+    {
+        $this->db->select('tender.*, pr.pr_number, pr.document_date,
+                       CASE WHEN COUNT(td.id_document) > 0 THEN 1 ELSE 0 END as has_documents');
+        $this->db->from($this->table);
+        $this->db->join('pengajuan_pembelian_non_investasi pr', 'pr.id_pengajuan_pembelian_non_investasi = tender.id_pengajuan_pembelian_non_investasi', 'left');
+        $this->db->join('tender_documents td', 'td.id_tender = tender.id_tender', 'left');
+        $this->db->where_in('tender.status', array('published', 'submission_open'));
+        $this->db->where('tender.submission_deadline >', date('Y-m-d H:i:s'));
+
+        // Apply filters
+        if ($category && $category != 'all') {
+            $this->db->where('tender.jenis_pengadaan', $category);
+        }
+
+        if ($status && $status != 'all') {
+            $this->db->where('tender.status', $status);
+        }
+
+        // Search
+        if (isset($_POST['search']['value']) && $_POST['search']['value']) {
+            $search_value = $_POST['search']['value'];
+            $this->db->group_start();
+            $this->db->like('tender.title', $search_value);
+            $this->db->or_like('tender.tender_number', $search_value);
+            $this->db->or_like('tender.description', $search_value);
+            $this->db->group_end();
+        }
+
+        $this->db->group_by('tender.id_tender');
+        $this->db->order_by('tender.submission_deadline', 'ASC');
+    }
+
+    /**
+     * Get tender detail for public view
+     */
+    public function get_public_tender_detail($id_tender)
+    {
+        $this->db->select('tender.*, pr.pr_number, pr.document_date, pr.total_pengajuan, 
+                       pr.order_text, pr.delivery_date, user.nama as created_by_name');
+        $this->db->from($this->table);
+        $this->db->join('pengajuan_pembelian_non_investasi pr', 'pr.id_pengajuan_pembelian_non_investasi = tender.id_pengajuan_pembelian_non_investasi', 'left');
+        $this->db->join('user', 'user.user_id = tender.created_by', 'left');
+        $this->db->where('tender.id_tender', $id_tender);
+        $this->db->where_in('tender.status', array('published', 'submission_open'));
+
+        return $this->db->get()->row();
+    }
+
+    /**
+     * Get tender documents
+     */
+    public function get_tender_documents($id_tender)
+    {
+        $this->db->select('*');
+        $this->db->from('tender_documents');
+        $this->db->where('id_tender', $id_tender);
+        $this->db->where('is_public', 1); // Only public documents
+        $this->db->order_by('document_type', 'ASC');
+
+        return $this->db->get()->result();
+    }
+
+    /**
+     * Check vendor eligibility for tender
+     */
+    public function check_vendor_eligibility($user_id, $jenis_pengadaan)
+    {
+        $this->db->select('business_category, registration_status');
+        $this->db->from('vendor');
+        $this->db->where('user_id', $user_id);
+        $this->db->where('registration_status', 'active');
+
+        $vendor = $this->db->get()->row();
+
+        if (!$vendor) {
+            return false;
+        }
+
+        // Check if vendor's business category matches tender category
+        $vendor_categories = explode(',', $vendor->business_category);
+        return in_array($jenis_pengadaan, $vendor_categories);
+    }
+
+    /**
+     * Log document download activity
+     */
+    public function log_document_download($id_tender, $ip_address)
+    {
+        $log_data = array(
+            'id_tender' => $id_tender,
+            'download_date' => date('Y-m-d H:i:s'),
+            'ip_address' => $ip_address,
+            'user_id' => $this->session->userdata('user_id') ?: null
+        );
+
+        $this->db->insert('tender_download_log', $log_data);
+    }
+
+    /**
+     * Get calendar events for tender deadlines
+     */
+    public function get_tender_calendar_events()
+    {
+        $this->db->select('id_tender, tender_number, title, submission_deadline, status');
+        $this->db->from($this->table);
+        $this->db->where_in('status', array('published', 'submission_open'));
+        $this->db->where('submission_deadline >', date('Y-m-d'));
+        $this->db->where('submission_deadline <=', date('Y-m-d', strtotime('+6 months')));
+        $this->db->order_by('submission_deadline', 'ASC');
+
+        return $this->db->get()->result();
+    }
+
+    /**
+     * Get calendar events within date range
+     */
+    public function get_calendar_events_range($start, $end)
+    {
+        $this->db->select('id_tender, tender_number, title, submission_deadline, status');
+        $this->db->from($this->table);
+        $this->db->where_in('status', array('published', 'submission_open'));
+        $this->db->where('submission_deadline >=', $start);
+        $this->db->where('submission_deadline <=', $end);
+        $this->db->order_by('submission_deadline', 'ASC');
+
+        return $this->db->get()->result();
+    }
+
+    /**
+     * Get detailed statistics for dashboard
+     */
+    public function get_detailed_public_statistics()
+    {
+        $stats = array();
+
+        // Statistics by category
+        $this->db->select('jenis_pengadaan, COUNT(*) as count, SUM(estimated_budget) as total_budget');
+        $this->db->from($this->table);
+        $this->db->where_in('status', array('published', 'submission_open'));
+        $this->db->where('submission_deadline >', date('Y-m-d H:i:s'));
+        $this->db->group_by('jenis_pengadaan');
+        $stats['by_category'] = $this->db->get()->result();
+
+        // Monthly tender count (last 6 months)
+        $this->db->select('DATE_FORMAT(publish_date, "%Y-%m") as month, COUNT(*) as count');
+        $this->db->from($this->table);
+        $this->db->where('publish_date >=', date('Y-m-d', strtotime('-6 months')));
+        $this->db->group_by('month');
+        $this->db->order_by('month', 'ASC');
+        $stats['monthly_trend'] = $this->db->get()->result();
+
+        // Deadline distribution
+        $stats['deadline_distribution'] = array(
+            'today' => $this->_count_tenders_by_deadline(0, 1),
+            'this_week' => $this->_count_tenders_by_deadline(1, 7),
+            'this_month' => $this->_count_tenders_by_deadline(7, 30),
+            'beyond_month' => $this->_count_tenders_by_deadline(30, 365)
+        );
+
+        return $stats;
+    }
+
+    /**
+     * Private helper for deadline distribution
+     */
+    private function _count_tenders_by_deadline($from_days, $to_days)
+    {
+        $this->db->where_in('status', array('published', 'submission_open'));
+        $this->db->where('submission_deadline >=', date('Y-m-d H:i:s', strtotime("+{$from_days} days")));
+        $this->db->where('submission_deadline <=', date('Y-m-d H:i:s', strtotime("+{$to_days} days")));
+
+        return $this->db->count_all_results($this->table);
     }
 }
 

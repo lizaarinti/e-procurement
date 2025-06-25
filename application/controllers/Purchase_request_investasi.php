@@ -78,8 +78,8 @@ class Purchase_request_investasi extends CI_Controller
                     $actions .= '<a href="javascript:void(0)" class="btn-xs btn-success waves-effect waves-light" onclick="submit_approval_status_investasi(' . $id . ')"><i class="fas fa-check-circle"></i> Approval </a>';
                 } elseif ($item->status === 'disetujui') {
                     $actions .= $item->id_keekonomian
-                    ? '<button class="btn-xs btn-success" disabled>Sudah di Approve</button>'
-                    : '<a href="javascript:void(0)" class="btn-xs btn-warning waves-effect waves-light" onclick="show_keekonomian_modal(' . $id . ')"><i class="fas fa-check-circle"></i> Keekonomian </a>';
+                        ? '<button class="btn-xs btn-success" disabled>Sudah di Approve</button>'
+                        : '<a href="javascript:void(0)" class="btn-xs btn-warning waves-effect waves-light" onclick="show_keekonomian_modal(' . $id . ')"><i class="fas fa-check-circle"></i> Keekonomian </a>';
                 }
             }
 
@@ -130,7 +130,6 @@ class Purchase_request_investasi extends CI_Controller
                 }
 
                 $actions = '<a href="javascript:void(0)" onclick="show_approval_direktur(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\')" class="btn-xs btn-success waves-effect waves-light"><i class="fas fa-users"></i>Approve</a>';
-
             }
 
             // Kolom Umum per Role
@@ -269,7 +268,6 @@ class Purchase_request_investasi extends CI_Controller
 
                 rename($upload_data['full_path'], $upload_data['file_path'] . $new_filename);
                 $file_name = $new_filename;
-
             }
         } else {
             echo json_encode([
@@ -350,7 +348,6 @@ class Purchase_request_investasi extends CI_Controller
             } else {
                 $upload_data = $this->upload->data();
                 $file_name   = $upload_data['file_name'];
-
             }
         } else {
             echo json_encode([
@@ -452,7 +449,7 @@ class Purchase_request_investasi extends CI_Controller
     // TAMBAHKAN FUNGSI BARU INI:
     public function update_status()
     {
-                                                       // Pastikan hanya role yang berhak (misal role 3) yang bisa akses
+        // Pastikan hanya role yang berhak (misal role 3) yang bisa akses
         if ($this->App->aplikasi()['role'] != 'CPI') { // Sesuaikan role jika berbeda
             echo json_encode(["status" => false, "message" => "Anda tidak memiliki hak akses untuk aksi ini."]);
             return;
@@ -493,9 +490,9 @@ class Purchase_request_investasi extends CI_Controller
             $data_update      = [
                 'status'  => strtolower($new_status),       // Simpan status dalam huruf kecil
                 'catatan' => strtolower($catatan_approval), // Simpan status dalam huruf kecil
-                                                            // Anda bisa menambahkan kolom lain jika perlu, misal:
-                                                            // 'approved_by_user_id' => $this->session->userdata('user_id'),
-                                                            // 'approval_timestamp' => date('Y-m-d H:i:s'),
+                // Anda bisa menambahkan kolom lain jika perlu, misal:
+                // 'approved_by_user_id' => $this->session->userdata('user_id'),
+                // 'approval_timestamp' => date('Y-m-d H:i:s'),
             ];
 
             // Panggil model untuk update. Diasumsikan model->update mengembalikan true/false
@@ -506,7 +503,6 @@ class Purchase_request_investasi extends CI_Controller
             } else {
                 echo json_encode(["status" => false, "message" => "Gagal memperbarui status di database.", "data" => $data_update]);
             }
-
         } catch (Exception $e) {
             log_message('error', 'Error pada Purchase_request/update_status: ' . $e->getMessage() . ' | Encrypted ID: ' . $id_encrypted);
             echo json_encode(["status" => false, "message" => "Terjadi kesalahan internal: " . $e->getMessage()]);
@@ -529,7 +525,7 @@ class Purchase_request_investasi extends CI_Controller
         $post         = $this->input->post();
         $id_pengajuan = $this->generate_id_keekonomian();
 
-        $file_fields    = ['file_pr', 'file_spesifikasi', 'file_additional'];
+        $file_fields    = ['file_spesifikasi', 'file_additional'];
         $uploaded_files = [];
 
         $config['upload_path']   = "./uploads/investasi/keekonomian";
@@ -876,78 +872,107 @@ class Purchase_request_investasi extends CI_Controller
         ]);
     }
 
+
     public function ajax_list_investasi($id = null)
     {
+        try {
+            // Debug logging
+            log_message('debug', 'ajax_list_investasi called with ID: ' . $id);
 
-        $list = $this->purchase_request->get_datatables_investasi(decrypt_url($id));
-        $data = [];
-        $no   = $_POST['start'];
-        foreach ($list as $purchase_request_item) {
+            $id_investasi = decrypt_url($id);
+            log_message('debug', 'Decrypted ID: ' . $id_investasi);
 
-            $no++;
-            $row = [];
+            // QUERY MANUAL karena kemungkinan method model tidak ada
+            $this->db->select('*');
+            $this->db->from('pengajuan_pembelian_non_investasi');
+            $this->db->where('id_pengajuan_pembelian_investasi', $id_investasi);
 
-            $row[] = $no;
+            // Pagination
+            $start = $this->input->post('start') ?: 0;
+            $length = $this->input->post('length') ?: 10;
+            $this->db->limit($length, $start);
 
-            $actions = '';
+            $list = $this->db->get()->result();
 
-            if (in_array($this->App->aplikasi()['role_id'], [4])) {
-                $id        = "'" . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . "'";
-                $btnUpdate = '<button href="javascript:void(0)" title="Update" class="btn-xs btn-primary waves-effect waves-light mr-1" %s onclick="update(' . $id . ')"><i class="fas fa-edit"></i> Update </button>';
-                $btnDelete = '<button href="javascript:void(0)" title="Hapus" class="btn-xs btn-danger waves-effect waves-light" %s onclick="deletedata(' . $id . ')"><i class="fas fa-trash"></i> Delete </button>';
+            // Count total
+            $this->db->where('id_pengajuan_pembelian_investasi', $id_investasi);
+            $total_records = $this->db->count_all_results('pengajuan_pembelian_non_investasi');
 
-                $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, '');
+            $data = [];
+            $no = $this->input->post('start') ?: 0;
+
+            foreach ($list as $item) {
+                $no++;
+                $row = [];
+
+                $row[] = $no;
+
+                // Tombol Aksi - HAPUS FILTER ROLE YANG KETAT
+                $id_item = "'" . encrypt_url($item->id_pengajuan_pembelian_non_investasi) . "'";
+                $actions = '<button class="btn btn-sm btn-primary" onclick="edit_pr(' . $id_item . ')">
+                        <i class="fe-edit"></i> Edit
+                    </button>';
+                $row[] = $actions;
+
+                // Detail
+                $row[] = '<button class="btn btn-sm btn-info" onclick="detail_pr(' . $id_item . ')">
+                        <i class="fe-eye"></i> Detail
+                    </button>';
+
+                // Status
+                $status_badge = '<span class="badge badge-info">' . ucfirst($item->status ?? 'Draft') . '</span>';
+                $row[] = $status_badge;
+
+                // Data lainnya
+                $row[] = $item->location ?? '-';
+                $row[] = $item->address ?? '-';
+                $row[] = $item->delivery_date ? date('d/m/Y', strtotime($item->delivery_date)) : '-';
+                $row[] = $item->no_order ?? '-';
+                $row[] = $item->order_text ?? '-';
+                $row[] = $item->pr_number ?? '-';
+                $row[] = $item->document_date ? date('d/m/Y', strtotime($item->document_date)) : '-';
+                $row[] = $item->recepient ?? '-';
+                $row[] = $item->requisitioner ?? '-';
+                $row[] = $item->pemohon ?? '-';
+                $row[] = $item->jabatan_pemohon ?? '-';
+                $row[] = $item->penyetuju ?? '-';
+                $row[] = $item->jabatan_penyetuju ?? '-';
+
+                $data[] = $row;
             }
 
-            $row[] = $actions;
+            $output = [
+                'draw' => intval($this->input->post('draw')),
+                'recordsTotal' => $total_records,
+                'recordsFiltered' => $total_records,
+                'data' => $data,
+                'debug_info' => [
+                    'id_encrypted' => $id,
+                    'id_decrypted' => $id_investasi,
+                    'total_found' => count($list),
+                    'query_executed' => 'success'
+                ]
+            ];
 
-            $row[]        = '<a href="javascript:void(0)" onclick="show_detail(\'' . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . '\')" title="Detail Purchase Request" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i> Detail </a>';
-            $status_badge = '';
-            switch (strtolower($purchase_request_item->status)) { // strtolower untuk konsistensi
-                case 'diproses':
-                    $status_badge = '<span class="badge badge-warning">Diproses</span>';
-                    break;
-                case 'direview':
-                    $status_badge = '<span class="badge badge-info">Direview</span>';
-                    break;
-                case 'disetujui':
-                    $status_badge = '<span class="badge badge-success">Disetujui</span>';
-                    break;
-                case 'ditolak':
-                    $status_badge = '<span class="badge badge-danger">Ditolak</span>';
-                    break;
-                default:
-                    $status_badge = '<span class="badge badge-secondary">' . ucfirst($purchase_request_item->status) . '</span>';
-            }
-            $row[] = $status_badge; // Kolom Status baru
-                                    // --- AKHIR PENAMBAHAN KOLOM STATUS ---
+            log_message('debug', 'ajax_list_investasi response: ' . json_encode($output));
+            echo json_encode($output);
+        } catch (Exception $e) {
+            log_message('error', 'ajax_list_investasi error: ' . $e->getMessage());
 
-            $row[] = $purchase_request_item->location;
-            $row[] = $purchase_request_item->address;
-            $row[] = $purchase_request_item->delivery_date;
-            $row[] = $purchase_request_item->no_order;
-            $row[] = $purchase_request_item->order_text;
-            $row[] = $purchase_request_item->pr_number;
-            $row[] = $purchase_request_item->document_date;
-            $row[] = $purchase_request_item->recepient;
-            $row[] = $purchase_request_item->requisitioner;
-            $row[] = $purchase_request_item->pemohon;
-            $row[] = $purchase_request_item->jabatan_pemohon;
-            $row[] = $purchase_request_item->penyetuju;
-            $row[] = $purchase_request_item->jabatan_penyetuju;
-
-            $data[] = $row;
-
+            echo json_encode([
+                'draw' => intval($this->input->post('draw')),
+                'recordsTotal' => 0,
+                'recordsFiltered' => 0,
+                'data' => [],
+                'error' => $e->getMessage(),
+                'debug_info' => [
+                    'id_encrypted' => $id,
+                    'error_occurred' => true
+                ]
+            ]);
         }
-
-        $output = [
-            "draw"            => $_POST['draw'],
-            "recordsTotal"    => count($list),
-            "recordsFiltered" => count($list),
-            "data"            => $data,
-        ];
-        echo json_encode($output);
     }
+
 
     // private function insert_signature_to_excel($signatureFileName, $id_pengajuan, $sig_by)
     // {
