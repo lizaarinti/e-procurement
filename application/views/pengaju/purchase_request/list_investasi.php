@@ -468,25 +468,27 @@
             contentType: false,
             processData: false,
             dataType: "JSON",
+            timeout: 60000, // Tambahkan timeout 60 detik
             success: function(data) {
                 if (data.status) {
+                    // Reset form
                     $("#id_pengajuan_ttd").val(null);
                     $("#signature_type").val(null);
-
                     $("#inputTtdTeks").val(null);
                     $("#previewTeks").text(null);
 
+                    // Clear canvas
                     let canvas = document.getElementById("canvasTtd");
                     let ctx = canvas.getContext("2d");
-                    let drawing = false;
                     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+                    // Reset file input
                     $("#file_tanda_tangan").val(null);
                     $("#file_tanda_tangan_name").html('Choose file...');
-                    $("#id_pengajuan_ttd").html('Choose file...');
 
                     $('#modal_signature').modal('hide');
                     $('#submit_signature_form').text('Submit').attr('disabled', false);
+
                     Swal.fire({
                         icon: 'success',
                         title: 'Berhasil!',
@@ -496,11 +498,49 @@
                     }).then(() => {
                         reload_table();
                     });
-
+                } else {
+                    // Handle error dari server
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal!',
+                        text: data.message || 'Terjadi kesalahan saat menyimpan data.'
+                    });
+                    $('#submit_signature_form').text('Submit').attr('disabled', false);
                 }
             },
-            error: function() {
-                alert('Terjadi kesalahan saat menyimpan data.');
+            error: function(xhr, status, error) {
+                console.log('AJAX Error Details:', {
+                    status: xhr.status,
+                    statusText: xhr.statusText,
+                    responseText: xhr.responseText,
+                    error: error
+                });
+
+                let errorMessage = 'Terjadi kesalahan saat menghubungi server.';
+
+                // Handle different error types
+                if (status === 'timeout') {
+                    errorMessage = 'Proses menyimpan tanda tangan memakan waktu lebih lama dari biasanya. Silakan cek kembali apakah data sudah tersimpan.';
+                } else if (xhr.status === 500) {
+                    errorMessage = 'Terjadi kesalahan pada server. Data mungkin telah tersimpan, silakan refresh halaman.';
+                } else if (xhr.status === 0) {
+                    errorMessage = 'Koneksi terputus. Silakan cek koneksi internet Anda.';
+                }
+
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Peringatan',
+                    text: errorMessage,
+                    confirmButtonText: 'OK',
+                    showCancelButton: true,
+                    cancelButtonText: 'Refresh Halaman'
+                }).then((result) => {
+                    if (!result.isConfirmed) {
+                        location.reload();
+                    }
+                });
+
+                $('#submit_signature_form').text('Submit').attr('disabled', false);
             }
         });
     }

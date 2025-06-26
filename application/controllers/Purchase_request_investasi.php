@@ -599,199 +599,506 @@ class Purchase_request_investasi extends CI_Controller
     public function submit_tanda_tangan()
     {
         try {
-            $post       = $this->input->post();
-            $role       = $this->App->aplikasi()['role'];
-            $file_name  = '';
+            $post = $this->input->post();
+            $role = $this->App->aplikasi()['role'];
             $isUploaded = false;
-            $data       = [];
-            $type       = "";
-            $fileName   = "";
+            $fileName = '';
+            $type = '';
+            $tempFileCreated = false;
 
-            if (! empty($post['inputTtdTeks'])) {
-                // $data['ttd_teks'] = $post['inputTtdTeks'];
-                $fileName   = $post['inputTtdTeks'];
-                $isUploaded = true;
-                $type       = "text";
-            }
+            // Debug: Log input
+            log_message('info', 'Submit signature started with data: ' . json_encode($post));
 
-            if (! empty($post['ttd_canvas'])) {
-                $canvas    = str_replace('data:image/png;base64,', '', $post['ttd_canvas']);
-                $canvas    = str_replace(' ', '+', $canvas);
-                $imageData = base64_decode($canvas);
-                $fileName  = uniqid() . '.png';
+            // PASTIKAN PHPSPREADSHEET TERSEDIA SEBELUM MEMULAI
+            $autoloadPaths = [
+                APPPATH . 'third_party/vendor/autoload.php',
+                APPPATH . '../vendor/autoload.php',
+                FCPATH . 'vendor/autoload.php'
+            ];
 
-                $type = "goresan";
-
-                if (file_put_contents('./uploads/ttd/' . $fileName, $imageData)) {
-                    $isUploaded = true;
+            $autoloadFound = false;
+            foreach ($autoloadPaths as $path) {
+                if (file_exists($path)) {
+                    require_once $path;
+                    log_message('info', 'PhpSpreadsheet autoload found at: ' . $path);
+                    $autoloadFound = true;
+                    break;
                 }
             }
 
-            if (! empty($_FILES['file_tanda_tangan']['name'])) {
-                $config['upload_path']   = "./uploads/ttd";
+            if (!$autoloadFound) {
+                echo json_encode([
+                    'status' => false,
+                    'message' => 'PhpSpreadsheet library tidak ditemukan. Hubungi administrator.',
+                ]);
+                return;
+            }
+
+            // Validasi input wajib
+            if (empty($post['id_pengajuan_ttd'])) {
+                echo json_encode([
+                    'status' => false,
+                    'message' => 'ID pengajuan tidak valid.',
+                ]);
+                return;
+            }
+
+            // Proses upload tanda tangan
+            if (!empty($post['inputTtdTeks'])) {
+                $type = "teks";
+                $fileName = $post['inputTtdTeks'];
+                $isUploaded = true;
+                log_message('info', 'Text signature: ' . $fileName);
+            }
+
+            if (!empty($post['ttd_canvas'])) {
+                $canvas = str_replace('data:image/png;base64,', '', $post['ttd_canvas']);
+                $canvas = str_replace(' ', '+', $canvas);
+                $imageData = base64_decode($canvas);
+
+                if ($imageData === false) {
+                    log_message('error', 'Failed to decode canvas data');
+                    echo json_encode([
+                        'status' => false,
+                        'message' => 'Data canvas tidak valid.',
+                    ]);
+                    return;
+                }
+
+                $fileName = 'temp_' . uniqid() . '.png';
+                $type = "goresan";
+
+                // Pastikan folder uploads/ttd ada
+                if (!is_dir('./uploads/ttd/')) {
+                    mkdir('./uploads/ttd/', 0755, true);
+                }
+
+                if (file_put_contents('./uploads/ttd/' . $fileName, $imageData)) {
+                    $isUploaded = true;
+                    $tempFileCreated = true;
+                    log_message('info', 'Canvas signature saved temporarily: ' . $fileName);
+                } else {
+                    log_message('error', 'Failed to save canvas signature');
+                    echo json_encode([
+                        'status' => false,
+                        'message' => 'Gagal menyimpan tanda tangan canvas.',
+                    ]);
+                    return;
+                }
+            }
+
+            if (!empty($_FILES['file_tanda_tangan']['name'])) {
+                // Pastikan folder uploads/ttd ada
+                if (!is_dir('./uploads/ttd/')) {
+                    mkdir('./uploads/ttd/', 0755, true);
+                }
+
+                $config['upload_path'] = "./uploads/ttd";
                 $config['allowed_types'] = 'jpg|jpeg|png|pdf|docx|xlsx';
-                $config['max_size']      = 2048;
+                $config['max_size'] = 2048;
+                $config['encrypt_name'] = FALSE;
 
                 $type = "gambar";
                 $this->load->library('upload', $config);
                 $this->upload->initialize($config);
 
-                if (! $this->upload->do_upload('file_tanda_tangan')) {
+                if (!$this->upload->do_upload('file_tanda_tangan')) {
+                    $error = $this->upload->display_errors('', '');
+                    log_message('error', 'File upload error: ' . $error);
                     echo json_encode([
-                        'status'  => false,
-                        'message' => $this->upload->display_errors('', ''),
+                        'status' => false,
+                        'message' => 'Error upload file: ' . $error,
                     ]);
                     return;
                 } else {
-                    $upload_data  = $this->upload->data();
-                    $ext          = pathinfo($upload_data['file_name'], PATHINFO_EXTENSION);
-                    $timestamp    = date('Ymd_His');
-                    $new_filename = 'ttd' . $timestamp . '.' . $ext;
+                    $upload_data = $this->upload->data();
+                    $ext = pathinfo($upload_data['file_name'], PATHINFO_EXTENSION);
+                    $timestamp = date('Ymd_His');
+                    $new_filename = 'temp_ttd_' . $timestamp . '.' . $ext;
 
-                    rename($upload_data['full_path'], $upload_data['file_path'] . $new_filename);
-                    $fileName   = $new_filename;
-                    $isUploaded = true;
+                    if (rename($upload_data['full_path'], $upload_data['file_path'] . $new_filename)) {
+                        $fileName = $new_filename;
+                        $isUploaded = true;
+                        $tempFileCreated = true;
+                        log_message('info', 'File signature uploaded temporarily: ' . $fileName);
+                    } else {
+                        log_message('error', 'Failed to rename uploaded file');
+                        echo json_encode([
+                            'status' => false,
+                            'message' => 'Gagal memproses file upload.',
+                        ]);
+                        return;
+                    }
                 }
             }
 
-            if (! $isUploaded) {
+            if (!$isUploaded) {
+                log_message('error', 'No signature method provided');
                 echo json_encode([
-                    'status'  => false,
+                    'status' => false,
                     'message' => 'Tanda tangan tidak ditemukan. Silakan isi salah satu metode.',
                 ]);
                 return;
             }
 
+            // Tentukan signature type
             $ttdBy = $role == 'Direktur' ? 'direktur' : $post['signature_type'];
+            log_message('info', 'Signature by: ' . $ttdBy);
 
-            $data['id_pengajuan_pembelian_investasi_sig'] = $this->generate_id_pengajuan_pembelian_investasi_sig();
-            $data['id_pengajuan_pembelian_investasi']     = decrypt_url($post['id_pengajuan_ttd']);
-            $data['nm_sig']                               = $ttdBy;
-            $data['is_sig']                               = 1;
-            $data['tanggal_sig']                          = date('Y-m-d H:i:s');
-            $data['sig_by']                               = $ttdBy;
-            $data['nm_file_sig']                          = $fileName;
-            $data['tipe_sig']                             = $type;
+            // Validasi signature type
+            $allowedTypes = ['vp_finance', 'vp_business_development_marketing', 'direktur'];
+            if (!in_array($ttdBy, $allowedTypes)) {
+                // Hapus file temp jika ada
+                if ($tempFileCreated && file_exists('./uploads/ttd/' . $fileName)) {
+                    unlink('./uploads/ttd/' . $fileName);
+                }
+                echo json_encode([
+                    'status' => false,
+                    'message' => 'Tipe tanda tangan tidak valid.',
+                ]);
+                return;
+            }
 
+            // STEP 1: COBA INSERT SIGNATURE KE EXCEL DULU
+            log_message('info', 'Starting Excel processing BEFORE database insert');
+            $excel_result = $this->insert_signature_to_excel(
+                $fileName,
+                decrypt_url($post['id_pengajuan_ttd']),
+                $ttdBy
+            );
+
+            if (!$excel_result) {
+                // Hapus file temp jika proses Excel gagal
+                if ($tempFileCreated && file_exists('./uploads/ttd/' . $fileName)) {
+                    unlink('./uploads/ttd/' . $fileName);
+                    log_message('info', 'Temporary file deleted due to Excel processing failure');
+                }
+
+                echo json_encode([
+                    'status' => false,
+                    'message' => 'Gagal memproses tanda tangan ke file Excel. Silakan coba lagi.',
+                ]);
+                return;
+            }
+
+            log_message('info', 'Excel signature processed successfully, proceeding to database');
+
+            // STEP 2: JIKA EXCEL BERHASIL, RENAME FILE DAN SIMPAN KE DATABASE
+            $finalFileName = $fileName;
+            if ($tempFileCreated) {
+                // Rename dari temp ke final name
+                if ($type == "goresan") {
+                    $finalFileName = 'ttd_canvas_' . date('Ymd_His') . '_' . uniqid() . '.png';
+                } else {
+                    $ext = pathinfo($fileName, PATHINFO_EXTENSION);
+                    $finalFileName = 'ttd_upload_' . date('Ymd_His') . '_' . uniqid() . '.' . $ext;
+                }
+
+                if (!rename('./uploads/ttd/' . $fileName, './uploads/ttd/' . $finalFileName)) {
+                    log_message('error', 'Failed to rename temp file to final name');
+                    // Tidak return error karena Excel sudah berhasil, gunakan nama temp saja
+                    $finalFileName = $fileName;
+                } else {
+                    log_message('info', 'File renamed from ' . $fileName . ' to ' . $finalFileName);
+                }
+            }
+
+            // Siapkan data untuk database
+            $data = [
+                'id_pengajuan_pembelian_investasi_sig' => $this->generate_id_pengajuan_pembelian_investasi_sig(),
+                'id_pengajuan_pembelian_investasi' => decrypt_url($post['id_pengajuan_ttd']),
+                'nm_sig' => $ttdBy,
+                'is_sig' => 1,
+                'tanggal_sig' => date('Y-m-d H:i:s'),
+                'sig_by' => $ttdBy,
+                'nm_file_sig' => $finalFileName,
+                'tipe_sig' => $type,
+            ];
+
+            // Start transaction untuk database
+            $this->db->trans_start();
+
+            // Insert ke database
+            log_message('info', 'Inserting signature to database');
             $insert_header = $this->mppis->insert($data);
 
-            $this->insert_signature_to_excel($fileName, decrypt_url($post['id_pengajuan_ttd']), $ttdBy);
+            if (!$insert_header) {
+                $this->db->trans_rollback();
+                $db_error = $this->db->error();
+                log_message('error', 'Database insert failed: ' . json_encode($db_error));
+
+                // Hapus file karena database gagal (Excel sudah berhasil, tapi untuk konsistensi)
+                if (file_exists('./uploads/ttd/' . $finalFileName)) {
+                    unlink('./uploads/ttd/' . $finalFileName);
+                    log_message('info', 'File deleted due to database failure');
+                }
+
+                echo json_encode([
+                    'status' => false,
+                    'message' => 'Berhasil memproses Excel tapi gagal menyimpan ke database: ' . $db_error['message'],
+                ]);
+                return;
+            }
+
+            // Complete transaction
+            $this->db->trans_complete();
+
+            if ($this->db->trans_status() === FALSE) {
+                log_message('error', 'Transaction failed');
+
+                // Hapus file karena transaksi gagal
+                if (file_exists('./uploads/ttd/' . $finalFileName)) {
+                    unlink('./uploads/ttd/' . $finalFileName);
+                    log_message('info', 'File deleted due to transaction failure');
+                }
+
+                echo json_encode([
+                    'status' => false,
+                    'message' => 'Gagal menyimpan data ke database.',
+                ]);
+                return;
+            }
+
+            log_message('info', 'Signature saved to database successfully');
 
             echo json_encode([
-                'status'  => true,
-                'message' => 'Tanda tangan berhasil disimpan.',
-                'data'    => $data,
+                'status' => true,
+                'message' => 'Tanda tangan berhasil disimpan dan file Excel berhasil diperbarui.',
+                'data' => $data,
             ]);
-        } catch (\Throwable $th) {
+        } catch (Exception $e) {
+            // Hapus file temp jika ada error
+            if (isset($tempFileCreated) && $tempFileCreated && isset($fileName) && file_exists('./uploads/ttd/' . $fileName)) {
+                unlink('./uploads/ttd/' . $fileName);
+                log_message('info', 'Temporary file deleted due to exception');
+            }
+
+            log_message('error', 'Submit signature Exception: ' . $e->getMessage());
+            log_message('error', 'Exception trace: ' . $e->getTraceAsString());
             echo json_encode([
-                'status'  => false,
-                'message' => 'Terjadi kesalahan.',
-                'data'    => $th,
+                'status' => false,
+                'message' => 'Error Exception: ' . $e->getMessage(),
+                'file' => basename($e->getFile()),
+                'line' => $e->getLine()
+            ]);
+        } catch (Throwable $th) {
+            // Hapus file temp jika ada error
+            if (isset($tempFileCreated) && $tempFileCreated && isset($fileName) && file_exists('./uploads/ttd/' . $fileName)) {
+                unlink('./uploads/ttd/' . $fileName);
+                log_message('info', 'Temporary file deleted due to throwable');
+            }
+
+            log_message('error', 'Submit signature Throwable: ' . $th->getMessage());
+            log_message('error', 'Throwable trace: ' . $th->getTraceAsString());
+            echo json_encode([
+                'status' => false,
+                'message' => 'Error Throwable: ' . $th->getMessage(),
+                'file' => basename($th->getFile()),
+                'line' => $th->getLine()
             ]);
         }
     }
 
     private function insert_signature_to_excel($signatureFileName, $id_pengajuan, $sig_by)
     {
+        // Basic settings
+        ini_set('memory_limit', '1024M');
+        ini_set('max_execution_time', 300);
+
+        log_message('info', 'Starting Excel processing for: ' . $sig_by);
+
+        // Basic validations
         $allowedRoles = ['vp_finance', 'vp_business_development_marketing', 'direktur'];
-        if (! in_array($sig_by, $allowedRoles)) {
-            log_message('error', 'Unknown signature role: ' . $sig_by);
+        if (!in_array($sig_by, $allowedRoles)) {
+            log_message('error', 'Invalid role: ' . $sig_by);
             return false;
         }
 
         $data = $this->purchase_request_investasi->get_by_id($id_pengajuan);
-        if (! $data) {
-            log_message('error', 'Data pengajuan tidak ditemukan untuk ID: ' . $id_pengajuan);
+        if (!$data) {
+            log_message('error', 'Data not found for ID: ' . $id_pengajuan);
             return false;
         }
 
-        require_once APPPATH . '../vendor/autoload.php';
-
-        // Lokasi file Excel
+        // File paths
         $excelPath = './uploads/investasi/' . $data->file_fsnbd;
-        if (! file_exists($excelPath)) {
+        $signaturePath = './uploads/ttd/' . $signatureFileName;
+
+        if (!file_exists($excelPath)) {
             log_message('error', 'Excel file not found: ' . $excelPath);
             return false;
         }
 
-        // Lokasi file tanda tangan
-        $signaturePath = './uploads/ttd/' . $signatureFileName;
-        if (! file_exists($signaturePath)) {
+        if (!file_exists($signaturePath)) {
             log_message('error', 'Signature file not found: ' . $signaturePath);
             return false;
         }
 
-        // Load file Excel
-        $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($excelPath);
-        $sheets      = [
-            'FAI 01' => $spreadsheet->getSheetByName('FAI 01'),
-            'FAI 02' => $spreadsheet->getSheetByName('FAI 02'),
-            'FAI 03' => $spreadsheet->getSheetByName('FAI 03'),
-            'FAI 04' => $spreadsheet->getSheetByName('FAI 04'),
-            'FAI 05' => $spreadsheet->getSheetByName('FAI 05'),
-        ];
+        try {
+            // Backup
+            $backupPath = $excelPath . '.bak.' . time();
+            copy($excelPath, $backupPath);
+            log_message('info', 'Backup created: ' . basename($backupPath));
 
-        // Validasi semua sheet ada
-        foreach ($sheets as $name => $sheet) {
-            if (! $sheet) {
-                log_message('error', 'Sheet not found: ' . $name);
-                return false;
+            // Load Excel
+            log_message('info', 'Loading Excel file...');
+            $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($excelPath);
+
+            // Get sheets
+            $sheets = [];
+            $sheetNames = ['FAI 01', 'FAI 02', 'FAI 03', 'FAI 04', 'FAI 05'];
+
+            foreach ($sheetNames as $sheetName) {
+                try {
+                    $sheet = $spreadsheet->getSheetByName($sheetName);
+                    if ($sheet) {
+                        $sheets[$sheetName] = $sheet;
+                        log_message('info', 'Sheet found: ' . $sheetName);
+                    }
+                } catch (Exception $e) {
+                    log_message('info', 'Sheet not found: ' . $sheetName);
+                }
             }
-        }
 
-        // Map posisi tanda tangan berdasarkan sheet dan role
-        $signatureCoordinates = [
-            'FAI 01' => [
-                'vp_finance'                        => 'G54',
-                'vp_business_development_marketing' => 'N43',
-                'direktur'                          => 'M53',
-            ],
-            'FAI 02' => [
-                'vp_finance' => 'I44',
-                'direktur'   => 'M44',
-            ],
-            'FAI 03' => [
-                'direktur' => 'M22',
-            ],
-            'FAI 04' => [
-                'direktur' => 'P29',
-            ],
-            'FAI 05' => [
-                'vp_finance'                        => 'D37',
-                'vp_business_development_marketing' => 'M30',
-                'direktur'                          => 'M37',
-            ],
-        ];
-
-        // Sisipkan tanda tangan pada sheet sesuai role
-        foreach ($signatureCoordinates as $sheetName => $roleCoords) {
-            if (isset($roleCoords[$sig_by])) {
-                $this->add_signature_drawing(
-                    $signaturePath,
-                    $roleCoords[$sig_by],
-                    $sheets[$sheetName]
-                );
+            if (empty($sheets)) {
+                throw new Exception('No sheets found');
             }
+
+            // Signature coordinates
+            $coordinates = [
+                'FAI 01' => [
+                    'vp_finance' => 'G54',
+                    'vp_business_development_marketing' => 'N43',
+                    'direktur' => 'M53',
+                ],
+                'FAI 02' => [
+                    'vp_finance' => 'I44',
+                    'direktur' => 'M44',
+                ],
+                'FAI 03' => [
+                    'direktur' => 'M22',
+                ],
+                'FAI 04' => [
+                    'direktur' => 'P29',
+                ],
+                'FAI 05' => [
+                    'vp_finance' => 'D37',
+                    'vp_business_development_marketing' => 'M30',
+                    'direktur' => 'M37',
+                ],
+            ];
+
+            // Add signatures
+            $added = 0;
+            foreach ($coordinates as $sheetName => $roleCoords) {
+                if (isset($sheets[$sheetName]) && isset($roleCoords[$sig_by])) {
+                    $coord = $roleCoords[$sig_by];
+                    log_message('info', 'Adding signature to ' . $sheetName . ' at ' . $coord);
+
+                    try {
+                        $drawing = new \PhpOffice\PhpSpreadsheet\Worksheet\Drawing();
+                        $drawing->setName('Signature');
+                        $drawing->setPath($signaturePath);
+                        $drawing->setHeight(100);
+                        $drawing->setCoordinates($coord);
+                        $drawing->setWorksheet($sheets[$sheetName]);
+                        $added++;
+                        log_message('info', 'Signature added successfully');
+                    } catch (Exception $e) {
+                        log_message('error', 'Failed to add signature: ' . $e->getMessage());
+                    }
+                }
+            }
+
+            if ($added == 0) {
+                throw new Exception('No signatures were added');
+            }
+
+            // Save Excel
+            log_message('info', 'Saving Excel file...');
+            $writer = \PhpOffice\PhpSpreadsheet\IOFactory::createWriter($spreadsheet, 'Xlsx');
+
+            // Hanya method yang pasti ada
+            if (method_exists($writer, 'setPreCalculateFormulas')) {
+                $writer->setPreCalculateFormulas(false);
+            }
+
+            $writer->save($excelPath);
+
+            log_message('info', 'Excel saved successfully');
+            log_message('info', 'Total signatures added: ' . $added);
+
+            // Cleanup
+            unset($spreadsheet, $writer);
+            unlink($backupPath);
+
+            return true;
+        } catch (Exception $e) {
+            log_message('error', 'Excel processing error: ' . $e->getMessage());
+
+            // Restore backup
+            if (isset($backupPath) && file_exists($backupPath)) {
+                copy($backupPath, $excelPath);
+                unlink($backupPath);
+                log_message('info', 'Backup restored');
+            }
+
+            return false;
         }
-
-        // Simpan file
-        $outputPath = './uploads/investasi/' . $data->file_fsnbd;
-        $writer     = \PhpOffice\PhpSpreadsheet\IOFactory::createWriter($spreadsheet, 'Xlsx');
-        $writer->save($outputPath);
-
-        return $outputPath;
     }
+    // private function add_signature_drawing($imagePath, $coordinate, $sheet)
+    // {
+    //     try {
+    //         // Validasi file gambar
+    //         if (!file_exists($imagePath)) {
+    //             log_message('error', 'Signature image not found: ' . $imagePath);
+    //             return false;
+    //         }
 
-    private function add_signature_drawing($imagePath, $coordinate, $sheet)
-    {
-        $drawing = new \PhpOffice\PhpSpreadsheet\Worksheet\Drawing();
-        $drawing->setName('Tanda Tangan');
-        $drawing->setDescription('Tanda Tangan Digital');
-        $drawing->setPath($imagePath);
-        $drawing->setHeight(80);
-        $drawing->setCoordinates($coordinate);
-        $drawing->setWorksheet($sheet);
-    }
+    //         // Check image file info
+    //         $imageInfo = getimagesize($imagePath);
+    //         log_message('info', 'Image info: ' . json_encode($imageInfo));
+
+    //         $drawing = new \PhpOffice\PhpSpreadsheet\Worksheet\Drawing();
+    //         $drawing->setName('TTD_Digital_' . uniqid());
+    //         $drawing->setDescription('Digital Signature - VP Finance');
+    //         $drawing->setPath($imagePath);
+
+    //         // Force signature to be visible and large
+    //         $drawing->setHeight(150);  // Lebih besar
+    //         $drawing->setWidth(300);   // Lebih lebar
+
+    //         // Set coordinate
+    //         $drawing->setCoordinates($coordinate);
+
+    //         // IMPORTANT: Set offset agar tidak tertimpa cell content
+    //         $drawing->setOffsetX(5);   // 5px dari kiri cell
+    //         $drawing->setOffsetY(5);   // 5px dari atas cell
+
+    //         // Force to front layer
+    //         $drawing->setWorksheet($sheet);
+
+    //         // Log semua properti drawing
+    //         log_message('info', "Signature drawing properties:");
+    //         log_message('info', "- Name: " . $drawing->getName());
+    //         log_message('info', "- Path: " . $drawing->getPath());
+    //         log_message('info', "- Coordinate: " . $drawing->getCoordinates());
+    //         log_message('info', "- Width: " . $drawing->getWidth());
+    //         log_message('info', "- Height: " . $drawing->getHeight());
+    //         log_message('info', "- OffsetX: " . $drawing->getOffsetX());
+    //         log_message('info', "- OffsetY: " . $drawing->getOffsetY());
+
+    //         // Verify signature file exists and readable
+    //         $fileSize = filesize($imagePath);
+    //         log_message('info', "Signature file size: {$fileSize} bytes");
+
+    //         return true;
+    //     } catch (Exception $e) {
+    //         log_message('error', 'Error adding signature drawing: ' . $e->getMessage());
+    //         log_message('error', 'Error trace: ' . $e->getTraceAsString());
+    //         return false;
+    //     }
+    // }
 
     private function generate_id_pelimpanhan_file()
     {
