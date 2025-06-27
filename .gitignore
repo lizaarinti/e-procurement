@@ -1,4 +1,4 @@
-vendor
+/vendor/
 # Abaikan semua file di dalam folder investasi, ttd, dan vendor_documents
 uploads/investasi/*
 uploads/ttd/*

@@ -12,6 +12,7 @@ class Purchase_request extends CI_Controller
         $this->load->model('M_pengajuan_pembelian_non_investasi', 'purchase_request');
         $this->load->model('App');
         $this->load->library('upload');
+        $this->load->library('encryption');
     }
 
     public function index()
@@ -925,14 +926,40 @@ class Purchase_request extends CI_Controller
         }
 
         try {
-            // Decrypt ID
-            $id_pr_investasi = $this->encryption->decrypt($id_pr_investasi_encrypted);
+            // Debug encrypted ID
+            log_message('debug', 'Encrypted ID: ' . $id_pr_investasi_encrypted);
+
+            // Decrypt ID menggunakan helper function
+            $id_pr_investasi = decrypt_url($id_pr_investasi_encrypted);
+            log_message('debug', 'Decrypted ID: ' . $id_pr_investasi);
+
+            // Cari user_id berdasarkan id_pegawai dari session
+            $id_pegawai = $this->session->userdata('id_pegawai');
+            log_message('debug', 'ID Pegawai from session: ' . $id_pegawai);
+
+            // Query untuk mendapatkan user_id
+            $this->db->select('user_id');
+            $this->db->from('user');
+            $this->db->where('id_pegawai', $id_pegawai);
+            $user_query = $this->db->get();
+
+            if ($user_query->num_rows() > 0) {
+                $created_by = $user_query->row()->user_id;
+                log_message('debug', 'Found user_id: ' . $created_by);
+            } else {
+                throw new Exception('User ID tidak ditemukan untuk id_pegawai: ' . $id_pegawai);
+            }
+
+            // Validasi ID tidak kosong
+            if (empty($id_pr_investasi)) {
+                throw new Exception('ID PR Investasi tidak valid setelah decrypt');
+            }
 
             // Load tender model
             $this->load->model('M_tender');
 
             // Generate tender
-            $result = $this->M_tender->generate_from_pr_investasi($id_pr_investasi, $this->session->userdata('user_id'));
+            $result = $this->M_tender->generate_from_pr_investasi($id_pr_investasi, $created_by);
 
             if ($result['success']) {
                 $response = array(
@@ -976,14 +1003,29 @@ class Purchase_request extends CI_Controller
         }
 
         try {
-            // Decrypt ID
-            $id_pr_non_investasi = $this->encryption->decrypt($id_pr_non_investasi_encrypted);
+            // Decrypt ID menggunakan helper function
+            $id_pr_non_investasi = decrypt_url($id_pr_non_investasi_encrypted);
+
+            // Cari user_id berdasarkan id_pegawai dari session
+            $id_pegawai = $this->session->userdata('id_pegawai');
+
+            // Query untuk mendapatkan user_id
+            $this->db->select('user_id');
+            $this->db->from('user');
+            $this->db->where('id_pegawai', $id_pegawai);
+            $user_query = $this->db->get();
+
+            if ($user_query->num_rows() > 0) {
+                $created_by = $user_query->row()->user_id;
+            } else {
+                throw new Exception('User ID tidak ditemukan untuk id_pegawai: ' . $id_pegawai);
+            }
 
             // Load tender model
             $this->load->model('M_tender');
 
             // Generate tender
-            $result = $this->M_tender->generate_from_pr_non_investasi($id_pr_non_investasi, $this->session->userdata('user_id'));
+            $result = $this->M_tender->generate_from_pr_non_investasi($id_pr_non_investasi, $created_by);
 
             if ($result['success']) {
                 $response = array(

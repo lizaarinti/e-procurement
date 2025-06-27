@@ -1063,59 +1063,6 @@ class Purchase_request_investasi extends CI_Controller
             return false;
         }
     }
-    // private function add_signature_drawing($imagePath, $coordinate, $sheet)
-    // {
-    //     try {
-    //         // Validasi file gambar
-    //         if (!file_exists($imagePath)) {
-    //             log_message('error', 'Signature image not found: ' . $imagePath);
-    //             return false;
-    //         }
-
-    //         // Check image file info
-    //         $imageInfo = getimagesize($imagePath);
-    //         log_message('info', 'Image info: ' . json_encode($imageInfo));
-
-    //         $drawing = new \PhpOffice\PhpSpreadsheet\Worksheet\Drawing();
-    //         $drawing->setName('TTD_Digital_' . uniqid());
-    //         $drawing->setDescription('Digital Signature - VP Finance');
-    //         $drawing->setPath($imagePath);
-
-    //         // Force signature to be visible and large
-    //         $drawing->setHeight(150);  // Lebih besar
-    //         $drawing->setWidth(300);   // Lebih lebar
-
-    //         // Set coordinate
-    //         $drawing->setCoordinates($coordinate);
-
-    //         // IMPORTANT: Set offset agar tidak tertimpa cell content
-    //         $drawing->setOffsetX(5);   // 5px dari kiri cell
-    //         $drawing->setOffsetY(5);   // 5px dari atas cell
-
-    //         // Force to front layer
-    //         $drawing->setWorksheet($sheet);
-
-    //         // Log semua properti drawing
-    //         log_message('info', "Signature drawing properties:");
-    //         log_message('info', "- Name: " . $drawing->getName());
-    //         log_message('info', "- Path: " . $drawing->getPath());
-    //         log_message('info', "- Coordinate: " . $drawing->getCoordinates());
-    //         log_message('info', "- Width: " . $drawing->getWidth());
-    //         log_message('info', "- Height: " . $drawing->getHeight());
-    //         log_message('info', "- OffsetX: " . $drawing->getOffsetX());
-    //         log_message('info', "- OffsetY: " . $drawing->getOffsetY());
-
-    //         // Verify signature file exists and readable
-    //         $fileSize = filesize($imagePath);
-    //         log_message('info', "Signature file size: {$fileSize} bytes");
-
-    //         return true;
-    //     } catch (Exception $e) {
-    //         log_message('error', 'Error adding signature drawing: ' . $e->getMessage());
-    //         log_message('error', 'Error trace: ' . $e->getTraceAsString());
-    //         return false;
-    //     }
-    // }
 
     private function generate_id_pelimpanhan_file()
     {

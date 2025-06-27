@@ -709,7 +709,7 @@ class M_tender extends CI_Model
             );
         }
 
-        // Create new PUBLIC tender
+        // Create new PUBLIC tender - LENGKAP
         $tender_data = array(
             'id_pengajuan_pembelian_investasi' => $id_pr_investasi,
             'id_pengajuan_pembelian_non_investasi' => NULL,
@@ -721,7 +721,13 @@ class M_tender extends CI_Model
             'description' => $pr->justifikasi,
             'jenis_pengadaan' => $pr->jenis_pengadaan,
             'estimated_budget' => $pr->nilai_investasi,
-            'status' => 'draft',
+            'status' => 'published',
+            'publish_date' => date('Y-m-d H:i:s'), // TAMBAH INI
+            'submission_deadline' => date('Y-m-d H:i:s', strtotime('+30 days')), // TAMBAH INI - 30 hari
+            'evaluation_deadline' => date('Y-m-d H:i:s', strtotime('+37 days')), // TAMBAH INI - 7 hari setelah submission
+            'currency' => 'IDR', // TAMBAH INI
+            'specifications' => 'Spesifikasi teknis akan ditentukan berdasarkan kebutuhan: ' . $pr->justifikasi, // TAMBAH INI
+            'terms_conditions' => 'Syarat dan ketentuan sesuai dengan peraturan pengadaan barang/jasa yang berlaku.', // TAMBAH INI
             'created_by' => $created_by,
             'created_at' => date('Y-m-d H:i:s')
         );
@@ -732,9 +738,10 @@ class M_tender extends CI_Model
 
             return array(
                 'success' => true,
-                'message' => 'Public tender berhasil dibuat dari PR Investasi',
+                'message' => 'Public tender berhasil dibuat dan dipublikasi dari PR Investasi',
                 'tender_id' => $tender_id,
-                'tender_number' => $tender_data['tender_number']
+                'tender_number' => $tender_data['tender_number'],
+                'submission_deadline' => $tender_data['submission_deadline'] // TAMBAH INFO DEADLINE
             );
         } catch (Exception $e) {
             return array('success' => false, 'message' => $e->getMessage());
@@ -772,7 +779,7 @@ class M_tender extends CI_Model
             );
         }
 
-        // Create new INTERNAL tender
+        // Create new INTERNAL tender - LENGKAP
         $tender_data = array(
             'id_pengajuan_pembelian_investasi' => NULL,
             'id_pengajuan_pembelian_non_investasi' => $id_pr_non_investasi,
@@ -784,7 +791,13 @@ class M_tender extends CI_Model
             'description' => $pr->order_text,
             'jenis_pengadaan' => $pr->jenis_pengadaan,
             'estimated_budget' => $pr->total_pengajuan,
-            'status' => 'draft',
+            'status' => 'published',
+            'publish_date' => date('Y-m-d H:i:s'),
+            'submission_deadline' => date('Y-m-d H:i:s', strtotime('+14 days')), // 14 hari untuk internal
+            'evaluation_deadline' => date('Y-m-d H:i:s', strtotime('+21 days')), // 21 hari total
+            'currency' => 'IDR',
+            'specifications' => 'Spesifikasi: ' . $pr->order_text,
+            'terms_conditions' => 'Syarat dan ketentuan pengadaan internal sesuai prosedur perusahaan.',
             'created_by' => $created_by,
             'created_at' => date('Y-m-d H:i:s')
         );
@@ -795,9 +808,10 @@ class M_tender extends CI_Model
 
             return array(
                 'success' => true,
-                'message' => 'Internal tender berhasil dibuat dari PR Non-Investasi',
+                'message' => 'Internal tender berhasil dibuat dan dipublikasi dari PR Non-Investasi',
                 'tender_id' => $tender_id,
-                'tender_number' => $tender_data['tender_number']
+                'tender_number' => $tender_data['tender_number'],
+                'submission_deadline' => $tender_data['submission_deadline']
             );
         } catch (Exception $e) {
             return array('success' => false, 'message' => $e->getMessage());
