@@ -909,45 +909,105 @@ class Purchase_request extends CI_Controller
         }
     }
 
-    // =======================================================
-    // TAMBAHKAN JUGA DI BAGIAN VIEW LIST PR (EXISTING)
-    // Tambahkan button "Generate Tender" untuk PR yang status = 'disetujui'
-    // =======================================================
+    /**
+     * Generate tender dari PR Investasi yang sudah disetujui Direktur
+     */
+    public function generate_tender_from_investasi($id_pr_investasi_encrypted)
+    {
+        // Check user permission (admin only)
+        if ($this->session->userdata('role_id') != 1) {
+            $response = array(
+                'status' => 'error',
+                'message' => 'Anda tidak memiliki permission untuk generate tender'
+            );
+            echo json_encode($response);
+            return;
+        }
+
+        try {
+            // Decrypt ID
+            $id_pr_investasi = $this->encryption->decrypt($id_pr_investasi_encrypted);
+
+            // Load tender model
+            $this->load->model('M_tender');
+
+            // Generate tender
+            $result = $this->M_tender->generate_from_pr_investasi($id_pr_investasi, $this->session->userdata('user_id'));
+
+            if ($result['success']) {
+                $response = array(
+                    'status' => 'success',
+                    'message' => $result['message'],
+                    'data' => array(
+                        'tender_id' => $result['tender_id'],
+                        'tender_number' => $result['tender_number']
+                    )
+                );
+            } else {
+                $response = array(
+                    'status' => 'error',
+                    'message' => $result['message']
+                );
+            }
+        } catch (Exception $e) {
+            log_message('error', 'Error generate_tender_from_investasi: ' . $e->getMessage());
+            $response = array(
+                'status' => 'error',
+                'message' => 'Terjadi kesalahan sistem: ' . $e->getMessage()
+            );
+        }
+
+        echo json_encode($response);
+    }
 
     /**
-     * Method untuk menambahkan button di view list PR existing
-     * 
-     * Dalam view list PR, tambahkan button seperti ini di action column:
-     * 
-     * <?php if ($pr->status == 'disetujui'): ?>
-     *     <button type="button" class="btn btn-success btn-sm" 
-     *             onclick="generateTender(<?= $pr->id_pengajuan_pembelian_non_investasi ?>)" 
-     *             title="Generate Tender">
-     *         <i class="fas fa-plus"></i> Tender
-     *     </button>
-     * <?php endif; ?>
-     * 
-     * Dan tambahkan JavaScript:
-     * 
-     * function generateTender(id_pr) {
-     *     if (confirm('Generate tender dari PR ini?')) {
-     *         $.ajax({
-     *             url: '<?= base_url("purchase_request/generate_tender") ?>/' + id_pr,
-     *             type: 'POST',
-     *             dataType: 'json',
-     *             success: function(response) {
-     *                 if (response.status === 'success') {
-     *                     alert('Tender berhasil dibuat: ' + response.tender_number);
-     *                     location.reload();
-     *                 } else {
-     *                     alert(response.message);
-     *                 }
-     *             },
-     *             error: function() {
-     *                 alert('Terjadi kesalahan sistem');
-     *             }
-     *         });
-     *     }
-     * }
+     * Generate tender dari PR Non-Investasi (existing method, rename for clarity)
      */
+    public function generate_tender_from_non_investasi($id_pr_non_investasi_encrypted)
+    {
+        // Check user permission (admin only)
+        if ($this->session->userdata('role_id') != 1) {
+            $response = array(
+                'status' => 'error',
+                'message' => 'Anda tidak memiliki permission untuk generate tender'
+            );
+            echo json_encode($response);
+            return;
+        }
+
+        try {
+            // Decrypt ID
+            $id_pr_non_investasi = $this->encryption->decrypt($id_pr_non_investasi_encrypted);
+
+            // Load tender model
+            $this->load->model('M_tender');
+
+            // Generate tender
+            $result = $this->M_tender->generate_from_pr_non_investasi($id_pr_non_investasi, $this->session->userdata('user_id'));
+
+            if ($result['success']) {
+                $response = array(
+                    'status' => 'success',
+                    'message' => $result['message'],
+                    'data' => array(
+                        'tender_id' => $result['tender_id'],
+                        'tender_number' => $result['tender_number']
+                    )
+                );
+            } else {
+                $response = array(
+                    'status' => 'error',
+                    'message' => $result['message']
+                );
+            }
+        } catch (Exception $e) {
+            log_message('error', 'Error generate_tender_from_non_investasi: ' . $e->getMessage());
+            $response = array(
+                'status' => 'error',
+                'message' => 'Terjadi kesalahan sistem: ' . $e->getMessage()
+            );
+        }
+
+        echo json_encode($response);
+    }
 }

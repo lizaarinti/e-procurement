@@ -7,8 +7,24 @@ class M_tender extends CI_Model
     var $id = 'id_tender';
 
     // Untuk DataTables
-    var $column_order = array('tender.id_tender', 'tender.tender_number', 'tender.title', 'tender.jenis_pengadaan', 'tender.status', 'tender.submission_deadline');
-    var $column_search = array('tender.tender_number', 'tender.title', 'tender.jenis_pengadaan', 'pr.pr_number');
+    var $column_order = array(
+        'tender.id_tender',
+        'tender.tender_number',
+        'tender.title',
+        'tender.jenis_pengadaan',
+        'tender.source_type',      // NEW
+        'tender.is_public',        // NEW
+        'tender.status',
+        'tender.submission_deadline'
+    );
+    var $column_search = array(
+        'tender.tender_number',
+        'tender.title',
+        'tender.jenis_pengadaan',
+        'tender.source_type',      // NEW
+        'pr_non.pr_number',
+        'pr_inv.pr_number'         // NEW for investasi
+    );
     var $order = array('tender.created_at' => 'DESC');
 
     public function __construct()
@@ -72,19 +88,35 @@ class M_tender extends CI_Model
     }
 
     /**
-     * Insert new tender
+     * Override insert method with validation
      */
     public function insert($data)
     {
+        $this->validate_tender_source($data);
         $this->db->insert($this->table, $data);
         return $this->db->insert_id();
     }
 
     /**
-     * Update tender data
+     * Override update method with validation
      */
     public function update($id_tender, $data)
     {
+        // If updating source-related fields, validate
+        if (
+            isset($data['id_pengajuan_pembelian_investasi']) ||
+            isset($data['id_pengajuan_pembelian_non_investasi']) ||
+            isset($data['source_type'])
+        ) {
+
+            // Get existing data and merge with updates
+            $existing = $this->get_by_id($id_tender);
+            if ($existing) {
+                $merged_data = array_merge((array)$existing, $data);
+                $this->validate_tender_source($merged_data);
+            }
+        }
+
         $this->db->where($this->id, $id_tender);
         $result = $this->db->update($this->table, $data);
         return $this->db->affected_rows() > 0;
@@ -613,6 +645,253 @@ class M_tender extends CI_Model
         $this->db->where('submission_deadline <=', date('Y-m-d H:i:s', strtotime("+{$to_days} days")));
 
         return $this->db->count_all_results($this->table);
+    }
+
+
+    /**
+     * Validate tender source data integrity
+     */
+    private function validate_tender_source($data)
+    {
+        // Rule 1: Exactly one source must be specified
+        $has_investasi = !empty($data['id_pengajuan_pembelian_investasi']);
+        $has_non_investasi = !empty($data['id_pengajuan_pembelian_non_investasi']);
+
+        if (($has_investasi && $has_non_investasi) || (!$has_investasi && !$has_non_investasi)) {
+            throw new Exception("Exactly one PR source must be specified");
+        }
+
+        // Rule 2: source_type must match the actual source
+        if ($data['source_type'] === 'investasi' && !$has_investasi) {
+            throw new Exception("Source type 'investasi' requires id_pengajuan_pembelian_investasi");
+        }
+
+        if ($data['source_type'] === 'non_investasi' && !$has_non_investasi) {
+            throw new Exception("Source type 'non_investasi' requires id_pengajuan_pembelian_non_investasi");
+        }
+
+        // Rule 3: Public tenders should come from PR Investasi (business rule)
+        if ($data['is_public'] && $data['source_type'] !== 'investasi') {
+            throw new Exception("Public tenders should be generated from PR Investasi");
+        }
+
+        return true;
+    }
+
+    /**
+     * Generate tender from approved PR Investasi
+     */
+    public function generate_from_pr_investasi($id_pr_investasi, $created_by)
+    {
+        // Get PR Investasi data
+        $this->db->select('*');
+        $this->db->from('pengajuan_pembelian_investasi');
+        $this->db->where('id_pengajuan_pembelian_investasi', $id_pr_investasi);
+        $pr = $this->db->get()->row();
+
+        if (!$pr) {
+            return array('success' => false, 'message' => 'PR Investasi tidak ditemukan');
+        }
+
+        // Check if PR is fully approved
+        if ($pr->is_approve_direktur != 1) {
+            return array('success' => false, 'message' => 'PR Investasi belum disetujui Direktur');
+        }
+
+        // Check if tender already exists for this PR Investasi
+        $existing_tender = $this->get_by_pr_investasi_id($id_pr_investasi);
+        if ($existing_tender) {
+            return array(
+                'success' => true,
+                'message' => 'Tender sudah pernah dibuat untuk PR Investasi ini',
+                'tender_id' => $existing_tender->id_tender,
+                'tender_number' => $existing_tender->tender_number
+            );
+        }
+
+        // Create new PUBLIC tender
+        $tender_data = array(
+            'id_pengajuan_pembelian_investasi' => $id_pr_investasi,
+            'id_pengajuan_pembelian_non_investasi' => NULL,
+            'source_type' => 'investasi',
+            'is_public' => TRUE,
+            'tender_type' => 'public',
+            'tender_number' => $this->generate_tender_number(),
+            'title' => 'Public Tender - ' . $pr->investasi,
+            'description' => $pr->justifikasi,
+            'jenis_pengadaan' => $pr->jenis_pengadaan,
+            'estimated_budget' => $pr->nilai_investasi,
+            'status' => 'draft',
+            'created_by' => $created_by,
+            'created_at' => date('Y-m-d H:i:s')
+        );
+
+        try {
+            $this->validate_tender_source($tender_data);
+            $tender_id = $this->insert($tender_data);
+
+            return array(
+                'success' => true,
+                'message' => 'Public tender berhasil dibuat dari PR Investasi',
+                'tender_id' => $tender_id,
+                'tender_number' => $tender_data['tender_number']
+            );
+        } catch (Exception $e) {
+            return array('success' => false, 'message' => $e->getMessage());
+        }
+    }
+
+    /**
+     * Generate tender from approved PR Non-Investasi (existing logic, modified)
+     */
+    public function generate_from_pr_non_investasi($id_pr_non_investasi, $created_by)
+    {
+        // Get PR Non-Investasi data
+        $this->db->select('*');
+        $this->db->from('pengajuan_pembelian_non_investasi');
+        $this->db->where('id_pengajuan_pembelian_non_investasi', $id_pr_non_investasi);
+        $pr = $this->db->get()->row();
+
+        if (!$pr) {
+            return array('success' => false, 'message' => 'PR Non-Investasi tidak ditemukan');
+        }
+
+        // Check if PR status is approved
+        if ($pr->status !== 'disetujui') {
+            return array('success' => false, 'message' => 'PR Non-Investasi belum disetujui');
+        }
+
+        // Check if tender already exists for this PR Non-Investasi
+        $existing_tender = $this->get_by_pr_id($id_pr_non_investasi);
+        if ($existing_tender) {
+            return array(
+                'success' => true,
+                'message' => 'Tender sudah pernah dibuat untuk PR Non-Investasi ini',
+                'tender_id' => $existing_tender->id_tender,
+                'tender_number' => $existing_tender->tender_number
+            );
+        }
+
+        // Create new INTERNAL tender
+        $tender_data = array(
+            'id_pengajuan_pembelian_investasi' => NULL,
+            'id_pengajuan_pembelian_non_investasi' => $id_pr_non_investasi,
+            'source_type' => 'non_investasi',
+            'is_public' => FALSE,
+            'tender_type' => 'internal',
+            'tender_number' => $this->generate_tender_number(),
+            'title' => 'Internal Tender - ' . ucfirst(str_replace('_', ' ', $pr->jenis_pengadaan)),
+            'description' => $pr->order_text,
+            'jenis_pengadaan' => $pr->jenis_pengadaan,
+            'estimated_budget' => $pr->total_pengajuan,
+            'status' => 'draft',
+            'created_by' => $created_by,
+            'created_at' => date('Y-m-d H:i:s')
+        );
+
+        try {
+            $this->validate_tender_source($tender_data);
+            $tender_id = $this->insert($tender_data);
+
+            return array(
+                'success' => true,
+                'message' => 'Internal tender berhasil dibuat dari PR Non-Investasi',
+                'tender_id' => $tender_id,
+                'tender_number' => $tender_data['tender_number']
+            );
+        } catch (Exception $e) {
+            return array('success' => false, 'message' => $e->getMessage());
+        }
+    }
+
+    /**
+     * Get tender by PR Investasi ID
+     */
+    public function get_by_pr_investasi_id($id_pr_investasi)
+    {
+        $this->db->select('tender.*');
+        $this->db->from($this->table);
+        $this->db->where('tender.id_pengajuan_pembelian_investasi', $id_pr_investasi);
+
+        return $this->db->get()->row();
+    }
+
+    /**
+     * Get all tenders with enhanced PR info (both types)
+     */
+    public function get_all_enhanced()
+    {
+        $this->db->select('
+        tender.*,
+        pr_non.pr_number as non_investasi_pr_number,
+        pr_non.document_date as non_investasi_document_date,
+        pr_non.total_pengajuan as non_investasi_total,
+        pr_inv.pr_number as investasi_pr_number,
+        pr_inv.investasi as investasi_name,
+        pr_inv.nilai_investasi as investasi_total,
+        user.nama as created_by_name
+    ');
+        $this->db->from($this->table);
+        $this->db->join(
+            'pengajuan_pembelian_non_investasi pr_non',
+            'pr_non.id_pengajuan_pembelian_non_investasi = tender.id_pengajuan_pembelian_non_investasi',
+            'left'
+        );
+        $this->db->join(
+            'pengajuan_pembelian_investasi pr_inv',
+            'pr_inv.id_pengajuan_pembelian_investasi = tender.id_pengajuan_pembelian_investasi',
+            'left'
+        );
+        $this->db->join('user', 'user.user_id = tender.created_by', 'left');
+        $this->db->order_by('tender.created_at', 'DESC');
+
+        return $this->db->get()->result();
+    }
+
+    /**
+     * Get published PUBLIC tenders (for vendor portal)
+     */
+    public function get_public_tenders()
+    {
+        $this->db->select('
+        tender.*,
+        pr_inv.investasi as investasi_name,
+        pr_inv.nilai_investasi as investasi_total
+    ');
+        $this->db->from($this->table);
+        $this->db->join(
+            'pengajuan_pembelian_investasi pr_inv',
+            'pr_inv.id_pengajuan_pembelian_investasi = tender.id_pengajuan_pembelian_investasi',
+            'left'
+        );
+        $this->db->where('tender.is_public', TRUE);
+        $this->db->where_in('tender.status', array('published', 'submission_open'));
+        $this->db->where('tender.submission_deadline >', date('Y-m-d H:i:s'));
+        $this->db->order_by('tender.submission_deadline', 'ASC');
+
+        return $this->db->get()->result();
+    }
+
+    /**
+     * Get internal tenders (for admin view)
+     */
+    public function get_internal_tenders()
+    {
+        $this->db->select('
+        tender.*,
+        pr_non.pr_number as non_investasi_pr_number,
+        pr_non.total_pengajuan as non_investasi_total
+    ');
+        $this->db->from($this->table);
+        $this->db->join(
+            'pengajuan_pembelian_non_investasi pr_non',
+            'pr_non.id_pengajuan_pembelian_non_investasi = tender.id_pengajuan_pembelian_non_investasi',
+            'left'
+        );
+        $this->db->where('tender.is_public', FALSE);
+        $this->db->order_by('tender.created_at', 'DESC');
+
+        return $this->db->get()->result();
     }
 }
 

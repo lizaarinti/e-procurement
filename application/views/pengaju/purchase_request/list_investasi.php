@@ -754,48 +754,25 @@
             }
         });
     }
-    // function show_detail(id_encrypted) {
-    //     $.ajax({
-    //         url: '<?php echo base_url("purchase_request/get_by_id/") ?>' + id_encrypted,
-    //         type: 'GET',
-    //         dataType: 'json',
-    //         success: function(data) {
-    //             $('#detail_pr_number').text(data.pr_number);
-    //             $('#detail_document_date').text(data.document_date);
-    //             $('#detail_delivery_date').text(data.delivery_date);
-    //             $('#detail_pemohon').text(data.pemohon);
-    //             $('#detail_jabatan_pemohon').text(data.jabatan_pemohon);
-    //             $('#detail_penyetuju').text(data.penyetuju);
 
-    //             // Detail item
-    //             let item_html = '';
-    //             $.each(data.items, function(i, item) {
-    //             item_html += `<tr>
-    //                     <td>${i+1}</td>
-    //                     <td>${item.item}</td>
-    //                     <td>${item.material_number}</td>
-    //                     <td>${item.description}</td>
-    //                     <td>${item.qty}</td>
-    //                     <td>${item.unit}</td>
-    //                     <td>${item.price}</td>
-    //                     <td>${item.currency}</td>
-    //                 </tr>`;
-    //             });
-    //             $('#detail_item_list').html(item_html);
-
-    //             //
-    //             // Detail rekanan
-    //             let rekanan_html = '';
-    //             $.each(data.rekanan, function(i, r) {
-    //             rekanan_html += `<li class="list-group-item">${r.name}</li>`;
-    //             });
-    //             $('#detail_rekanan_list').html(rekanan_html);
-
-    //             $('#modal_detail').modal('show');
-    //         },
-    //         error: function(xhr) {
-    //             alert('Gagal memuat detail: ' + xhr.statusText);
-    //         }
-    //     });
-    // }
+    function generateTenderFromInvestasi(idEncrypted) {
+        if (confirm('Apakah Anda yakin ingin generate Public Tender dari PR Investasi ini?')) {
+            $.ajax({
+                url: base_url + 'Purchase_request/generate_tender_from_investasi/' + idEncrypted,
+                type: 'POST',
+                dataType: 'json',
+                success: function(response) {
+                    if (response.status === 'success') {
+                        alert(response.message + '\\nTender Number: ' + response.data.tender_number);
+                        location.reload();
+                    } else {
+                        alert('Error: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('Terjadi kesalahan sistem');
+                }
+            });
+        }
+    }
 </script>
