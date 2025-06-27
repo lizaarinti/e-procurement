@@ -1,11 +1,201 @@
 <!-- Load jQuery dan DataTables di bagian atas -->
+
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap4.min.css">
 <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.4/js/dataTables.bootstrap4.min.js"></script>
 
-<!-- Admin Tender List View -->
+
+<!-- =================================================================
+     SOLUSI 1: FIX METISMENU PLUGIN - Ganti JavaScript di halaman tender
+     ================================================================= -->
+
+<script>
+    $(document).ready(function() {
+        console.log('🔧 MetisMenu Fix Solution');
+
+        // Cek apakah metisMenu plugin available
+        if (typeof $.fn.metisMenu === 'undefined') {
+            console.log('❌ MetisMenu plugin not loaded, using manual implementation');
+
+            // Manual implementation for sidebar toggle
+            initManualMetisMenu();
+        } else {
+            console.log('✅ MetisMenu plugin available, initializing...');
+
+            try {
+                $('#side-menu').metisMenu({
+                    toggle: true,
+                    doubleTapToGo: false
+                });
+            } catch (error) {
+                console.log('❌ MetisMenu initialization failed:', error);
+                console.log('Fallback to manual implementation');
+                initManualMetisMenu();
+            }
+        }
+
+        // Set initial sidebar state untuk admin_tender
+        setTimeout(function() {
+            activateTenderMenu();
+        }, 300);
+    });
+
+    // Manual MetisMenu implementation
+    function initManualMetisMenu() {
+        console.log('🔧 Initializing manual MetisMenu...');
+
+        // Handle click events untuk parent menus dengan submenu
+        $('#side-menu > li > a').off('click').on('click', function(e) {
+            var $link = $(this);
+            var $li = $link.parent();
+            var $submenu = $li.find('.nav-second-level');
+
+            // Jika ada submenu dan href adalah "#" atau javascript:void(0)
+            if ($submenu.length > 0 && ($link.attr('href') === '#' || $link.attr('href') === 'javascript: void(0);')) {
+                e.preventDefault();
+
+                console.log('Toggling menu:', $link.find('span').text().trim());
+
+                // Close other submenus
+                $('#side-menu > li').not($li).each(function() {
+                    $(this).removeClass('mm-active');
+                    $(this).find('.nav-second-level').removeClass('mm-show').slideUp(200);
+                });
+
+                // Toggle current submenu
+                if ($li.hasClass('mm-active')) {
+                    $li.removeClass('mm-active');
+                    $submenu.removeClass('mm-show').slideUp(200);
+                } else {
+                    $li.addClass('mm-active');
+                    $submenu.addClass('mm-show').slideDown(200);
+                }
+            }
+        });
+
+        console.log('✅ Manual MetisMenu initialized');
+    }
+
+    // Function untuk activate tender menu
+    function activateTenderMenu() {
+        console.log('🎯 Activating Tender Management menu...');
+
+        var currentUrl = window.location.pathname;
+        var isAdminTender = currentUrl.includes('admin_tender');
+
+        if (isAdminTender) {
+            // Find Tender Management menu
+            $('#side-menu > li').each(function() {
+                var $li = $(this);
+                var $link = $li.children('a');
+                var menuText = $link.find('span').text().trim();
+                var $submenu = $li.find('.nav-second-level');
+
+                console.log('Checking menu:', menuText);
+
+                if (menuText.includes('Tender') && $submenu.length > 0) {
+                    console.log('🎯 Found Tender Management menu');
+
+                    // Activate parent menu
+                    $li.addClass('mm-active');
+                    $link.addClass('active');
+
+                    // Show submenu
+                    $submenu.addClass('mm-show').show();
+
+                    // Find dan activate admin_tender submenu
+                    $submenu.find('a').each(function() {
+                        var href = $(this).attr('href');
+                        if (href && href.includes('admin_tender') && !href.includes('/')) {
+                            $(this).addClass('active');
+                            $(this).parent().addClass('mm-active');
+                            console.log('✅ Activated admin_tender submenu');
+                        }
+                    });
+
+                    return false; // Break loop
+                }
+            });
+        }
+    }
+</script>
+
 <style>
+    /* =================================================================
+   SOLUSI 2: CSS FIX - Pastikan sidebar styling benar tanpa plugin
+   ================================================================= */
+
+    /* Basic metismenu styles */
+    .metismenu {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .metismenu .nav-second-level {
+        display: none;
+        list-style: none;
+        padding-left: 0;
+        margin: 0;
+    }
+
+    .metismenu .mm-show,
+    .metismenu .mm-active>.nav-second-level {
+        display: block !important;
+    }
+
+    .metismenu .mm-active>a,
+    .metismenu .active {
+        color: #5369f8 !important;
+        background-color: rgba(83, 105, 248, 0.1) !important;
+    }
+
+    .metismenu .nav-second-level .mm-active>a,
+    .metismenu .nav-second-level .active {
+        color: #5369f8 !important;
+        background-color: rgba(83, 105, 248, 0.15) !important;
+        font-weight: 500 !important;
+    }
+
+    /* Menu arrow animation */
+    .metismenu .menu-arrow {
+        float: right;
+        transition: transform 0.3s ease;
+    }
+
+    .metismenu .mm-active>a>.menu-arrow {
+        transform: rotate(90deg);
+    }
+
+    /* Submenu styling */
+    .metismenu .nav-second-level li a {
+        padding: 8px 20px 8px 50px;
+        color: #6c757d;
+        display: block;
+        text-decoration: none;
+        border-left: 3px solid transparent;
+    }
+
+    .metismenu .nav-second-level li a:hover {
+        color: #5369f8;
+        background-color: rgba(83, 105, 248, 0.1);
+    }
+
+    .metismenu .nav-second-level li.mm-active>a,
+    .metismenu .nav-second-level li>a.active {
+        color: #5369f8 !important;
+        background-color: rgba(83, 105, 248, 0.15) !important;
+        border-left-color: #5369f8 !important;
+        font-weight: 600 !important;
+    }
+
+    /* Animation for slide */
+    .nav-second-level {
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+
     .statistics-cards .card {
         border: none;
         border-radius: 10px;
@@ -51,15 +241,124 @@
         font-size: 0.75rem;
     }
 
-    /* DataTable loading styles */
-    .dataTables_processing {
-        background: rgba(255, 255, 255, 0.9) !important;
-        color: #007bff !important;
-        font-weight: bold;
-        border: 1px solid #007bff;
-        border-radius: 4px;
+    #tender_table {
+        width: 100% !important;
+    }
+
+    #tender_table th,
+    #tender_table td {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 200px;
+    }
+
+    #tender_table .btn {
+        margin: 1px;
+    }
+
+    .badge {
+        font-size: 0.85em;
+        padding: 0.4em 0.6em;
+    }
+
+    .badge-success {
+        background-color: #28a745;
+    }
+
+    .badge-warning {
+        background-color: #ffc107;
+        color: #212529;
+    }
+
+    .badge-danger {
+        background-color: #dc3545;
+    }
+
+    .badge-info {
+        background-color: #17a2b8;
+    }
+
+    .badge-secondary {
+        background-color: #6c757d;
+    }
+
+    .btn-xs {
+        padding: 0.2rem 0.4rem;
+        font-size: 0.75rem;
+        line-height: 1.5;
+        border-radius: 0.2rem;
+    }
+
+    @media (max-width: 768px) {
+        .statistics-cards .card-title {
+            font-size: 1.5rem;
+        }
+
+        .btn-group .btn {
+            padding: 0.375rem 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .page-title-box {
+            flex-direction: column;
+            align-items: flex-start !important;
+        }
+
+        .page-title-box>div:last-child {
+            margin-top: 1rem;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .statistics-cards .card-body {
+            padding: 1rem;
+        }
+
+        .tender-filters {
+            padding: 0.75rem;
+        }
+    }
+
+    .text-truncate-custom {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 150px;
+    }
+
+    .text-nowrap {
+        white-space: nowrap;
+    }
+
+    .cursor-pointer {
+        cursor: pointer;
+    }
+
+    .loading {
+        opacity: 0.6;
+        pointer-events: none;
+    }
+
+    /* Success/Error states */
+    .has-success .form-control {
+        border-color: #28a745;
+    }
+
+    .has-error .form-control {
+        border-color: #dc3545;
+    }
+
+    /* Modal specific styling if needed */
+    .modal-header {
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .modal-footer {
+        border-top: 1px solid #dee2e6;
     }
 </style>
+
 
 <!-- Page Title -->
 <div class="row">
@@ -260,325 +559,234 @@
     </div>
 </div>
 
+<script>
+    // Override/fix metismenu untuk halaman tender
+    $(document).ready(function() {
+        // Debug check
+        console.log('Current URL:', window.location.href);
+        console.log('Metismenu active items:', $('.metismenu .mm-active').length);
+
+        // Force reinitialize metismenu khusus untuk halaman tender
+        setTimeout(function() {
+            // Destroy existing metismenu
+            if ($('#side-menu').data('metisMenu')) {
+                $('#side-menu').metisMenu('dispose');
+            }
+
+            // Reinitialize dengan konfigurasi khusus
+            $('#side-menu').metisMenu({
+                toggle: true,
+                doubleTapToGo: false,
+                activeClass: 'mm-active',
+                collapseClass: 'mm-collapse',
+                collapsingClass: 'mm-collapsing',
+                showClass: 'mm-show'
+            });
+
+            console.log('Metismenu reinitialized for tender page');
+        }, 1000);
+    });
+</script>
+
 <!-- SATU-SATUNYA SCRIPT DATATABLE - JANGAN TAMBAH LAGI -->
 <!-- GANTI SCRIPT DATATABLE DENGAN VERSI INI YANG FIXED -->
 <!-- GANTI SELURUH SCRIPT DENGAN VERSI INI YANG PASTI BERHASIL -->
+<script type="text/javascript">
+    var table;
+    var base_url = '<?= base_url(); ?>';
 
-<script>
     $(document).ready(function() {
-        console.log('Starting ultimate DataTable fix...');
+        console.log('Initializing tender admin page...');
 
-        // Destroy existing table
+        // ========================================
+        // DATATABLE INITIALIZATION - SIMPLE & CLEAN
+        // ========================================
+
+        // Destroy existing table if any
         if ($.fn.DataTable.isDataTable('#tender_table')) {
             $('#tender_table').DataTable().destroy();
         }
-        $('#tender_table').empty();
 
-        // Rebuild table structure
-        $('#tender_table').html(`
-        <thead>
-            <tr>
-                <th>No</th>
-                <th>Tender</th>
-                <th>PR Number</th>
-                <th>Kategori</th>
-                <th>Budget</th>
-                <th>Deadline</th>
-                <th>Penawaran</th>
-                <th>Status</th>
-                <th>Dibuat</th>
-                <th>Aksi</th>
-            </tr>
-        </thead>
-        <tbody></tbody>
-    `);
-
-        // Initialize DataTable dengan konfigurasi PALING SEDERHANA
-        window.tender_table = $('#tender_table').DataTable({
+        // Initialize DataTable - MENGIKUTI POLA VIEWS LAIN YANG NORMAL
+        table = $('#tender_table').DataTable({
             "processing": true,
             "serverSide": true,
-            "ajax": {
-                "url": "<?= base_url('admin_tender/ajax_list') ?>",
-                "type": "POST",
-                "dataSrc": function(json) {
-                    console.log('Raw AJAX data:', json);
-                    console.log('Data array:', json.data);
-                    console.log('First row:', json.data[0]);
+            "order": [],
 
-                    // Return data array langsung
-                    return json.data;
-                },
+            // Load data for the table's content from an Ajax source
+            "ajax": {
+                "url": "<?= site_url('admin_tender/ajax_list') ?>",
+                "type": "POST",
                 "data": function(d) {
+                    // Add filter data
                     d.filter_status = $('#filter_status').val() || '';
                     d.filter_category = $('#filter_category').val() || '';
                     d.filter_date_from = $('#filter_date_from').val() || '';
                     d.filter_date_to = $('#filter_date_to').val() || '';
-                    console.log('Sending request:', d);
                     return d;
                 }
             },
 
-            // KONFIGURASI COLUMNS YANG SANGAT EKSPLISIT
-            "columns": [{
-                    "data": 0,
-                    "name": "no",
+            // Set column definition initialization properties
+            "columnDefs": [{
+                    "targets": [0], // No column
                     "orderable": false,
-                    "searchable": false
                 },
                 {
-                    "data": 1,
-                    "name": "tender",
+                    "targets": [1], // Tender column
                     "orderable": false,
-                    "searchable": false,
-                    "render": function(data, type, row) {
-                        console.log('Rendering tender column:', data);
-                        return data; // Return HTML as-is
-                    }
                 },
                 {
-                    "data": 2,
-                    "name": "pr_number",
+                    "targets": [2], // PR Number column
                     "orderable": false,
-                    "searchable": false,
-                    "render": function(data, type, row) {
-                        return data; // Return HTML as-is
-                    }
                 },
                 {
-                    "data": 3,
-                    "name": "kategori",
+                    "targets": [3], // Kategori column
                     "orderable": false,
-                    "searchable": false,
-                    "render": function(data, type, row) {
-                        return data; // Return HTML as-is
-                    }
                 },
                 {
-                    "data": 4,
-                    "name": "budget",
+                    "targets": [4], // Budget column
                     "orderable": false,
-                    "searchable": false
                 },
                 {
-                    "data": 5,
-                    "name": "deadline",
+                    "targets": [5], // Deadline column
                     "orderable": false,
-                    "searchable": false,
-                    "render": function(data, type, row) {
-                        return data; // Return HTML as-is
-                    }
                 },
                 {
-                    "data": 6,
-                    "name": "penawaran",
+                    "targets": [6], // Penawaran column
                     "orderable": false,
-                    "searchable": false,
-                    "render": function(data, type, row) {
-                        return data; // Return HTML as-is
-                    }
                 },
                 {
-                    "data": 7,
-                    "name": "status",
+                    "targets": [7], // Status column
                     "orderable": false,
-                    "searchable": false,
-                    "render": function(data, type, row) {
-                        return data; // Return HTML as-is
-                    }
                 },
                 {
-                    "data": 8,
-                    "name": "dibuat",
-                    "orderable": true,
-                    "searchable": false,
-                    "render": function(data, type, row) {
-                        return data; // Return HTML as-is
-                    }
+                    "targets": [8], // Dibuat column
+                    "orderable": true, // Only this column can be sorted
                 },
                 {
-                    "data": 9,
-                    "name": "aksi",
+                    "targets": [9], // Aksi column
                     "orderable": false,
-                    "searchable": false,
-                    "render": function(data, type, row) {
-                        return data; // Return HTML as-is
-                    }
                 }
-            ],
-
-            "order": [
-                [8, "desc"]
-            ],
-            "pageLength": 25,
-            "lengthMenu": [
-                [10, 25, 50, 100],
-                [10, 25, 50, 100]
-            ],
-            "language": {
-                "processing": "Memuat data tender...",
-                "emptyTable": "Tidak ada data tender",
-                "zeroRecords": "Tidak ada data yang sesuai dengan filter",
-                "info": "Menampilkan _START_ sampai _END_ dari _TOTAL_ data",
-                "infoEmpty": "Menampilkan 0 sampai 0 dari 0 data",
-                "infoFiltered": "(disaring dari _MAX_ total data)",
-                "lengthMenu": "Tampilkan _MENU_ data per halaman",
-                "paginate": {
-                    "first": "Pertama",
-                    "last": "Terakhir",
-                    "next": "Selanjutnya",
-                    "previous": "Sebelumnya"
-                }
-            },
-            "searching": false,
-            "dom": 'rtip',
-
-            // CALLBACK UNTUK DEBUG DAN MEMASTIKAN RENDERING
-            "initComplete": function(settings, json) {
-                console.log('DataTable init complete');
-                console.log('Initial data:', json);
-            },
-
-            "drawCallback": function(settings) {
-                console.log('Table redrawn');
-                var api = this.api();
-                console.log('Visible rows after draw:', api.rows({
-                    page: 'current'
-                }).count());
-
-                // Debug: Check apakah rows ada tapi tidak ter-render
-                $('#tender_table tbody tr').each(function(index) {
-                    console.log('Row ' + index + ':', $(this).html());
-                });
-            },
-
-            "rowCallback": function(row, data, index) {
-                console.log('Processing row ' + index + ':', data);
-
-                // FORCE HTML rendering untuk setiap cell
-                $(row).find('td').each(function(cellIndex) {
-                    var $cell = $(this);
-                    var cellData = data[cellIndex];
-
-                    if (typeof cellData === 'string') {
-                        // Set HTML langsung
-                        $cell.html(cellData);
-                        console.log('Cell ' + cellIndex + ' set to:', cellData);
-                    }
-                });
-
-                return row;
-            }
+            ]
         });
 
-        console.log('DataTable initialized');
+        console.log('DataTable initialized successfully');
 
-        // Event handlers
+        // Filter change events
         $('#filter_status, #filter_category, #filter_date_from, #filter_date_to').on('change', function() {
-            console.log('Filter changed, reloading...');
-            tender_table.ajax.reload();
+            table.ajax.reload();
         });
 
-        // Global functions
-        window.apply_filters = function() {
-            console.log('Apply filters clicked');
-            tender_table.ajax.reload();
-        };
-
-        window.clear_filters = function() {
-            console.log('Clear filters clicked');
-            $('#filter_status').val('');
-            $('#filter_category').val('');
-            $('#filter_date_from').val('');
-            $('#filter_date_to').val('');
-            tender_table.ajax.reload();
-        };
-
-        window.reload_table = function() {
-            console.log('Reload table clicked');
-            tender_table.ajax.reload();
-        };
-
-        window.export_tender = function() {
-            alert('Export function - coming soon');
-        };
-
-        // Action button handlers dengan event delegation
-        $(document).on('click', '.btn-publish', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            var id = $(this).data('id');
-            console.log('Publish button clicked for ID:', id);
-
-            if (confirm('Publish tender dengan ID: ' + id + '?')) {
-                $.ajax({
-                        url: '<?= base_url("admin_tender/publish/") ?>' + id,
-                        type: 'POST',
-                        dataType: 'json'
-                    })
-                    .done(function(response) {
-                        if (response.status === 'success') {
-                            alert('Tender berhasil dipublish');
-                            tender_table.ajax.reload();
-                        } else {
-                            alert('Error: ' + response.message);
-                        }
-                    })
-                    .fail(function() {
-                        alert('Terjadi kesalahan sistem');
-                    });
-            }
-        });
-
-        $(document).on('click', '.btn-cancel', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            var id = $(this).data('id');
-            console.log('Cancel button clicked for ID:', id);
-
-            if (confirm('Cancel tender dengan ID: ' + id + '?')) {
-                $.ajax({
-                        url: '<?= base_url("admin_tender/cancel/") ?>' + id,
-                        type: 'POST',
-                        dataType: 'json'
-                    })
-                    .done(function(response) {
-                        if (response.status === 'success') {
-                            alert('Tender berhasil dibatalkan');
-                            tender_table.ajax.reload();
-                        } else {
-                            alert('Error: ' + response.message);
-                        }
-                    })
-                    .fail(function() {
-                        alert('Terjadi kesalahan sistem');
-                    });
-            }
-        });
-
-        // Manual test function
-        window.testManualHtml = function() {
-            console.log('Testing manual HTML insertion...');
-
-            // Insert test HTML ke table
-            var testHtml = `
-            <tr>
-                <td>999</td>
-                <td><strong>TEST</strong><br><small class="text-muted">Test Title</small></td>
-                <td><span class="text-muted">Test PR</span></td>
-                <td><span class="badge badge-info">Test Kategori</span></td>
-                <td>Rp 999.999</td>
-                <td><span class="text-primary">Test Date</span></td>
-                <td><span class="text-muted">Test Penawaran</span></td>
-                <td><span class="badge badge-primary">Test Status</span></td>
-                <td>Test Created</td>
-                <td><button class="btn btn-sm btn-info">Test Action</button></td>
-            </tr>
-        `;
-
-            $('#tender_table tbody').append(testHtml);
-            console.log('Manual HTML test inserted');
-        };
+        console.log('Page initialization complete');
     });
-    // Auto check setelah 3 detik
-    setTimeout(checkDataTableStatus, 3000);
+
+    // ========================================
+    // GLOBAL FUNCTIONS - SAME PATTERN AS OTHER VIEWS
+    // ========================================
+
+    function reload_table() {
+        table.ajax.reload();
+    }
+
+    function apply_filters() {
+        table.ajax.reload();
+    }
+
+    function clear_filters() {
+        $('#filter_status').val('');
+        $('#filter_category').val('');
+        $('#filter_date_from').val('');
+        $('#filter_date_to').val('');
+        table.ajax.reload();
+    }
+
+    function export_tender() {
+        var filters = {
+            status: $('#filter_status').val(),
+            category: $('#filter_category').val(),
+            date_from: $('#filter_date_from').val(),
+            date_to: $('#filter_date_to').val()
+        };
+
+        var queryString = $.param(filters);
+        var exportUrl = '<?= base_url("admin_tender/export") ?>?' + queryString;
+
+        window.location.href = exportUrl;
+    }
+
+    // ========================================
+    // ACTION FUNCTIONS - SAME PATTERN AS OTHER VIEWS
+    // ========================================
+
+    function publish_tender(id) {
+        if (confirm('Apakah Anda yakin ingin mempublikasi tender ini?')) {
+            $.ajax({
+                url: "<?= site_url('admin_tender/publish') ?>/" + id,
+                type: "POST",
+                dataType: "JSON",
+                success: function(response) {
+                    if (response.status === 'success') {
+                        alert('Tender berhasil dipublikasi!');
+                        table.ajax.reload();
+                    } else {
+                        alert('Error: ' + (response.message || 'Gagal mempublikasi tender'));
+                    }
+                },
+                error: function(xhr, status, error) {
+                    alert('Terjadi kesalahan sistem: ' + error);
+                }
+            });
+        }
+    }
+
+    function cancel_tender(id) {
+        if (confirm('Apakah Anda yakin ingin membatalkan tender ini?')) {
+            $.ajax({
+                url: "<?= site_url('admin_tender/cancel') ?>/" + id,
+                type: "POST",
+                dataType: "JSON",
+                success: function(response) {
+                    if (response.status === 'success') {
+                        alert('Tender berhasil dibatalkan!');
+                        table.ajax.reload();
+                    } else {
+                        alert('Error: ' + (response.message || 'Gagal membatalkan tender'));
+                    }
+                },
+                error: function(xhr, status, error) {
+                    alert('Terjadi kesalahan sistem: ' + error);
+                }
+            });
+        }
+    }
+
+    function view_detail(id) {
+        window.location.href = '<?= base_url("admin_tender/detail") ?>/' + id;
+    }
+
+    function edit_tender(id) {
+        window.location.href = '<?= base_url("admin_tender/edit") ?>/' + id;
+    }
+
+    function delete_tender(id) {
+        if (confirm('Apakah Anda yakin ingin menghapus tender ini?')) {
+            $.ajax({
+                url: "<?= site_url('admin_tender/delete') ?>/" + id,
+                type: "POST",
+                dataType: "JSON",
+                success: function(response) {
+                    if (response.status === 'success') {
+                        alert('Tender berhasil dihapus!');
+                        table.ajax.reload();
+                    } else {
+                        alert('Error: ' + (response.message || 'Gagal menghapus tender'));
+                    }
+                },
+                error: function(xhr, status, error) {
+                    alert('Terjadi kesalahan sistem: ' + error);
+                }
+            });
+        }
+    }
 </script>
