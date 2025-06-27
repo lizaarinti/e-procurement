@@ -907,6 +907,90 @@ class M_tender extends CI_Model
 
         return $this->db->get()->result();
     }
+
+    /**
+     * SIMPLE DATATABLES - Tambahkan ke M_tender.php
+     */
+    
+    // Kolom untuk DataTables Simple
+    var $column_order_simple = array(
+        'tender.id_tender',
+        'tender.tender_number', 
+        'tender.title',
+        'tender.jenis_pengadaan',
+        'tender.estimated_budget',
+        'tender.status',
+        'tender.submission_deadline',
+        'tender.created_at'
+    );
+    
+    var $column_search_simple = array(
+        'tender.tender_number',
+        'tender.title', 
+        'tender.jenis_pengadaan',
+        'tender.status'
+    );
+
+    /**
+     * Get datatables simple
+     */
+    public function get_datatables_simple()
+    {
+        $this->_get_datatables_query_simple();
+        if ($_POST['length'] != -1) {
+            $this->db->limit($_POST['length'], $_POST['start']);
+        }
+        $query = $this->db->get();
+        return $query->result();
+    }
+
+    public function count_filtered_simple()
+    {
+        $this->_get_datatables_query_simple();
+        $query = $this->db->get();
+        return $query->num_rows();
+    }
+
+    public function count_all_simple()
+    {
+        $this->db->from($this->table);
+        return $this->db->count_all_results();
+    }
+
+    private function _get_datatables_query_simple()
+    {
+        // Query sederhana tanpa JOIN
+        $this->db->select('tender.*');
+        $this->db->from($this->table);
+
+        // Search functionality
+        $i = 0;
+        foreach ($this->column_search_simple as $item) {
+            if ($_POST['search']['value']) {
+                if ($i === 0) {
+                    $this->db->group_start();
+                    $this->db->like($item, $_POST['search']['value']);
+                } else {
+                    $this->db->or_like($item, $_POST['search']['value']);
+                }
+
+                if (count($this->column_search_simple) - 1 == $i) {
+                    $this->db->group_end();
+                }
+            }
+            $i++;
+        }
+
+        // Order functionality
+        if (isset($_POST['order'])) {
+            $this->db->order_by($this->column_order_simple[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
+        } else {
+            $this->db->order_by('tender.created_at', 'DESC');
+        }
+    }
+
+    
+
 }
 
 /* End of file M_tender.php */
