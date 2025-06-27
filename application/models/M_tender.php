@@ -911,11 +911,11 @@ class M_tender extends CI_Model
     /**
      * SIMPLE DATATABLES - Tambahkan ke M_tender.php
      */
-    
+
     // Kolom untuk DataTables Simple
     var $column_order_simple = array(
         'tender.id_tender',
-        'tender.tender_number', 
+        'tender.tender_number',
         'tender.title',
         'tender.jenis_pengadaan',
         'tender.estimated_budget',
@@ -923,10 +923,10 @@ class M_tender extends CI_Model
         'tender.submission_deadline',
         'tender.created_at'
     );
-    
+
     var $column_search_simple = array(
         'tender.tender_number',
-        'tender.title', 
+        'tender.title',
         'tender.jenis_pengadaan',
         'tender.status'
     );
@@ -989,8 +989,403 @@ class M_tender extends CI_Model
         }
     }
 
-    
+    // Kolom untuk DataTables Admin
+    var $column_order_admin = array(
+        'tender.id_tender',
+        'tender.tender_number',
+        'tender.title',
+        'pr_non.pr_number',        // PR Number
+        'tender.jenis_pengadaan',  // Kategori
+        'tender.estimated_budget', // Budget
+        'tender.submission_deadline', // Deadline
+        'tender.status',           // Status
+        'tender.created_at'        // Dibuat
+    );
 
+    var $column_search_admin = array(
+        'tender.tender_number',
+        'tender.title',
+        'pr_non.pr_number',
+        'tender.jenis_pengadaan',
+        'tender.status'
+    );
+
+    /**
+     * Get datatables for admin (show all tenders) - WORKING VERSION
+     */
+    public function get_datatables_admin()
+    {
+        try {
+            $this->_get_datatables_query_admin();
+            if ($_POST['length'] != -1) {
+                $this->db->limit($_POST['length'], $_POST['start']);
+            }
+            $query = $this->db->get();
+            return $query->result();
+        } catch (Exception $e) {
+            // Fallback ke query simple jika error
+            log_message('error', 'get_datatables_admin error: ' . $e->getMessage());
+            return $this->get_datatables_admin_simple();
+        }
+    }
+
+    /**
+     * Count filtered records for admin datatables
+     */
+    public function count_filtered_admin()
+    {
+        try {
+            $this->_get_datatables_query_admin();
+            $query = $this->db->get();
+            return $query->num_rows();
+        } catch (Exception $e) {
+            return $this->count_filtered_admin_simple();
+        }
+    }
+
+    /**
+     * Count all records for admin datatables
+     */
+    public function count_all_admin()
+    {
+        $this->db->from($this->table);
+        return $this->db->count_all_results();
+    }
+
+    /**
+     * Private method untuk build query admin datatables
+     */
+    private function _get_datatables_query_admin()
+    {
+        // Select dengan JOIN yang aman - hanya gunakan tabel yang pasti ada
+        $this->db->select('
+            tender.*,
+            pr_non.pr_number,
+            pr_non.document_date as pr_date,
+            pr_non.total_pengajuan,
+            user.nama as created_by_name
+        ');
+
+        $this->db->from($this->table);
+
+        // JOIN hanya dengan tabel yang sudah terbukti ada
+        $this->db->join(
+            'pengajuan_pembelian_non_investasi pr_non',
+            'pr_non.id_pengajuan_pembelian_non_investasi = tender.id_pengajuan_pembelian_non_investasi',
+            'left'
+        );
+
+        $this->db->join(
+            'user',
+            'user.user_id = tender.created_by',
+            'left'
+        );
+
+        // Apply filters dari POST data
+        $this->_apply_admin_filters();
+
+        // Search functionality
+        $i = 0;
+        foreach ($this->column_search_admin as $item) {
+            if (!empty($_POST['search']['value'])) {
+                if ($i === 0) {
+                    $this->db->group_start();
+                    $this->db->like($item, $_POST['search']['value']);
+                } else {
+                    $this->db->or_like($item, $_POST['search']['value']);
+                }
+
+                if (count($this->column_search_admin) - 1 == $i) {
+                    $this->db->group_end();
+                }
+            }
+            $i++;
+        }
+
+        // Order functionality
+        if (isset($_POST['order'])) {
+            $order_column = $_POST['order']['0']['column'];
+            $order_direction = $_POST['order']['0']['dir'];
+
+            if (isset($this->column_order_admin[$order_column])) {
+                $this->db->order_by($this->column_order_admin[$order_column], $order_direction);
+            }
+        } else {
+            // Default order
+            $this->db->order_by('tender.created_at', 'DESC');
+        }
+    }
+
+    /**
+     * Apply filters untuk admin datatables
+     */
+    private function _apply_admin_filters()
+    {
+        // Filter by Status
+        if (!empty($_POST['filter_status'])) {
+            $this->db->where('tender.status', $_POST['filter_status']);
+        }
+
+        // Filter by Category/Jenis Pengadaan
+        if (!empty($_POST['filter_category'])) {
+            $this->db->where('tender.jenis_pengadaan', $_POST['filter_category']);
+        }
+
+        // Filter by Date Range
+        if (!empty($_POST['filter_date_from'])) {
+            $this->db->where('DATE(tender.created_at) >=', $_POST['filter_date_from']);
+        }
+
+        if (!empty($_POST['filter_date_to'])) {
+            $this->db->where('DATE(tender.created_at) <=', $_POST['filter_date_to']);
+        }
+    }
+
+    /**
+     * FALLBACK - Method admin simple jika query kompleks gagal
+     */
+    public function get_datatables_admin_simple()
+    {
+        $this->_get_datatables_query_admin_simple();
+        if ($_POST['length'] != -1) {
+            $this->db->limit($_POST['length'], $_POST['start']);
+        }
+        $query = $this->db->get();
+        return $query->result();
+    }
+
+    public function count_filtered_admin_simple()
+    {
+        $this->_get_datatables_query_admin_simple();
+        $query = $this->db->get();
+        return $query->num_rows();
+    }
+
+    private function _get_datatables_query_admin_simple()
+    {
+        // Query tanpa JOIN - hanya tabel tender
+        $this->db->select('tender.*');
+        $this->db->from($this->table);
+
+        // Apply filters
+        $this->_apply_admin_filters_simple();
+
+        // Search functionality - hanya pada kolom tender
+        if (!empty($_POST['search']['value'])) {
+            $search = $_POST['search']['value'];
+            $this->db->group_start();
+            $this->db->like('tender.tender_number', $search);
+            $this->db->or_like('tender.title', $search);
+            $this->db->or_like('tender.jenis_pengadaan', $search);
+            $this->db->or_like('tender.status', $search);
+            $this->db->group_end();
+        }
+
+        // Order functionality
+        if (isset($_POST['order'])) {
+            $order_column = $_POST['order']['0']['column'];
+            $order_direction = $_POST['order']['0']['dir'];
+
+            $simple_columns = array(
+                0 => 'tender.id_tender',
+                1 => 'tender.tender_number',
+                2 => 'tender.title',
+                3 => 'tender.jenis_pengadaan',
+                4 => 'tender.estimated_budget',
+                5 => 'tender.submission_deadline',
+                6 => 'tender.status',
+                7 => 'tender.created_at'
+            );
+
+            if (isset($simple_columns[$order_column])) {
+                $this->db->order_by($simple_columns[$order_column], $order_direction);
+            }
+        } else {
+            $this->db->order_by('tender.created_at', 'DESC');
+        }
+    }
+
+    private function _apply_admin_filters_simple()
+    {
+        // Filter sederhana tanpa JOIN
+        if (!empty($_POST['filter_status'])) {
+            $this->db->where('tender.status', $_POST['filter_status']);
+        }
+
+        if (!empty($_POST['filter_category'])) {
+            $this->db->where('tender.jenis_pengadaan', $_POST['filter_category']);
+        }
+
+        if (!empty($_POST['filter_date_from'])) {
+            $this->db->where('DATE(tender.created_at) >=', $_POST['filter_date_from']);
+        }
+
+        if (!empty($_POST['filter_date_to'])) {
+            $this->db->where('DATE(tender.created_at) <=', $_POST['filter_date_to']);
+        }
+    }
+
+    /**
+     * Count quotations for a tender
+     */
+    public function count_quotations($id_tender)
+    {
+        // Cek apakah tabel vendor_quotations ada
+        if ($this->db->table_exists('vendor_quotations')) {
+            $this->db->where('id_tender', $id_tender);
+            $this->db->where('submission_status', 'submitted');
+            return $this->db->count_all_results('vendor_quotations');
+        }
+
+        // Jika tabel tidak ada, return 0
+        return 0;
+    }
+
+    /**
+     * Get tender quotations for detail view
+     */
+    public function get_tender_quotations($id_tender)
+    {
+        if ($this->db->table_exists('vendor_quotations')) {
+            $this->db->select('vq.*, v.company_name, v.contact_person, v.email');
+            $this->db->from('vendor_quotations vq');
+            $this->db->join('vendor v', 'v.id_vendor = vq.id_vendor', 'left');
+            $this->db->where('vq.id_tender', $id_tender);
+            $this->db->order_by('vq.total_price', 'ASC');
+
+            return $this->db->get()->result();
+        }
+
+        return array();
+    }
+
+    // /**
+    //  * Get tender documents - dengan fallback
+    //  */
+    // public function get_tender_documents($id_tender)
+    // {
+    //     if ($this->db->table_exists('tender_documents')) {
+    //         $this->db->select('*');
+    //         $this->db->from('tender_documents');
+    //         $this->db->where('id_tender', $id_tender);
+    //         $this->db->order_by('created_at', 'ASC');
+
+    //         return $this->db->get()->result();
+    //     }
+
+    //     return array();
+    // }
+
+    // /**
+    //  * Override get_tender_statistics dengan format yang kompatibel
+    //  */
+    // public function get_tender_statistics()
+    // {
+    //     $stats = array();
+
+    //     // Total tenders
+    //     $stats['total_tenders'] = $this->db->count_all($this->table);
+
+    //     // Count by status - set default values first
+    //     $stats['draft_count'] = 0;
+    //     $stats['published_count'] = 0;
+    //     $stats['submission_open_count'] = 0;
+    //     $stats['evaluation_count'] = 0;
+    //     $stats['awarded_count'] = 0;
+    //     $stats['cancelled_count'] = 0;
+
+    //     // Get actual counts
+    //     $this->db->select('status, COUNT(*) as count');
+    //     $this->db->from($this->table);
+    //     $this->db->group_by('status');
+    //     $status_result = $this->db->get()->result();
+
+    //     // Fill actual counts
+    //     foreach ($status_result as $row) {
+    //         $stats[$row->status . '_count'] = $row->count;
+    //     }
+
+    //     // Active tenders (published dan submission_open)
+    //     $this->db->where_in('status', array('published', 'submission_open'));
+    //     $this->db->where('submission_deadline >', date('Y-m-d H:i:s'));
+    //     $stats['active_count'] = $this->db->count_all_results($this->table);
+
+    //     return $stats;
+    // }
+
+    /**
+     * Method untuk cek struktur tabel - debugging
+     */
+    public function check_table_structure()
+    {
+        $result = array();
+
+        // Cek tabel tender
+        $result['tender'] = $this->db->list_fields('tender');
+
+        // Cek tabel pengajuan_pembelian_non_investasi
+        if ($this->db->table_exists('pengajuan_pembelian_non_investasi')) {
+            $result['pr_non_investasi'] = $this->db->list_fields('pengajuan_pembelian_non_investasi');
+        } else {
+            $result['pr_non_investasi'] = 'TABLE_NOT_EXISTS';
+        }
+
+        // Cek tabel pengajuan_pembelian_investasi
+        if ($this->db->table_exists('pengajuan_pembelian_investasi')) {
+            $result['pr_investasi'] = $this->db->list_fields('pengajuan_pembelian_investasi');
+        } else {
+            $result['pr_investasi'] = 'TABLE_NOT_EXISTS';
+        }
+
+        // Cek tabel user
+        if ($this->db->table_exists('user')) {
+            $result['user'] = $this->db->list_fields('user');
+        } else {
+            $result['user'] = 'TABLE_NOT_EXISTS';
+        }
+
+        // Cek tabel vendor_quotations
+        if ($this->db->table_exists('vendor_quotations')) {
+            $result['vendor_quotations'] = $this->db->list_fields('vendor_quotations');
+        } else {
+            $result['vendor_quotations'] = 'TABLE_NOT_EXISTS';
+        }
+
+        return $result;
+    }
+
+    /**
+     * Test method untuk debugging
+     */
+    public function test_admin_datatables()
+    {
+        // Set minimal POST data untuk testing
+        $_POST['start'] = 0;
+        $_POST['length'] = 5;
+        $_POST['search'] = array('value' => '');
+        $_POST['order'] = array(array('column' => 8, 'dir' => 'desc'));
+
+        try {
+            $result = $this->get_datatables_admin();
+            $count_all = $this->count_all_admin();
+            $count_filtered = $this->count_filtered_admin();
+
+            return array(
+                'status' => 'success',
+                'data_count' => count($result),
+                'total_records' => $count_all,
+                'filtered_records' => $count_filtered,
+                'sample_data' => $result,
+                'last_query' => $this->db->last_query()
+            );
+        } catch (Exception $e) {
+            return array(
+                'status' => 'error',
+                'message' => $e->getMessage(),
+                'last_query' => $this->db->last_query()
+            );
+        }
+    }
 }
 
 /* End of file M_tender.php */
