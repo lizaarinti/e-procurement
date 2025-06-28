@@ -27,7 +27,7 @@
                             <h4 class="page-title">Selamat Datang <span class="text-primary"><?= isset($app['nama']) ? $app['nama'] : 'User' ?>!</span></h4>
                             <span>Anda login sebagai</span><br><br>
                             <strong class="text-primary">
-                                <?php 
+                                <?php
                                 if (isset($app['nm_unit_level'])) {
                                     echo $app['nm_unit_level'] . ' ' . ($app['nm_unit_kerja_sub'] ?? '') . ' ' . ($app['nm_unit_usaha'] ?? '');
                                 } else {
@@ -199,13 +199,13 @@
                             <h6>Recent Vendor Registrations</h6>
                             <?php if (isset($recent_vendor_registrations) && !empty($recent_vendor_registrations)): ?>
                                 <?php foreach ($recent_vendor_registrations as $vendor): ?>
-                                <div class="border-bottom pb-2 mb-2">
-                                    <small class="text-muted"><?= date('d/m/Y', strtotime($vendor['created_at'] ?? date('Y-m-d'))) ?></small>
-                                    <p class="mb-1"><?= $vendor['company_name'] ?? 'Vendor Company' ?></p>
-                                    <span class="badge badge-<?= ($vendor['registration_status'] ?? 'pending') == 'pending' ? 'warning' : 'success' ?>">
-                                        <?= ucfirst($vendor['registration_status'] ?? 'pending') ?>
-                                    </span>
-                                </div>
+                                    <div class="border-bottom pb-2 mb-2">
+                                        <small class="text-muted"><?= date('d/m/Y', strtotime($vendor['created_at'] ?? date('Y-m-d'))) ?></small>
+                                        <p class="mb-1"><?= $vendor['company_name'] ?? 'Vendor Company' ?></p>
+                                        <span class="badge badge-<?= ($vendor['registration_status'] ?? 'pending') == 'pending' ? 'warning' : 'success' ?>">
+                                            <?= ucfirst($vendor['registration_status'] ?? 'pending') ?>
+                                        </span>
+                                    </div>
                                 <?php endforeach; ?>
                             <?php else: ?>
                                 <p class="text-muted">Tidak ada registrasi vendor terbaru</p>
@@ -215,13 +215,13 @@
                             <h6>Recent Pengajuan</h6>
                             <?php if (isset($recent_pengajuan) && !empty($recent_pengajuan)): ?>
                                 <?php foreach ($recent_pengajuan as $pengajuan): ?>
-                                <div class="border-bottom pb-2 mb-2">
-                                    <small class="text-muted"><?= date('d/m/Y', strtotime($pengajuan['created_at'] ?? date('Y-m-d'))) ?></small>
-                                    <p class="mb-1"><?= $pengajuan['nama_barang'] ?? 'Pengajuan Item' ?></p>
-                                    <span class="badge badge-<?= ($pengajuan['status'] ?? 'pending') == 'pending' ? 'warning' : 'success' ?>">
-                                        <?= ucfirst($pengajuan['status'] ?? 'pending') ?>
-                                    </span>
-                                </div>
+                                    <div class="border-bottom pb-2 mb-2">
+                                        <small class="text-muted"><?= date('d/m/Y', strtotime($pengajuan['created_at'] ?? date('Y-m-d'))) ?></small>
+                                        <p class="mb-1"><?= $pengajuan['nama_barang'] ?? 'Pengajuan Item' ?></p>
+                                        <span class="badge badge-<?= ($pengajuan['status'] ?? 'pending') == 'pending' ? 'warning' : 'success' ?>">
+                                            <?= ucfirst($pengajuan['status'] ?? 'pending') ?>
+                                        </span>
+                                    </div>
                                 <?php endforeach; ?>
                             <?php else: ?>
                                 <p class="text-muted">Tidak ada pengajuan terbaru</p>
@@ -231,17 +231,17 @@
 
                     <!-- Pending Actions -->
                     <?php if (isset($pending_approvals) && !empty($pending_approvals)): ?>
-                    <div class="mt-4">
-                        <h6>Pending Actions</h6>
-                        <?php foreach ($pending_approvals as $action): ?>
-                        <div class="alert alert-warning">
-                            <strong><?= $action['count'] ?></strong> <?= $action['title'] ?>
-                            <a href="<?= base_url($action['url']) ?>" class="btn btn-sm btn-outline-primary ml-2">
-                                Lihat <i class="mdi mdi-arrow-right"></i>
-                            </a>
+                        <div class="mt-4">
+                            <h6>Pending Actions</h6>
+                            <?php foreach ($pending_approvals as $action): ?>
+                                <div class="alert alert-warning">
+                                    <strong><?= $action['count'] ?></strong> <?= $action['title'] ?>
+                                    <a href="<?= base_url($action['url']) ?>" class="btn btn-sm btn-outline-primary ml-2">
+                                        Lihat <i class="mdi mdi-arrow-right"></i>
+                                    </a>
+                                </div>
+                            <?php endforeach; ?>
                         </div>
-                        <?php endforeach; ?>
-                    </div>
                     <?php endif; ?>
 
                 <?php elseif (isset($role_type) && $role_type == 'pengaju'): ?>
@@ -260,16 +260,16 @@
                                 </thead>
                                 <tbody>
                                     <?php foreach ($my_recent_pengajuan as $pengajuan): ?>
-                                    <tr>
-                                        <td><?= $pengajuan['pr_number'] ?? $pengajuan['no_pengajuan'] ?? 'N/A' ?></td>
-                                        <td><?= $pengajuan['nama_barang'] ?? 'Item pengajuan' ?></td>
-                                        <td>
-                                            <span class="badge badge-<?= ($pengajuan['status'] ?? 'pending') == 'pending' ? 'warning' : 'success' ?>">
-                                                <?= ucfirst($pengajuan['status'] ?? 'pending') ?>
-                                            </span>
-                                        </td>
-                                        <td><?= date('d/m/Y', strtotime($pengajuan['created_at'] ?? $pengajuan['document_date'] ?? date('Y-m-d'))) ?></td>
-                                    </tr>
+                                        <tr>
+                                            <td><?= $pengajuan['pr_number'] ?? $pengajuan['no_pengajuan'] ?? 'N/A' ?></td>
+                                            <td><?= $pengajuan['nama_barang'] ?? 'Item pengajuan' ?></td>
+                                            <td>
+                                                <span class="badge badge-<?= ($pengajuan['status'] ?? 'pending') == 'pending' ? 'warning' : 'success' ?>">
+                                                    <?= ucfirst($pengajuan['status'] ?? 'pending') ?>
+                                                </span>
+                                            </td>
+                                            <td><?= date('d/m/Y', strtotime($pengajuan['created_at'] ?? $pengajuan['document_date'] ?? date('Y-m-d'))) ?></td>
+                                        </tr>
                                     <?php endforeach; ?>
                                 </tbody>
                             </table>
@@ -304,3 +304,5 @@
         </div>
     </div>
 </div>
+
+<?php $this->load->view('templates/includes/footer') ?>

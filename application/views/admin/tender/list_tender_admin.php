@@ -41,41 +41,6 @@
         }, 300);
     });
 
-    // Manual MetisMenu implementation
-    function initManualMetisMenu() {
-        console.log('🔧 Initializing manual MetisMenu...');
-
-        // Handle click events untuk parent menus dengan submenu
-        $('#side-menu > li > a').off('click').on('click', function(e) {
-            var $link = $(this);
-            var $li = $link.parent();
-            var $submenu = $li.find('.nav-second-level');
-
-            // Jika ada submenu dan href adalah "#" atau javascript:void(0)
-            if ($submenu.length > 0 && ($link.attr('href') === '#' || $link.attr('href') === 'javascript: void(0);')) {
-                e.preventDefault();
-
-                console.log('Toggling menu:', $link.find('span').text().trim());
-
-                // Close other submenus
-                $('#side-menu > li').not($li).each(function() {
-                    $(this).removeClass('mm-active');
-                    $(this).find('.nav-second-level').removeClass('mm-show').slideUp(200);
-                });
-
-                // Toggle current submenu
-                if ($li.hasClass('mm-active')) {
-                    $li.removeClass('mm-active');
-                    $submenu.removeClass('mm-show').slideUp(200);
-                } else {
-                    $li.addClass('mm-active');
-                    $submenu.addClass('mm-show').slideDown(200);
-                }
-            }
-        });
-
-        console.log('✅ Manual MetisMenu initialized');
-    }
 
     // Function untuk activate tender menu
     function activateTenderMenu() {
@@ -126,69 +91,7 @@
    SOLUSI 2: CSS FIX - Pastikan sidebar styling benar tanpa plugin
    ================================================================= */
 
-    /* Basic metismenu styles */
-    .metismenu {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-    }
-
-    .metismenu .nav-second-level {
-        display: none;
-        list-style: none;
-        padding-left: 0;
-        margin: 0;
-    }
-
-    .metismenu .mm-show,
-    .metismenu .mm-active>.nav-second-level {
-        display: block !important;
-    }
-
-    .metismenu .mm-active>a,
-    .metismenu .active {
-        color: #5369f8 !important;
-        background-color: rgba(83, 105, 248, 0.1) !important;
-    }
-
-    .metismenu .nav-second-level .mm-active>a,
-    .metismenu .nav-second-level .active {
-        color: #5369f8 !important;
-        background-color: rgba(83, 105, 248, 0.15) !important;
-        font-weight: 500 !important;
-    }
-
-    /* Menu arrow animation */
-    .metismenu .menu-arrow {
-        float: right;
-        transition: transform 0.3s ease;
-    }
-
-    .metismenu .mm-active>a>.menu-arrow {
-        transform: rotate(90deg);
-    }
-
-    /* Submenu styling */
-    .metismenu .nav-second-level li a {
-        padding: 8px 20px 8px 50px;
-        color: #6c757d;
-        display: block;
-        text-decoration: none;
-        border-left: 3px solid transparent;
-    }
-
-    .metismenu .nav-second-level li a:hover {
-        color: #5369f8;
-        background-color: rgba(83, 105, 248, 0.1);
-    }
-
-    .metismenu .nav-second-level li.mm-active>a,
-    .metismenu .nav-second-level li>a.active {
-        color: #5369f8 !important;
-        background-color: rgba(83, 105, 248, 0.15) !important;
-        border-left-color: #5369f8 !important;
-        font-weight: 600 !important;
-    }
+   
 
     /* Animation for slide */
     .nav-second-level {
@@ -558,6 +461,8 @@
         </div>
     </div>
 </div>
+
+ <?php $this->load->view('templates/includes/footer') ?>
 
 <script>
     // Override/fix metismenu untuk halaman tender

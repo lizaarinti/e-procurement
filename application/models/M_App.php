@@ -62,7 +62,6 @@ class M_App extends CI_Model
             vendor.address as vendor_address,
             vendor.registration_status,
             
-            # TAMBAHAN: Default values untuk field yang diharapkan dashboard
             vendor.company_name as nama,
             vendor.contact_person as nik,
             vendor.company_name as nama_panggilan,

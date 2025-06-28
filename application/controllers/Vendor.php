@@ -43,27 +43,66 @@ class Vendor extends CI_Controller
         }
 
         $data['title'] = 'Dashboard Vendor';
-        $data['app'] = $this->App->aplikasi();
+
+        // FIXED: Coba ambil app data, jika null buat manual
+        try {
+            $app_data = $this->App->aplikasi();
+
+            // Jika app data null atau tidak lengkap, buat manual
+            if (!$app_data || !isset($app_data['nama'])) {
+                $app_data = $this->_create_vendor_app_data($vendor);
+            }
+
+            $data['app'] = $app_data;
+        } catch (Exception $e) {
+            log_message('error', 'Error loading app data: ' . $e->getMessage());
+            // Buat app data manual untuk vendor
+            $data['app'] = $this->_create_vendor_app_data($vendor);
+        }
+
         $data['vendor'] = $vendor;
         $data['role_type'] = 'vendor'; // Identifier untuk conditional content
 
-        // Get vendor-specific statistics
-        $data['total_proposals'] = $this->_count_vendor_proposals($vendor->id_vendor);
-        $data['active_proposals'] = $this->_count_active_proposals($vendor->id_vendor);
-        $data['won_tenders'] = $this->_count_won_tenders($vendor->id_vendor);
-        $data['available_tenders'] = $this->_count_available_tenders_for_vendor($vendor->business_category);
+        // Get vendor-specific statistics with error handling
+        try {
+            $data['total_proposals'] = $this->_count_vendor_proposals($vendor->id_vendor);
+            $data['active_proposals'] = $this->_count_active_proposals($vendor->id_vendor);
+            $data['won_tenders'] = $this->_count_won_tenders($vendor->id_vendor);
+            $data['available_tenders'] = $this->_count_available_tenders_for_vendor($vendor->business_category);
+        } catch (Exception $e) {
+            log_message('error', 'Error loading vendor statistics: ' . $e->getMessage());
+            // Default values jika error
+            $data['total_proposals'] = 0;
+            $data['active_proposals'] = 0;
+            $data['won_tenders'] = 0;
+            $data['available_tenders'] = 0;
+        }
 
-        // Get vendor-specific data
-        $data['my_recent_proposals'] = $this->_get_recent_proposals($vendor->id_vendor);
-        $data['available_tender_list'] = $this->_get_available_tenders_for_vendor($vendor->business_category);
-        $data['recent_notifications'] = $this->_get_vendor_notifications($vendor->id_vendor);
-        $data['profile_completion'] = $this->_check_profile_completion($vendor);
+        // Get vendor-specific data with error handling
+        try {
+            $data['my_recent_proposals'] = $this->_get_recent_proposals($vendor->id_vendor);
+            $data['available_tender_list'] = $this->_get_available_tenders_for_vendor($vendor->business_category);
+            $data['recent_notifications'] = $this->_get_vendor_notifications($vendor->id_vendor);
+            $data['profile_completion'] = $this->_check_profile_completion($vendor);
+        } catch (Exception $e) {
+            log_message('error', 'Error loading vendor data: ' . $e->getMessage());
+            // Default values jika error
+            $data['my_recent_proposals'] = array();
+            $data['available_tender_list'] = array();
+            $data['recent_notifications'] = array();
+            $data['profile_completion'] = array(
+                'percentage' => 50,
+                'completed_fields' => 3,
+                'total_fields' => 7,
+                'missing_fields' => array()
+            );
+        }
 
         // Registration status check
-        if ($vendor->registration_status != 'active') {
+        if (isset($vendor->registration_status) && $vendor->registration_status != 'active') {
             $data['registration_pending'] = true;
             $data['registration_status'] = $vendor->registration_status;
-            $data['rejection_reason'] = $vendor->rejection_reason;
+            $data['rejection_reason'] = isset($vendor->rejection_reason) ? $vendor->rejection_reason : '';
         } else {
             $data['registration_pending'] = false;
         }
@@ -72,45 +111,135 @@ class Vendor extends CI_Controller
             // MENGGUNAKAN TEMPLATE YANG SAMA dengan admin
             $this->template->load('templates/master', 'admin/dashboard', $data);
         } catch (Exception $e) {
-            log_message('error', 'Error loading vendor dashboard: ' . $e->getMessage());
+            log_message('error', 'Error loading vendor dashboard template: ' . $e->getMessage());
 
-            // Fallback jika ada error
+            // Fallback - buat dashboard sederhana
             $this->load->view('vendor/dashboard_simple', $data);
         }
+    }
+
+    /**
+     * FIXED: Create manual app data untuk vendor jika App->aplikasi() return null
+     */
+    private function _create_vendor_app_data($vendor)
+    {
+        // Get application data dari database
+        $this->db->select('*');
+        $this->db->from('_application');
+        $this->db->where('id_application', 1); // Default application
+        $app_basic = $this->db->get()->row_array();
+
+        if (!$app_basic) {
+            // Jika tabel _application juga tidak ada data, buat default
+            $app_basic = array(
+                'nm_application' => 'E-Procurement System',
+                'nm_perusahaan' => 'E-Procurement BTM',
+                'alamat' => '',
+                'kel' => '',
+                'kec' => '',
+                'kab_kota' => '',
+                'prov' => '',
+                'email' => '',
+                'website' => '',
+                'logo' => '',
+                'favicon' => ''
+            );
+        }
+
+        // Combine dengan vendor data
+        return array_merge($app_basic, array(
+            // User data dari vendor
+            'user_id' => $vendor->user_id,
+            'nama_user' => $vendor->company_name,
+            'email_user' => $vendor->email,
+            'image_user' => null,
+            'is_active_user' => 1,
+            'date_created_user' => null,
+
+            // Role data
+            'role' => 'Vendor',
+            'role_id' => 5,
+
+            // Vendor specific data
+            'id_vendor' => $vendor->id_vendor,
+            'company_name' => $vendor->company_name,
+            'contact_person' => $vendor->contact_person,
+            'phone' => $vendor->phone,
+            'vendor_address' => $vendor->address,
+            'registration_status' => $vendor->registration_status,
+
+            // Default values untuk compatibility dengan template
+            'nama' => $vendor->company_name,
+            'nik' => $vendor->contact_person ?: '',
+            'nama_panggilan' => $vendor->company_name,
+            'nm_unit_level' => 'Vendor',
+            'nm_unit_kerja_sub' => 'External',
+            'nm_unit_usaha' => 'Vendor Portal',
+            'nm_unit_organisasi' => 'External Partners',
+            'nm_unit_kerja' => 'External',
+            'nm_unit_bisnis' => 'External',
+            'id_unit_usaha' => '',
+            'id_unit_level' => '',
+            'id_unit_kerja' => '',
+            'id_unit_kerja_sub' => '',
+            'id_unit_organisasi' => '',
+            'id_unit_bisnis' => '',
+            'image' => $vendor->contact_person
+        ));
     }
 
     // Helper methods untuk vendor dashboard data
     private function _count_vendor_proposals($id_vendor)
     {
+        // FIXED: Gunakan tabel vendor_quotation, bukan vendor_proposal
+        if (!$this->db->table_exists('vendor_quotation')) {
+            return 0; // Return 0 jika tabel belum ada
+        }
+
         $this->db->where('id_vendor', $id_vendor);
-        return $this->db->count_all_results('vendor_proposal');
+        return $this->db->count_all_results('vendor_quotation');
     }
 
     private function _count_active_proposals($id_vendor)
     {
+        // FIXED: Gunakan tabel vendor_quotation dan kolom submission_status
+        if (!$this->db->table_exists('vendor_quotation')) {
+            return 0; // Return 0 jika tabel belum ada
+        }
+
         $this->db->where('id_vendor', $id_vendor);
-        $this->db->where('status', 'submitted');
-        return $this->db->count_all_results('vendor_proposal');
+        $this->db->where('submission_status', 'submitted'); // FIXED: kolom yang benar
+        return $this->db->count_all_results('vendor_quotation');
     }
 
     private function _count_won_tenders($id_vendor)
     {
+        // FIXED: Gunakan tabel vendor_quotation dan kolom is_winner
+        if (!$this->db->table_exists('vendor_quotation')) {
+            return 0; // Return 0 jika tabel belum ada
+        }
+
         $this->db->where('id_vendor', $id_vendor);
-        $this->db->where('status', 'won');
-        return $this->db->count_all_results('vendor_proposal');
+        $this->db->where('is_winner', true); // FIXED: kolom yang benar
+        return $this->db->count_all_results('vendor_quotation');
     }
 
     private function _count_available_tenders_for_vendor($business_category)
     {
+        // Check jika tabel tender ada
+        if (!$this->db->table_exists('tender')) {
+            return 0; // Return 0 jika tabel belum ada
+        }
+
         $categories = explode(',', $business_category);
 
-        $this->db->where('status', 'active');
-        $this->db->where('submission_deadline >', date('Y-m-d H:i:s')); // FIXED: submission_deadline
+        // FIXED: Gunakan status yang ada di tabel tender
+        $this->db->where('status', 'published'); // atau 'submission_open'
+        $this->db->where('submission_deadline >', date('Y-m-d H:i:s'));
 
         if (!empty($categories)) {
             $this->db->group_start();
             foreach ($categories as $category) {
-                // FIXED: Gunakan kolom yang ada di tabel tender
                 $this->db->or_where('jenis_pengadaan', trim($category));
             }
             $this->db->group_end();
@@ -126,9 +255,20 @@ class Vendor extends CI_Controller
             return array(); // Return empty jika tabel belum ada
         }
 
-        $this->db->select('vendor_quotation.*, tender.title as tender_title, tender.submission_deadline'); // FIXED: submission_deadline
+        // Check jika tabel tender ada
+        if (!$this->db->table_exists('tender')) {
+            // Return data quotation saja tanpa join
+            $this->db->select('vendor_quotation.*');
+            $this->db->from('vendor_quotation');
+            $this->db->where('vendor_quotation.id_vendor', $id_vendor);
+            $this->db->order_by('vendor_quotation.submitted_at', 'DESC');
+            $this->db->limit($limit);
+            return $this->db->get()->result_array();
+        }
+
+        $this->db->select('vendor_quotation.*, tender.title as tender_title, tender.submission_deadline');
         $this->db->from('vendor_quotation');
-        $this->db->join('tender', 'tender.id_tender = vendor_quotation.id_tender');
+        $this->db->join('tender', 'tender.id_tender = vendor_quotation.id_tender', 'left');
         $this->db->where('vendor_quotation.id_vendor', $id_vendor);
         $this->db->order_by('vendor_quotation.submitted_at', 'DESC');
         $this->db->limit($limit);
@@ -137,21 +277,26 @@ class Vendor extends CI_Controller
 
     private function _get_available_tenders_for_vendor($business_category, $limit = 5)
     {
+        // Check jika tabel tender ada
+        if (!$this->db->table_exists('tender')) {
+            return array(); // Return empty jika tabel belum ada
+        }
+
         $categories = explode(',', $business_category);
 
-        $this->db->where('status', 'active');
-        $this->db->where('submission_deadline >', date('Y-m-d H:i:s')); // FIXED: submission_deadline
+        // FIXED: Gunakan status yang ada di tabel tender
+        $this->db->where('status', 'published'); // atau 'submission_open'
+        $this->db->where('submission_deadline >', date('Y-m-d H:i:s'));
 
         if (!empty($categories)) {
             $this->db->group_start();
             foreach ($categories as $category) {
-                // FIXED: Gunakan kolom yang ada di tabel tender
                 $this->db->or_where('jenis_pengadaan', trim($category));
             }
             $this->db->group_end();
         }
 
-        $this->db->order_by('submission_deadline', 'ASC'); // FIXED: submission_deadline
+        $this->db->order_by('submission_deadline', 'ASC');
         $this->db->limit($limit);
         return $this->db->get('tender')->result_array();
     }
