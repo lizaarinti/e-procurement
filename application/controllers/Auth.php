@@ -27,7 +27,7 @@ class Auth extends CI_Controller
         }
     }
 
- 	private function _login()
+    private function _login()
     {
         $email      = $this->input->post('email');
         $password   = $this->input->post('password');
@@ -38,18 +38,40 @@ class Auth extends CI_Controller
         if ($user) {
             // jika usernya aktif
             if ($user['is_active'] == 1) {
-                // cek password
-                if (password_verify($password, $user['password'])) {
+                // cek password - SUPPORT BOTH MD5 (existing) and password_verify (new)
+                $password_valid = false;
+                
+                // Check if password is MD5 hash (32 chars) or bcrypt hash
+                if (strlen($user['password']) == 32) {
+                    // MD5 hash - untuk existing users
+                    $password_valid = (md5($password) === $user['password']);
+                } else {
+                    // bcrypt hash - untuk new users
+                    $password_valid = password_verify($password, $user['password']);
+                }
+                
+                if ($password_valid) {
+                    // BASIC SESSION DATA - YANG PASTI ADA UNTUK SEMUA USER
                     $data = [
+                        'user_id'         => $user['user_id'],
                         'email'           => $user['email'],
                         'role_id'         => $user['role_id'],
-                        'id_application'  => $user['id_application'],
-                        'id_pegawai'      => $user['id_pegawai']
+                        'id_application'  => $user['id_application']
                     ];
+                    
+                    // CONDITIONAL DATA - HANYA UNTUK USER INTERNAL (ROLE 1-4)
+                    if (in_array($user['role_id'], [1, 2, 3, 4]) && !empty($user['id_pegawai'])) {
+                        $data['id_pegawai'] = $user['id_pegawai'];
+                    }
+                    
                     $this->session->set_userdata($data);
-                    if ($user['role_id'] == 1) {
-                        redirect('dashboard');
+                    
+                    // REDIRECT BERDASARKAN ROLE
+                    if ($user['role_id'] == 5) {
+                        // Vendor - redirect ke vendor dashboard
+                        redirect('vendor/dashboard');
                     } else {
+                        // Internal staff - redirect ke admin dashboard
                         redirect('dashboard');
                     }
                 } else {
@@ -68,17 +90,17 @@ class Auth extends CI_Controller
 
     public function blocked()
     {
-        $this->data['title']        = 'Page Is Blocked';
+        $this->data['title'] = 'Page Is Blocked';
         $this->load->view('admin/auth/blocked', $this->data);
     }
 
-
     public function logout()
     {
+        $this->session->unset_userdata('user_id');
         $this->session->unset_userdata('email');
         $this->session->unset_userdata('role_id');
         $this->session->unset_userdata('id_application');
-        $this->session->unset_userdata('nik');
+        $this->session->unset_userdata('id_pegawai');
 
         $this->session->set_flashdata('message', '<div class="alert alert-success" role="alert">You have been logged out!</div>');
         redirect('auth');
