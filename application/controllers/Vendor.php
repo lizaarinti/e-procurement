@@ -15,7 +15,7 @@ class Vendor extends CI_Controller
     }
 
     /**
-     * Vendor dashboard - FIXED untuk user tanpa relasi pegawai
+     * Vendor dashboard - MENGGUNAKAN TEMPLATE YANG SAMA dengan admin
      */
     public function dashboard()
     {
@@ -25,7 +25,7 @@ class Vendor extends CI_Controller
         }
 
         $user_id = $this->session->userdata('user_id');
-        
+
         if (!$user_id) {
             redirect('auth/login');
         }
@@ -35,24 +35,175 @@ class Vendor extends CI_Controller
 
         if (!$vendor) {
             // Jika vendor belum ada profile, redirect ke complete registration
-            $this->session->set_flashdata('message', 
-                '<div class="alert alert-warning">Silakan lengkapi profile vendor Anda terlebih dahulu.</div>');
+            $this->session->set_flashdata(
+                'message',
+                '<div class="alert alert-warning">Silakan lengkapi profile vendor Anda terlebih dahulu.</div>'
+            );
             redirect('vendor/complete_profile');
         }
 
         $data['title'] = 'Dashboard Vendor';
+        $data['app'] = $this->App->aplikasi();
         $data['vendor'] = $vendor;
+        $data['role_type'] = 'vendor'; // Identifier untuk conditional content
 
-        // Get available tenders untuk kategori bisnis vendor ini
-        try {
-            $data['available_tenders'] = $this->M_tender->get_available_for_vendor($vendor->business_category);
-        } catch (Exception $e) {
-            $data['available_tenders'] = [];
-            log_message('error', 'Error loading tenders: ' . $e->getMessage());
+        // Get vendor-specific statistics
+        $data['total_proposals'] = $this->_count_vendor_proposals($vendor->id_vendor);
+        $data['active_proposals'] = $this->_count_active_proposals($vendor->id_vendor);
+        $data['won_tenders'] = $this->_count_won_tenders($vendor->id_vendor);
+        $data['available_tenders'] = $this->_count_available_tenders_for_vendor($vendor->business_category);
+
+        // Get vendor-specific data
+        $data['my_recent_proposals'] = $this->_get_recent_proposals($vendor->id_vendor);
+        $data['available_tender_list'] = $this->_get_available_tenders_for_vendor($vendor->business_category);
+        $data['recent_notifications'] = $this->_get_vendor_notifications($vendor->id_vendor);
+        $data['profile_completion'] = $this->_check_profile_completion($vendor);
+
+        // Registration status check
+        if ($vendor->registration_status != 'active') {
+            $data['registration_pending'] = true;
+            $data['registration_status'] = $vendor->registration_status;
+            $data['rejection_reason'] = $vendor->rejection_reason;
+        } else {
+            $data['registration_pending'] = false;
         }
 
-        // Load dashboard view
-        $this->load->view('vendor/dashboard', $data);
+        try {
+            // MENGGUNAKAN TEMPLATE YANG SAMA dengan admin
+            $this->template->load('templates/master', 'admin/dashboard', $data);
+        } catch (Exception $e) {
+            log_message('error', 'Error loading vendor dashboard: ' . $e->getMessage());
+
+            // Fallback jika ada error
+            $this->load->view('vendor/dashboard_simple', $data);
+        }
+    }
+
+    // Helper methods untuk vendor dashboard data
+    private function _count_vendor_proposals($id_vendor)
+    {
+        $this->db->where('id_vendor', $id_vendor);
+        return $this->db->count_all_results('vendor_proposal');
+    }
+
+    private function _count_active_proposals($id_vendor)
+    {
+        $this->db->where('id_vendor', $id_vendor);
+        $this->db->where('status', 'submitted');
+        return $this->db->count_all_results('vendor_proposal');
+    }
+
+    private function _count_won_tenders($id_vendor)
+    {
+        $this->db->where('id_vendor', $id_vendor);
+        $this->db->where('status', 'won');
+        return $this->db->count_all_results('vendor_proposal');
+    }
+
+    private function _count_available_tenders_for_vendor($business_category)
+    {
+        $categories = explode(',', $business_category);
+
+        $this->db->where('status', 'active');
+        $this->db->where('submission_deadline >', date('Y-m-d H:i:s')); // FIXED: submission_deadline
+
+        if (!empty($categories)) {
+            $this->db->group_start();
+            foreach ($categories as $category) {
+                // FIXED: Gunakan kolom yang ada di tabel tender
+                $this->db->or_where('jenis_pengadaan', trim($category));
+            }
+            $this->db->group_end();
+        }
+
+        return $this->db->count_all_results('tender');
+    }
+
+    private function _get_recent_proposals($id_vendor, $limit = 5)
+    {
+        // Check jika tabel vendor_quotation ada
+        if (!$this->db->table_exists('vendor_quotation')) {
+            return array(); // Return empty jika tabel belum ada
+        }
+
+        $this->db->select('vendor_quotation.*, tender.title as tender_title, tender.submission_deadline'); // FIXED: submission_deadline
+        $this->db->from('vendor_quotation');
+        $this->db->join('tender', 'tender.id_tender = vendor_quotation.id_tender');
+        $this->db->where('vendor_quotation.id_vendor', $id_vendor);
+        $this->db->order_by('vendor_quotation.submitted_at', 'DESC');
+        $this->db->limit($limit);
+        return $this->db->get()->result_array();
+    }
+
+    private function _get_available_tenders_for_vendor($business_category, $limit = 5)
+    {
+        $categories = explode(',', $business_category);
+
+        $this->db->where('status', 'active');
+        $this->db->where('submission_deadline >', date('Y-m-d H:i:s')); // FIXED: submission_deadline
+
+        if (!empty($categories)) {
+            $this->db->group_start();
+            foreach ($categories as $category) {
+                // FIXED: Gunakan kolom yang ada di tabel tender
+                $this->db->or_where('jenis_pengadaan', trim($category));
+            }
+            $this->db->group_end();
+        }
+
+        $this->db->order_by('submission_deadline', 'ASC'); // FIXED: submission_deadline
+        $this->db->limit($limit);
+        return $this->db->get('tender')->result_array();
+    }
+
+    private function _get_vendor_notifications($id_vendor, $limit = 5)
+    {
+        // Placeholder - implementasi tergantung struktur tabel notifikasi
+        return array(
+            array(
+                'title' => 'Proposal Tender #001 Diterima',
+                'message' => 'Selamat! Proposal Anda untuk tender konstruksi telah diterima.',
+                'type' => 'success',
+                'created_at' => date('Y-m-d H:i:s', strtotime('-2 hours'))
+            ),
+            array(
+                'title' => 'Tender Baru Tersedia',
+                'message' => 'Ada tender baru yang sesuai dengan kategori bisnis Anda.',
+                'type' => 'info',
+                'created_at' => date('Y-m-d H:i:s', strtotime('-1 day'))
+            ),
+            array(
+                'title' => 'Dokumen Perlu Update',
+                'message' => 'Silakan update dokumen SIUP Anda yang akan segera berakhir.',
+                'type' => 'warning',
+                'created_at' => date('Y-m-d H:i:s', strtotime('-3 days'))
+            )
+        );
+    }
+
+    private function _check_profile_completion($vendor)
+    {
+        $completion_fields = array(
+            'company_name' => !empty($vendor->company_name),
+            'contact_person' => !empty($vendor->contact_person),
+            'phone' => !empty($vendor->phone),
+            'address' => !empty($vendor->address),
+            'business_license' => !empty($vendor->business_license),
+            'npwp' => !empty($vendor->npwp),
+            'business_category' => !empty($vendor->business_category)
+        );
+
+        $completed = array_sum($completion_fields);
+        $total = count($completion_fields);
+
+        return array(
+            'percentage' => round(($completed / $total) * 100),
+            'completed_fields' => $completed,
+            'total_fields' => $total,
+            'missing_fields' => array_keys(array_filter($completion_fields, function ($value) {
+                return !$value;
+            }))
+        );
     }
 
     /**
@@ -66,7 +217,7 @@ class Vendor extends CI_Controller
         }
 
         $user_id = $this->session->userdata('user_id');
-        
+
         // Check if vendor profile already exists
         $existing_vendor = $this->M_vendor->get_by_user_id($user_id);
         if ($existing_vendor) {
@@ -307,7 +458,7 @@ class Vendor extends CI_Controller
     {
         $user_id = $this->session->userdata('user_id');
         $role_id = $this->session->userdata('role_id');
-        
+
         echo json_encode([
             'status' => 'success',
             'session_data' => [
