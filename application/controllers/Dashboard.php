@@ -9,7 +9,7 @@ class Dashboard extends CI_Controller
         is_logged_in();
         $this->load->model('M_admin');
         $this->load->model('M_pegawai', 'pegawai');
-        
+
         // Load models yang diperlukan untuk role-based dashboard
         if ($this->db->table_exists('vendor')) {
             $this->load->model('M_vendor');
@@ -22,46 +22,46 @@ class Dashboard extends CI_Controller
     public function index()
     {
         $role_id = $this->session->userdata('role_id');
-        
+
         // Redirect vendor ke vendor dashboard
         if ($role_id == 5) {
             redirect('vendor/dashboard');
         }
-        
+
         // Untuk semua role internal (1,2,3,4) gunakan template yang sama
         // Tapi data yang ditampilkan berbeda berdasarkan role
-        
+
         $data['title'] = 'Dashboard';
         $data['app'] = $this->App->aplikasi();
-        
+
         // Data berdasarkan role
         switch ($role_id) {
             case 1: // Super Admin
                 $data = array_merge($data, $this->_get_admin_data());
                 $data['role_type'] = 'admin';
                 break;
-                
+
             case 2: // Admin
                 $data = array_merge($data, $this->_get_admin_data());
                 $data['role_type'] = 'admin';
                 break;
-                
+
             case 3: // Pengaju
                 $data = array_merge($data, $this->_get_pengaju_data());
                 $data['role_type'] = 'pengaju';
                 break;
-                
+
             case 4: // Staff
                 $data = array_merge($data, $this->_get_staff_data());
                 $data['role_type'] = 'staff';
                 break;
-                
+
             default:
                 // Default fallback untuk role yang tidak dikenali
                 $data['title'] = 'Dashboard';
                 $data['role_type'] = 'default';
         }
-        
+
         // Semua menggunakan template master yang sama
         $this->template->load('templates/master', 'admin/dashboard', $data);
     }
@@ -118,7 +118,7 @@ class Dashboard extends CI_Controller
                 'columns' => $this->db->list_fields('pengajuan_pembelian_non_investasi'),
                 'count' => $this->db->count_all('pengajuan_pembelian_non_investasi')
             );
-            
+
             // Sample data untuk debugging
             try {
                 $sample = $this->db->limit(1)->get('pengajuan_pembelian_non_investasi')->row_array();
@@ -132,13 +132,13 @@ class Dashboard extends CI_Controller
 
         // Test query untuk cek error
         $debug_info['test_queries'] = array();
-        
+
         // Test pengajuan query
         try {
             if ($this->db->table_exists('pengajuan_pembelian_non_investasi')) {
                 $columns = $this->db->list_fields('pengajuan_pembelian_non_investasi');
                 $debug_info['test_queries']['pengajuan_columns'] = $columns;
-                
+
                 // Test dengan berbagai kemungkinan date column
                 $date_columns = ['created_at', 'document_date', 'tanggal_pengajuan', 'date_created'];
                 $available_date_columns = array_intersect($date_columns, $columns);
@@ -153,7 +153,7 @@ class Dashboard extends CI_Controller
             if ($this->db->table_exists('tender')) {
                 $columns = $this->db->list_fields('tender');
                 $debug_info['test_queries']['tender_columns'] = $columns;
-                
+
                 // Test dengan submission_deadline
                 $date_columns = ['submission_deadline', 'created_at', 'publish_date'];
                 $available_date_columns = array_intersect($date_columns, $columns);
@@ -182,14 +182,14 @@ class Dashboard extends CI_Controller
             'pending_vendors' => $this->_safe_count_pending_vendors(),
             'total_tenders' => $this->_safe_count_tenders(),
             'active_tenders' => $this->_safe_count_active_tenders(),
-            
+
             // Recent activities
             'recent_vendor_registrations' => $this->_safe_get_recent_vendor_registrations(),
             'recent_pengajuan' => $this->_safe_get_recent_pengajuan(),
-            
+
             // Pending actions yang perlu admin action
             'pending_approvals' => $this->_get_pending_admin_approvals(),
-            
+
             // Show admin-specific widgets
             'show_vendor_management' => true,
             'show_user_management' => true,
@@ -203,25 +203,13 @@ class Dashboard extends CI_Controller
     private function _get_pengaju_data()
     {
         $id_pegawai = $this->session->userdata('id_pegawai');
-        
+
         return array(
-            // Statistics cards untuk pengaju
             'my_total_pengajuan' => $this->_safe_count_my_pengajuan($id_pegawai),
             'my_pending_pengajuan' => $this->_safe_count_my_pending_pengajuan($id_pegawai),
             'my_approved_pengajuan' => $this->_safe_count_my_approved_pengajuan($id_pegawai),
-            'available_tenders' => $this->_safe_count_available_tenders(),
-            
-            // Data pengajuan saya
             'my_recent_pengajuan' => $this->_safe_get_my_recent_pengajuan($id_pegawai),
-            'my_pending_approvals' => $this->_safe_get_my_pending_approvals($id_pegawai),
-            
-            // Tender yang bisa diikuti
-            'recent_tenders' => $this->_safe_get_recent_available_tenders(),
-            
-            // Show pengaju-specific widgets
-            'show_my_pengajuan' => true,
-            'show_tender_opportunities' => true,
-            'show_quick_actions' => true
+            'my_pending_approvals' => $this->_safe_get_my_pending_approvals($id_pegawai)
         );
     }
 
@@ -231,21 +219,21 @@ class Dashboard extends CI_Controller
     private function _get_staff_data()
     {
         $id_pegawai = $this->session->userdata('id_pegawai');
-        
+
         return array(
             // Statistics cards untuk staff
             'assigned_reviews' => 5, // placeholder
             'completed_reviews' => 3, // placeholder
             'pending_reviews' => 2, // placeholder
             'available_tenders' => $this->_safe_count_available_tenders(),
-            
+
             // Task yang ditugaskan
             'assigned_pengajuan' => array(), // placeholder
             'recent_completed' => array(), // placeholder
-            
+
             // Tender info
             'recent_tenders' => $this->_safe_get_recent_available_tenders(),
-            
+
             // Show staff-specific widgets
             'show_assigned_tasks' => true,
             'show_workload' => true,
@@ -312,14 +300,14 @@ class Dashboard extends CI_Controller
         try {
             if ($this->db->table_exists('tender')) {
                 $columns = $this->db->list_fields('tender');
-                
+
                 $this->db->where('status', 'active');
-                
+
                 // Check apakah kolom submission_deadline ada
                 if (in_array('submission_deadline', $columns)) {
                     $this->db->where('submission_deadline >', date('Y-m-d H:i:s'));
                 }
-                
+
                 return $this->db->count_all_results('tender');
             }
             return 0;
@@ -334,14 +322,14 @@ class Dashboard extends CI_Controller
         try {
             if ($this->db->table_exists('tender')) {
                 $columns = $this->db->list_fields('tender');
-                
+
                 $this->db->where('status', 'active');
-                
+
                 // Check apakah kolom submission_deadline ada
                 if (in_array('submission_deadline', $columns)) {
                     $this->db->where('submission_deadline >', date('Y-m-d H:i:s'));
                 }
-                
+
                 return $this->db->count_all_results('tender');
             }
             return 0;
@@ -373,17 +361,17 @@ class Dashboard extends CI_Controller
         try {
             if ($this->db->table_exists('pengajuan_pembelian_non_investasi')) {
                 $columns = $this->db->list_fields('pengajuan_pembelian_non_investasi');
-                
+
                 // Build select berdasarkan kolom yang ada
                 $select_fields = array();
-                
+
                 // Required fields dengan fallback
                 if (in_array('pr_number', $columns)) {
                     $select_fields[] = 'pr_number as no_pengajuan';
                 } elseif (in_array('id_pengajuan_pembelian_non_investasi', $columns)) {
                     $select_fields[] = 'id_pengajuan_pembelian_non_investasi as no_pengajuan';
                 }
-                
+
                 // Nama barang dengan fallback
                 if (in_array('nama_barang', $columns)) {
                     $select_fields[] = 'nama_barang';
@@ -394,7 +382,7 @@ class Dashboard extends CI_Controller
                 } else {
                     $select_fields[] = '"Pengajuan Pembelian" as nama_barang';
                 }
-                
+
                 // Nilai dengan fallback
                 if (in_array('total_pengajuan', $columns)) {
                     $select_fields[] = 'total_pengajuan as nilai_pengajuan';
@@ -403,14 +391,14 @@ class Dashboard extends CI_Controller
                 } else {
                     $select_fields[] = '0 as nilai_pengajuan';
                 }
-                
+
                 // Status
                 if (in_array('status', $columns)) {
                     $select_fields[] = 'status';
                 } else {
                     $select_fields[] = '"pending" as status';
                 }
-                
+
                 // Date dengan fallback
                 $date_column = null;
                 if (in_array('created_at', $columns)) {
@@ -428,11 +416,11 @@ class Dashboard extends CI_Controller
                 } else {
                     $select_fields[] = 'NOW() as created_at';
                 }
-                
+
                 if (!empty($select_fields)) {
                     $this->db->select(implode(', ', $select_fields));
                     $this->db->from('pengajuan_pembelian_non_investasi');
-                    
+
                     // Order by date column jika ada
                     if ($date_column) {
                         $this->db->order_by($date_column, 'DESC');
@@ -442,7 +430,7 @@ class Dashboard extends CI_Controller
                             $this->db->order_by('id_pengajuan_pembelian_non_investasi', 'DESC');
                         }
                     }
-                    
+
                     $this->db->limit($limit);
                     return $this->db->get()->result_array();
                 }
@@ -457,7 +445,7 @@ class Dashboard extends CI_Controller
     private function _get_pending_admin_approvals()
     {
         $pending = array();
-        
+
         try {
             // Pending vendor approvals
             if ($this->db->table_exists('vendor')) {
@@ -472,7 +460,7 @@ class Dashboard extends CI_Controller
                     );
                 }
             }
-            
+
             // Pending pengajuan approvals
             if ($this->db->table_exists('pengajuan_pembelian_non_investasi')) {
                 $this->db->where('status', 'pending');
@@ -489,7 +477,7 @@ class Dashboard extends CI_Controller
         } catch (Exception $e) {
             log_message('error', 'Error getting pending approvals: ' . $e->getMessage());
         }
-        
+
         return $pending;
     }
 
@@ -500,10 +488,18 @@ class Dashboard extends CI_Controller
             if (!$this->db->table_exists('pengajuan_pembelian_non_investasi') || empty($id_pegawai)) {
                 return 0;
             }
-            $this->db->where('id_pegawai', $id_pegawai);
+
+            // GANTI id_pegawai dengan kolom yang ada di tabel
+            // Berdasarkan search results, kemungkinan kolom yang ada:
+            // - requisitioner (yang membuat permintaan)
+            // - pemohon (nama pemohon)
+            // - atau kolom lain yang relate ke pegawai
+
+            // OPTION 1: Gunakan requisitioner jika itu yang menyimpan ID pegawai
+            $this->db->where('requisitioner', $id_pegawai);
             return $this->db->count_all_results('pengajuan_pembelian_non_investasi');
         } catch (Exception $e) {
-            log_message('error', 'Error counting my pengajuan: ' . $e->getMessage());
+            log_message('error', 'Error counting my total pengajuan: ' . $e->getMessage());
             return 0;
         }
     }
@@ -514,7 +510,8 @@ class Dashboard extends CI_Controller
             if (!$this->db->table_exists('pengajuan_pembelian_non_investasi') || empty($id_pegawai)) {
                 return 0;
             }
-            $this->db->where('id_pegawai', $id_pegawai);
+
+            $this->db->where('requisitioner', $id_pegawai); // GANTI dari id_pegawai
             $this->db->where('status', 'pending');
             return $this->db->count_all_results('pengajuan_pembelian_non_investasi');
         } catch (Exception $e) {
@@ -529,7 +526,8 @@ class Dashboard extends CI_Controller
             if (!$this->db->table_exists('pengajuan_pembelian_non_investasi') || empty($id_pegawai)) {
                 return 0;
             }
-            $this->db->where('id_pegawai', $id_pegawai);
+
+            $this->db->where('requisitioner', $id_pegawai); // GANTI dari id_pegawai
             $this->db->where('status', 'approved');
             return $this->db->count_all_results('pengajuan_pembelian_non_investasi');
         } catch (Exception $e) {
@@ -537,18 +535,17 @@ class Dashboard extends CI_Controller
             return 0;
         }
     }
-
     private function _safe_get_my_recent_pengajuan($id_pegawai, $limit = 5)
     {
         try {
             if (!$this->db->table_exists('pengajuan_pembelian_non_investasi') || empty($id_pegawai)) {
                 return array();
             }
-            
+
             $columns = $this->db->list_fields('pengajuan_pembelian_non_investasi');
-            
-            $this->db->where('id_pegawai', $id_pegawai);
-            
+
+            $this->db->where('requisitioner', $id_pegawai); // GANTI dari id_pegawai
+
             // Check untuk date columns - berbagai kemungkinan nama
             if (in_array('created_at', $columns)) {
                 $this->db->order_by('created_at', 'DESC');
@@ -564,7 +561,7 @@ class Dashboard extends CI_Controller
                     $this->db->order_by('id_pengajuan_pembelian_non_investasi', 'DESC');
                 }
             }
-            
+
             $this->db->limit($limit);
             return $this->db->get('pengajuan_pembelian_non_investasi')->result_array();
         } catch (Exception $e) {
@@ -573,19 +570,20 @@ class Dashboard extends CI_Controller
         }
     }
 
+
     private function _safe_get_my_pending_approvals($id_pegawai, $limit = 5)
     {
         try {
             if (!$this->db->table_exists('pengajuan_pembelian_non_investasi') || empty($id_pegawai)) {
                 return array();
             }
-            
+
             $columns = $this->db->list_fields('pengajuan_pembelian_non_investasi');
-            
-            $this->db->where('id_pegawai', $id_pegawai);
+
+            $this->db->where('requisitioner', $id_pegawai); // GANTI dari id_pegawai
             $this->db->where('status', 'pending');
-            
-            // Check untuk date columns - berbagai kemungkinan nama
+
+            // Check untuk date columns
             if (in_array('created_at', $columns)) {
                 $this->db->order_by('created_at', 'DESC');
             } elseif (in_array('document_date', $columns)) {
@@ -595,12 +593,11 @@ class Dashboard extends CI_Controller
             } elseif (in_array('date_created', $columns)) {
                 $this->db->order_by('date_created', 'DESC');
             } else {
-                // Fallback order by ID jika tidak ada date column
                 if (in_array('id_pengajuan_pembelian_non_investasi', $columns)) {
                     $this->db->order_by('id_pengajuan_pembelian_non_investasi', 'DESC');
                 }
             }
-            
+
             $this->db->limit($limit);
             return $this->db->get('pengajuan_pembelian_non_investasi')->result_array();
         } catch (Exception $e) {
@@ -609,19 +606,20 @@ class Dashboard extends CI_Controller
         }
     }
 
+
     private function _safe_get_recent_available_tenders($limit = 5)
     {
         try {
             if ($this->db->table_exists('tender')) {
                 $columns = $this->db->list_fields('tender');
-                
+
                 $this->db->where('status', 'active');
-                
+
                 // Check submission_deadline column untuk filter
                 if (in_array('submission_deadline', $columns)) {
                     $this->db->where('submission_deadline >', date('Y-m-d H:i:s'));
                 }
-                
+
                 // Check untuk date columns untuk order - berbagai kemungkinan nama
                 if (in_array('submission_deadline', $columns)) {
                     $this->db->order_by('submission_deadline', 'ASC');
@@ -635,7 +633,7 @@ class Dashboard extends CI_Controller
                         $this->db->order_by('id_tender', 'DESC');
                     }
                 }
-                
+
                 $this->db->limit($limit);
                 return $this->db->get('tender')->result_array();
             }
