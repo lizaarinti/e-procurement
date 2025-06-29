@@ -1386,6 +1386,317 @@ class M_tender extends CI_Model
             );
         }
     }
+
+    // Kolom untuk DataTables Vendor
+    var $column_order_vendor = array(
+        'tender.id_tender',
+        'tender.tender_number',
+        'tender.title',
+        'tender.jenis_pengadaan',
+        'tender.estimated_budget',
+        'tender.submission_deadline',
+        'vq.submission_status',
+        'tender.publish_date'
+    );
+
+    var $column_search_vendor = array(
+        'tender.tender_number',
+        'tender.title',
+        'tender.jenis_pengadaan'
+    );
+
+    /**
+     * Get datatables for vendor (filtered by business category)
+     */
+    public function get_datatables_vendor($vendor_business_category, $vendor_id = null)
+    {
+        $this->_get_datatables_query_vendor($vendor_business_category, $vendor_id);
+        if ($_POST['length'] != -1) {
+            $this->db->limit($_POST['length'], $_POST['start']);
+        }
+        $query = $this->db->get();
+        return $query->result();
+    }
+
+    public function count_filtered_vendor($vendor_business_category, $vendor_id = null)
+    {
+        $this->_get_datatables_query_vendor($vendor_business_category, $vendor_id);
+        $query = $this->db->get();
+        return $query->num_rows();
+    }
+
+    public function count_all_vendor($vendor_business_category, $vendor_id = null)
+    {
+        $this->_get_datatables_basic_vendor($vendor_business_category, $vendor_id);
+        return $this->db->count_all_results();
+    }
+
+    /**
+     * DataTables query untuk vendor dengan filter business category
+     */
+    private function _get_datatables_query_vendor($vendor_business_category, $vendor_id = null)
+    {
+        $this->_get_datatables_basic_vendor($vendor_business_category, $vendor_id);
+
+        // Search functionality
+        $i = 0;
+        foreach ($this->column_search_vendor as $item) {
+            if ($_POST['search']['value']) {
+                if ($i === 0) {
+                    $this->db->group_start();
+                    $this->db->like($item, $_POST['search']['value']);
+                } else {
+                    $this->db->or_like($item, $_POST['search']['value']);
+                }
+
+                if (count($this->column_search_vendor) - 1 == $i) {
+                    $this->db->group_end();
+                }
+            }
+            $i++;
+        }
+
+        // Order functionality
+        if (isset($_POST['order'])) {
+            $this->db->order_by($this->column_order_vendor[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
+        } else {
+            $this->db->order_by('tender.submission_deadline', 'ASC');
+        }
+    }
+
+    /**
+     * Basic query untuk vendor tender list
+     */
+    private function _get_datatables_basic_vendor($vendor_business_category, $vendor_id = null)
+    {
+        // Main query dengan LEFT JOIN ke vendor_quotation untuk cek status
+        $this->db->select('tender.*, 
+                       pr.pr_number, 
+                       pr.document_date,
+                       COALESCE(vq.submission_status, "not_submitted") as quotation_status,
+                       vq.id_quotation,
+                       vq.total_price as quotation_price,
+                       vq.submitted_at as quotation_submitted_at,
+                       vq.is_winner');
+
+        $this->db->from('tender');
+        $this->db->join(
+            'pengajuan_pembelian_non_investasi pr',
+            'pr.id_pengajuan_pembelian_non_investasi = tender.id_pengajuan_pembelian_non_investasi',
+            'left'
+        );
+
+        // LEFT JOIN untuk cek status quotation vendor ini
+        if ($vendor_id) {
+            $this->db->join(
+                'vendor_quotation vq',
+                'vq.id_tender = tender.id_tender AND vq.id_vendor = ' . (int)$vendor_id,
+                'left'
+            );
+        } else {
+            $this->db->join(
+                'vendor_quotation vq',
+                'vq.id_tender = tender.id_tender',
+                'left'
+            );
+        }
+
+        // Filter: hanya tender yang published/open
+        $this->db->where_in('tender.status', array('published', 'submission_open'));
+
+        // Filter: deadline belum lewat
+        $this->db->where('tender.submission_deadline >', date('Y-m-d H:i:s'));
+
+        // Filter: sesuai business category vendor
+        if ($vendor_business_category) {
+            $categories = explode(',', $vendor_business_category);
+            $category_conditions = array();
+
+            foreach ($categories as $category) {
+                $category_conditions[] = "tender.jenis_pengadaan = '" . trim($category) . "'";
+            }
+
+            if (!empty($category_conditions)) {
+                $this->db->where('(' . implode(' OR ', $category_conditions) . ')');
+            }
+        }
+
+        // Filter tambahan dari POST (untuk filter UI)
+        if (isset($_POST['filter_category']) && $_POST['filter_category'] != '') {
+            $this->db->where('tender.jenis_pengadaan', $_POST['filter_category']);
+        }
+
+        if (isset($_POST['filter_deadline']) && $_POST['filter_deadline'] != '') {
+            $deadline_filter = $_POST['filter_deadline'];
+            $now = date('Y-m-d H:i:s');
+
+            switch ($deadline_filter) {
+                case 'urgent':
+                    // Kurang dari 1 hari
+                    $this->db->where('tender.submission_deadline <=', date('Y-m-d H:i:s', strtotime('+1 day')));
+                    break;
+                case 'soon':
+                    // 1-3 hari
+                    $this->db->where('tender.submission_deadline >', date('Y-m-d H:i:s', strtotime('+1 day')));
+                    $this->db->where('tender.submission_deadline <=', date('Y-m-d H:i:s', strtotime('+3 days')));
+                    break;
+                case 'normal':
+                    // Lebih dari 3 hari
+                    $this->db->where('tender.submission_deadline >', date('Y-m-d H:i:s', strtotime('+3 days')));
+                    break;
+            }
+        }
+
+        if (isset($_POST['filter_status']) && $_POST['filter_status'] != '') {
+            $status_filter = $_POST['filter_status'];
+
+            switch ($status_filter) {
+                case 'not_submitted':
+                    $this->db->where('(vq.submission_status IS NULL OR vq.submission_status = "draft")');
+                    break;
+                case 'submitted':
+                    $this->db->where('vq.submission_status', 'submitted');
+                    break;
+                case 'winner':
+                    $this->db->where('vq.is_winner', 1);
+                    break;
+            }
+        }
+    }
+
+    /**
+     * Get available tender categories for vendor
+     */
+    public function get_categories_for_vendor($vendor_business_category)
+    {
+        $categories = array();
+
+        if ($vendor_business_category) {
+            $vendor_categories = explode(',', $vendor_business_category);
+
+            foreach ($vendor_categories as $category) {
+                $category = trim($category);
+                switch ($category) {
+                    case 'barang':
+                        $categories[] = array('value' => 'barang', 'label' => 'Pengadaan Barang');
+                        break;
+                    case 'jasa_konsultasi':
+                        $categories[] = array('value' => 'jasa_konsultasi', 'label' => 'Jasa Konsultasi');
+                        break;
+                    case 'jasa_kontruksi':
+                        $categories[] = array('value' => 'jasa_kontruksi', 'label' => 'Jasa Konstruksi');
+                        break;
+                }
+            }
+        }
+
+        return $categories;
+    }
+
+    /**
+     * Get tender detail for vendor view
+     */
+    public function get_tender_detail_for_vendor($id_tender, $vendor_id)
+    {
+        $this->db->select('tender.*, 
+                       pr.pr_number, 
+                       pr.document_date, 
+                       pr.order_text,
+                       pr.total_pengajuan,
+                       user.nama as created_by_name,
+                       vq.submission_status as quotation_status,
+                       vq.id_quotation,
+                       vq.total_price as quotation_price,
+                       vq.submitted_at as quotation_submitted_at');
+
+        $this->db->from('tender');
+        $this->db->join(
+            'pengajuan_pembelian_non_investasi pr',
+            'pr.id_pengajuan_pembelian_non_investasi = tender.id_pengajuan_pembelian_non_investasi',
+            'left'
+        );
+        $this->db->join('user', 'user.user_id = tender.created_by', 'left');
+        $this->db->join(
+            'vendor_quotation vq',
+            'vq.id_tender = tender.id_tender AND vq.id_vendor = ' . (int)$vendor_id,
+            'left'
+        );
+
+        $this->db->where('tender.id_tender', $id_tender);
+        $this->db->where_in('tender.status', array('published', 'submission_open'));
+
+        return $this->db->get()->row();
+    }
+
+    /**
+     * Check if vendor can access this tender
+     */
+    public function check_vendor_tender_access($id_tender, $vendor_business_category)
+    {
+        $this->db->select('jenis_pengadaan, status, submission_deadline');
+        $this->db->where('id_tender', $id_tender);
+        $this->db->where_in('status', array('published', 'submission_open'));
+        $tender = $this->db->get('tender')->row();
+
+        if (!$tender) {
+            return array('status' => false, 'message' => 'Tender tidak ditemukan atau tidak aktif');
+        }
+
+        // Check kategori bisnis
+        $vendor_categories = explode(',', $vendor_business_category);
+        if (!in_array($tender->jenis_pengadaan, $vendor_categories)) {
+            return array('status' => false, 'message' => 'Tender tidak sesuai dengan kategori bisnis Anda');
+        }
+
+        // Check deadline
+        if (strtotime($tender->submission_deadline) <= time()) {
+            return array('status' => false, 'message' => 'Batas waktu submission telah berakhir');
+        }
+
+        return array('status' => true, 'message' => 'Akses diizinkan');
+    }
+
+    /**
+     * Get vendor dashboard statistics
+     */
+    public function get_vendor_tender_stats($vendor_id)
+    {
+        // Total tenders available untuk vendor ini
+        $this->db->select('COUNT(*) as total_available');
+        $this->db->from('tender t');
+        $this->db->join('vendor v', 'FIND_IN_SET(t.jenis_pengadaan, v.business_category) > 0 AND v.id_vendor = ' . (int)$vendor_id);
+        $this->db->where_in('t.status', array('published', 'submission_open'));
+        $this->db->where('t.submission_deadline >', date('Y-m-d H:i:s'));
+        $available = $this->db->get()->row()->total_available;
+
+        // Total quotations yang sudah di-submit
+        $this->db->select('COUNT(*) as total_submitted');
+        $this->db->from('vendor_quotation');
+        $this->db->where('id_vendor', $vendor_id);
+        $this->db->where('submission_status', 'submitted');
+        $submitted = $this->db->get()->row()->total_submitted;
+
+        // Total menang
+        $this->db->select('COUNT(*) as total_won');
+        $this->db->from('vendor_quotation');
+        $this->db->where('id_vendor', $vendor_id);
+        $this->db->where('is_winner', 1);
+        $won = $this->db->get()->row()->total_won;
+
+        // Draft quotations
+        $this->db->select('COUNT(*) as total_draft');
+        $this->db->from('vendor_quotation');
+        $this->db->where('id_vendor', $vendor_id);
+        $this->db->where('submission_status', 'draft');
+        $draft = $this->db->get()->row()->total_draft;
+
+        return array(
+            'available_tenders' => $available,
+            'submitted_quotations' => $submitted,
+            'won_tenders' => $won,
+            'draft_quotations' => $draft
+        );
+    }
 }
 
 /* End of file M_tender.php */

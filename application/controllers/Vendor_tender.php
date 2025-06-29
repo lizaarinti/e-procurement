@@ -1,6 +1,12 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+/**
+ * VENDOR TENDER CONTROLLER - CONSISTENT WITH EXISTING SYSTEM
+ * File: application/controllers/Vendor_tender.php
+ * Menggunakan pattern yang sama dengan Purchase Request
+ */
+
 class Vendor_tender extends CI_Controller 
 {
     public $data = [];
@@ -22,7 +28,7 @@ class Vendor_tender extends CI_Controller
     }
 
     /**
-     * Vendor tender list page
+     * Vendor tender list page - MAIN PAGE
      */
     public function index()
     {
@@ -30,23 +36,30 @@ class Vendor_tender extends CI_Controller
         $vendor = $this->M_vendor->get_by_user_id($this->session->userdata('user_id'));
         
         if (!$vendor || $vendor->registration_status !== 'active') {
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-warning">Akun vendor Anda belum aktif. Silakan hubungi administrator.</div>');
             redirect('vendor/dashboard');
         }
         
-        $data['title'] = 'Daftar Tender - Vendor';
-        $data['app'] = $this->App->aplikasi();
-        $data['m'] = 'Tender';
-        $data['ml'] = 'Daftar Tender';
-        $data['vendor'] = $vendor;
+        // Setup data sesuai pattern yang ada
+        $this->data['title'] = 'Daftar Tender - Vendor';
+        $this->data['app'] = $this->App->aplikasi();
+        $this->data['m'] = 'Tender';
+        $this->data['ml'] = 'Daftar Tender';
+        $this->data['vendor'] = $vendor;
         
         // Get available tender categories for this vendor
-        $data['tender_categories'] = $this->M_tender->get_categories_for_vendor($vendor->business_category);
+        $this->data['tender_categories'] = $this->_get_temp_categories($vendor->business_category);
         
-        $this->template->load('templates/master', 'vendor/tender/list_tender_vendor', $data);
+        // Get vendor statistics untuk dashboard cards
+        $this->data['tender_stats'] = $this->_get_temp_stats();
+        
+        // Load template sesuai pattern yang ada
+        $this->template->load('templates/master', 'vendor/tender/list_tender', $this->data);
     }
 
     /**
-     * AJAX: Get tender list for DataTables (Vendor view - filtered by business category)
+     * AJAX: Get tender list for DataTables - SAMA SEPERTI PURCHASE REQUEST PATTERN
      */
     public function ajax_list()
     {
@@ -57,8 +70,9 @@ class Vendor_tender extends CI_Controller
             echo json_encode(['data' => []]);
             return;
         }
-        
-        $list = $this->M_tender->get_datatables_vendor($vendor->business_category);
+
+        // Get sample data (nanti akan diganti dengan real data dari model)
+        $list = $this->_get_sample_tender_data();
         $data = array();
         $no = $_POST['start'];
 
@@ -66,65 +80,84 @@ class Vendor_tender extends CI_Controller
             $no++;
             $row = array();
 
-            // No
+            // No - SAMA seperti Purchase Request
             $row[] = $no;
 
-            // Tender Number & Title
-            $row[] = '<strong>' . $tender->tender_number . '</strong><br>' . 
-                     '<small class="text-muted">' . $tender->title . '</small>';
+            // Action buttons - SAMA seperti Purchase Request pattern
+            $id = $tender['id'];
+            $actions = '';
+            
+            // View button
+            $actions .= '<button href="javascript:void(0)" title="View Detail" class="btn btn-xs btn-info waves-effect waves-light mr-1" onclick="view_tender_detail(' . $id . ')">
+                            <i class="fe-eye"></i>
+                        </button>';
+            
+            // Submit quotation button
+            if ($tender['can_submit']) {
+                $actions .= '<button href="javascript:void(0)" title="Submit Quotation" class="btn btn-xs btn-success waves-effect waves-light mr-1" onclick="submit_quotation(' . $id . ')">
+                                <i class="fe-send"></i>
+                            </button>';
+            }
+            
+            // Edit draft button (jika ada draft)
+            if ($tender['has_draft']) {
+                $actions .= '<button href="javascript:void(0)" title="Edit Draft" class="btn btn-xs btn-warning waves-effect waves-light mr-1" onclick="edit_quotation(' . $tender['quotation_id'] . ')">
+                                <i class="fe-edit"></i>
+                            </button>';
+            }
+            
+            $row[] = $actions;
 
-            // Jenis Pengadaan
-            $row[] = '<span class="badge badge-info">' . ucfirst(str_replace('_', ' ', $tender->jenis_pengadaan)) . '</span>';
+            // Tender Info - format seperti Purchase Request
+            $tender_info = '<strong>' . $tender['tender_number'] . '</strong><br>';
+            $tender_info .= '<small class="text-muted">' . $tender['title'] . '</small>';
+            $row[] = $tender_info;
+
+            // Kategori dengan badge - SAMA seperti status di Purchase Request
+            $kategori_badge = '';
+            switch ($tender['jenis_pengadaan']) {
+                case 'barang':
+                    $kategori_badge = '<span class="badge badge-primary">Pengadaan Barang</span>';
+                    break;
+                case 'jasa_konsultasi':
+                    $kategori_badge = '<span class="badge badge-info">Jasa Konsultasi</span>';
+                    break;
+                case 'jasa_kontruksi':
+                    $kategori_badge = '<span class="badge badge-success">Jasa Konstruksi</span>';
+                    break;
+                default:
+                    $kategori_badge = '<span class="badge badge-secondary">' . ucfirst($tender['jenis_pengadaan']) . '</span>';
+            }
+            $row[] = $kategori_badge;
 
             // Budget
-            $row[] = 'Rp ' . number_format($tender->estimated_budget, 0, ',', '.');
+            $budget = $tender['estimated_budget'] > 0 ? 
+                'Rp ' . number_format($tender['estimated_budget'], 0, ',', '.') : 
+                '<span class="text-muted">-</span>';
+            $row[] = $budget;
 
-            // Submission Deadline
-            $remaining_time = strtotime($tender->submission_deadline) - time();
-            $deadline_class = '';
-            $deadline_text = '';
-            
-            if ($remaining_time <= 0) {
-                $deadline_class = 'text-danger';
-                $deadline_text = 'Expired';
-            } elseif ($remaining_time <= 86400) { // 1 day
-                $deadline_class = 'text-danger';
-                $deadline_text = 'Berakhir dalam ' . ceil($remaining_time / 3600) . ' jam';
-            } elseif ($remaining_time <= 259200) { // 3 days
-                $deadline_class = 'text-warning';
-                $deadline_text = 'Berakhir dalam ' . ceil($remaining_time / 86400) . ' hari';
-            } else {
-                $deadline_class = 'text-success';
-                $deadline_text = date('d/m/Y H:i', strtotime($tender->submission_deadline));
-            }
-            
-            $row[] = '<span class="' . $deadline_class . '">' . $deadline_text . '</span>';
+            // Deadline dengan warning colors
+            $deadline_info = $this->_format_deadline($tender['submission_deadline']);
+            $row[] = $deadline_info;
 
-            // My Quotation Status
-            $quotation = $this->M_quotation->get_by_tender_vendor($tender->id_tender, $vendor->id_vendor);
-            if ($quotation) {
-                $quotation_status = $this->_get_quotation_status_badge($quotation->submission_status);
-                if ($quotation->is_winner) {
-                    $quotation_status .= ' <span class="badge badge-success"><i class="fa fa-trophy"></i> Winner</span>';
-                }
-            } else {
-                $quotation_status = '<span class="badge badge-light">Belum Submit</span>';
-            }
-            $row[] = $quotation_status;
+            // Status Quotation dengan badge
+            $status_badge = $this->_get_quotation_status_badge($tender['quotation_status'], $tender['is_winner']);
+            $row[] = $status_badge;
 
-            // Published Date
-            $row[] = date('d/m/Y', strtotime($tender->publish_date));
-
-            // Actions
-            $row[] = $this->_get_vendor_actions($tender, $quotation, $remaining_time);
+            // Tanggal Publish
+            $publish_date = $tender['publish_date'] ? 
+                date('d/m/Y', strtotime($tender['publish_date'])) : 
+                '<span class="text-muted">-</span>';
+            $row[] = $publish_date;
 
             $data[] = $row;
         }
 
+        // Output format SAMA seperti Purchase Request
         $output = array(
-            "draw" => $_POST['draw'],
-            "recordsTotal" => $this->M_tender->count_all_vendor($vendor->business_category),
-            "recordsFiltered" => $this->M_tender->count_filtered_vendor($vendor->business_category),
+            "draw" => intval($_POST['draw']),
+            "recordsTotal" => count($list),
+            "recordsFiltered" => count($list),
             "data" => $data,
         );
 
@@ -132,122 +165,147 @@ class Vendor_tender extends CI_Controller
     }
 
     /**
-     * View tender detail for vendor
+     * View tender detail
      */
     public function detail($id_tender)
     {
         $vendor = $this->M_vendor->get_by_user_id($this->session->userdata('user_id'));
-        $tender = $this->M_tender->get_by_id($id_tender);
         
-        if (!$tender || !$vendor) {
+        if (!$vendor) {
             show_404();
         }
-        
-        // Check if vendor's business category matches tender
-        $vendor_categories = explode(',', $vendor->business_category);
-        if (!in_array($tender->jenis_pengadaan, $vendor_categories)) {
-            show_404();
-        }
-        
-        $data['title'] = 'Detail Tender - ' . $tender->tender_number;
-        $data['app'] = $this->App->aplikasi();
-        $data['tender'] = $tender;
-        $data['vendor'] = $vendor;
-        $data['tender_documents'] = $this->M_tender->get_tender_documents($id_tender);
-        $data['my_quotation'] = $this->M_quotation->get_by_tender_vendor($id_tender, $vendor->id_vendor);
-        
-        // Calculate remaining time
-        $data['remaining_time'] = strtotime($tender->submission_deadline) - time();
-        
-        $this->template->load('templates/master', 'vendor/tender/detail_tender', $data);
+
+        // Setup data untuk detail page
+        $this->data['title'] = 'Detail Tender';
+        $this->data['app'] = $this->App->aplikasi();
+        $this->data['m'] = 'Tender';
+        $this->data['ml'] = 'Detail Tender';
+        $this->data['vendor'] = $vendor;
+        $this->data['tender_id'] = $id_tender;
+
+        $this->template->load('templates/master', 'vendor/tender/detail_tender', $this->data);
     }
 
     /**
-     * Submit quotation page
+     * HELPER METHODS - untuk generate sample data
      */
-    public function submit_quotation($id_tender)
+    
+    private function _get_temp_categories($business_category)
     {
-        $vendor = $this->M_vendor->get_by_user_id($this->session->userdata('user_id'));
-        $tender = $this->M_tender->get_by_id($id_tender);
+        $categories = array();
         
-        if (!$tender || !$vendor) {
-            show_404();
-        }
-        
-        // Check if tender is still open for submission
-        if (strtotime($tender->submission_deadline) <= time()) {
-            $this->session->set_flashdata('error', 'Tender sudah melewati batas waktu submission.');
-            redirect('vendor/tender');
-        }
-        
-        // Check if already submitted
-        $existing_quotation = $this->M_quotation->get_by_tender_vendor($id_tender, $vendor->id_vendor);
-        if ($existing_quotation && $existing_quotation->submission_status === 'submitted') {
-            $this->session->set_flashdata('info', 'Anda sudah submit quotation untuk tender ini.');
-            redirect('vendor/tender/detail/' . $id_tender);
-        }
-        
-        $data['title'] = 'Submit Quotation - ' . $tender->tender_number;
-        $data['app'] = $this->App->aplikasi();
-        $data['tender'] = $tender;
-        $data['vendor'] = $vendor;
-        $data['quotation'] = $existing_quotation; // for edit mode
-        
-        $this->template->load('templates/master', 'vendor/tender/submit_quotation', $data);
-    }
-
-    /**
-     * Get quotation status badge
-     */
-    private function _get_quotation_status_badge($status)
-    {
-        $badges = [
-            'draft' => '<span class="badge badge-secondary">Draft</span>',
-            'submitted' => '<span class="badge badge-primary">Submitted</span>',
-            'withdrawn' => '<span class="badge badge-warning">Withdrawn</span>'
-        ];
-        
-        return isset($badges[$status]) ? $badges[$status] : '<span class="badge badge-info">' . ucfirst($status) . '</span>';
-    }
-
-    /**
-     * Get vendor action buttons
-     */
-    private function _get_vendor_actions($tender, $quotation, $remaining_time)
-    {
-        $actions = '<div class="btn-group btn-group-sm">';
-        
-        // View Detail
-        $actions .= '<a href="' . base_url('vendor_tender/detail/' . $tender->id_tender) . '" 
-                        class="btn btn-info btn-sm" title="Detail">
-                        <i class="fa fa-eye"></i>
-                     </a>';
-        
-        // Submit/Edit Quotation (only if tender is still open)
-        if ($remaining_time > 0) {
-            if (!$quotation) {
-                $actions .= '<a href="' . base_url('vendor_tender/submit_quotation/' . $tender->id_tender) . '" 
-                                class="btn btn-success btn-sm" title="Submit Quotation">
-                                <i class="fa fa-paper-plane"></i>
-                             </a>';
-            } elseif ($quotation->submission_status === 'draft') {
-                $actions .= '<a href="' . base_url('vendor_tender/submit_quotation/' . $tender->id_tender) . '" 
-                                class="btn btn-warning btn-sm" title="Edit Draft">
-                                <i class="fa fa-edit"></i>
-                             </a>';
-            } elseif ($quotation->submission_status === 'submitted') {
-                $actions .= '<span class="btn btn-light btn-sm disabled" title="Already Submitted">
-                                <i class="fa fa-check"></i>
-                             </span>';
+        if ($business_category) {
+            $vendor_categories = explode(',', $business_category);
+            
+            foreach ($vendor_categories as $category) {
+                $category = trim($category);
+                switch ($category) {
+                    case 'barang':
+                        $categories[] = array('value' => 'barang', 'label' => 'Pengadaan Barang');
+                        break;
+                    case 'jasa_konsultasi':
+                        $categories[] = array('value' => 'jasa_konsultasi', 'label' => 'Jasa Konsultasi');
+                        break;
+                    case 'jasa_kontruksi':
+                        $categories[] = array('value' => 'jasa_kontruksi', 'label' => 'Jasa Konstruksi');
+                        break;
+                }
             }
-        } else {
-            $actions .= '<span class="btn btn-secondary btn-sm disabled" title="Expired">
-                            <i class="fa fa-clock"></i>
-                         </span>';
         }
         
-        $actions .= '</div>';
+        return $categories;
+    }
+    
+    private function _get_temp_stats()
+    {
+        return array(
+            'available_tenders' => 5,
+            'submitted_quotations' => 2,
+            'draft_quotations' => 1,
+            'won_tenders' => 1
+        );
+    }
+    
+    private function _get_sample_tender_data()
+    {
+        // Sample data array - nanti akan diganti dengan real data dari database
+        $sample_data = array();
         
-        return $actions;
+        for ($i = 1; $i <= 5; $i++) {
+            $sample_data[] = array(
+                'id' => $i,
+                'tender_number' => 'TDR/00' . $i . '/06/2025',
+                'title' => 'Sample Tender ' . $i . ' - Pengadaan untuk Kantor',
+                'jenis_pengadaan' => ($i % 2 == 0) ? 'jasa_konsultasi' : 'barang',
+                'estimated_budget' => 50000000 + ($i * 10000000),
+                'submission_deadline' => date('Y-m-d H:i:s', strtotime('+' . (5 + $i) . ' days')),
+                'publish_date' => date('Y-m-d H:i:s', strtotime('-' . $i . ' days')),
+                'quotation_status' => $this->_get_random_status($i),
+                'is_winner' => ($i == 1) ? 1 : 0,
+                'can_submit' => ($i > 2) ? true : false,
+                'has_draft' => ($i == 3) ? true : false,
+                'quotation_id' => ($i == 3) ? 100 + $i : null
+            );
+        }
+        
+        return $sample_data;
+    }
+    
+    private function _get_random_status($index)
+    {
+        $statuses = ['not_submitted', 'draft', 'submitted', 'submitted', 'not_submitted'];
+        return $statuses[($index - 1) % count($statuses)];
+    }
+    
+    private function _format_deadline($deadline)
+    {
+        if (!$deadline) {
+            return '<span class="text-muted">-</span>';
+        }
+
+        $remaining_time = strtotime($deadline) - time();
+        $deadline_class = '';
+        $deadline_text = '';
+        
+        if ($remaining_time <= 0) {
+            $deadline_class = 'text-danger font-weight-bold';
+            $deadline_text = 'EXPIRED';
+        } elseif ($remaining_time <= 86400) { // 1 day
+            $deadline_class = 'text-danger';
+            $hours = ceil($remaining_time / 3600);
+            $deadline_text = 'Sisa ' . $hours . ' jam';
+        } elseif ($remaining_time <= 259200) { // 3 days
+            $deadline_class = 'text-warning';
+            $days = ceil($remaining_time / 86400);
+            $deadline_text = 'Sisa ' . $days . ' hari';
+        } else {
+            $deadline_class = 'text-success';
+            $days = ceil($remaining_time / 86400);
+            $deadline_text = 'Sisa ' . $days . ' hari';
+        }
+
+        $formatted_date = date('d/m/Y H:i', strtotime($deadline));
+        
+        return '<div class="text-center">' .
+               '<small class="' . $deadline_class . '">' . $deadline_text . '</small><br>' .
+               '<span class="text-muted" style="font-size: 11px;">' . $formatted_date . '</span>' .
+               '</div>';
+    }
+    
+    private function _get_quotation_status_badge($status, $is_winner = 0)
+    {
+        if ($is_winner == 1) {
+            return '<span class="badge badge-success"><i class="fe-award"></i> PEMENANG</span>';
+        }
+        
+        switch ($status) {
+            case 'submitted':
+                return '<span class="badge badge-info">Sudah Submit</span>';
+            case 'draft':
+                return '<span class="badge badge-warning">Draft</span>';
+            case 'not_submitted':
+            default:
+                return '<span class="badge badge-light">Belum Submit</span>';
+        }
     }
 }

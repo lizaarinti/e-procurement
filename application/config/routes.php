@@ -66,6 +66,25 @@ $route['tender'] = 'public_tender/index';
 $route['tender-portal'] = 'public_tender/index';
 $route['public-tender'] = 'public_tender/index';
 
+
+// Vendor Tender Routes
+$route['vendor/tender'] = 'vendor_tender/index';
+$route['vendor/tender/list'] = 'vendor_tender/index';
+$route['vendor/tender/ajax_list'] = 'vendor_tender/ajax_list';
+$route['vendor/tender/detail/(:num)'] = 'vendor_tender/detail/$1';
+$route['vendor/tender/debug'] = 'vendor_tender/debug';
+
+// Vendor Quotation Routes (untuk masa depan)
+$route['vendor/quotation'] = 'vendor_quotation/index';
+$route['vendor/quotation/create/(:num)'] = 'vendor_quotation/create/$1';
+$route['vendor/quotation/edit/(:num)'] = 'vendor_quotation/edit/$1';
+$route['vendor/quotation/submit/(:num)'] = 'vendor_quotation/submit/$1';
+
+// Vendor Dashboard Routes
+$route['vendor'] = 'vendor/dashboard';
+$route['vendor/dashboard'] = 'vendor/dashboard';
+$route['vendor/profile'] = 'vendor/profile';
+
 // Member shop
 // $route['rekening-toko']						= 'admin/rekening_toko';
 // $route['brekening-toko/insert']				= 'admin/rekening_toko/insert';
