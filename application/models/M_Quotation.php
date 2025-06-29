@@ -357,4 +357,6 @@ class M_quotation extends CI_Model
             $this->db->order_by('vq.created_at', 'DESC');
         }
     }
+
+    
 }

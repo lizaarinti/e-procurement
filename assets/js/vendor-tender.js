@@ -31,16 +31,16 @@ var VendorTender = (function () {
         if (options) {
             $.extend(config, options);
         }
-        
+
         log('VendorTender module initializing...');
-        
+
         initDataTable();
         bindEvents();
-        
+
         if (config.autoReload) {
             setupAutoReload();
         }
-        
+
         log('VendorTender module initialized successfully!');
     }
 
@@ -58,31 +58,31 @@ var VendorTender = (function () {
                 "ajax": {
                     "url": baseUrl + config.endpoints.ajax_list,
                     "type": "POST",
-                    "data": function(d) {
+                    "data": function (d) {
                         // Add filter parameters
                         d.filter_category = $('#filter_category').val();
                         d.filter_deadline = $('#filter_deadline').val();
                         d.filter_status = $('#filter_status').val();
-                        
+
                         log('DataTable request data:', d);
                         return d;
                     },
-                    "error": function(xhr, status, error) {
+                    "error": function (xhr, status, error) {
                         console.error('DataTable AJAX Error:', error);
                         console.error('Response:', xhr.responseText);
-                        
+
                         showAlert('error', 'Error loading data', 'Terjadi kesalahan saat memuat data tender. Silakan refresh halaman.');
                     }
                 },
                 "columns": [
-                    {"data": 0, "orderable": false, "width": "50px"},    // No
-                    {"data": 1, "orderable": false, "width": "250px"},   // Tender Info
-                    {"data": 2, "orderable": true, "width": "150px"},    // Kategori
-                    {"data": 3, "orderable": false, "width": "150px"},   // Budget
-                    {"data": 4, "orderable": true, "width": "150px"},    // Deadline
-                    {"data": 5, "orderable": false, "width": "150px"},   // Status
-                    {"data": 6, "orderable": true, "width": "100px"},    // Tgl Publish
-                    {"data": 7, "orderable": false, "width": "120px"}    // Aksi
+                    { "data": 0, "orderable": false, "width": "50px" },    // No
+                    { "data": 1, "orderable": false, "width": "250px" },   // Tender Info
+                    { "data": 2, "orderable": true, "width": "150px" },    // Kategori
+                    { "data": 3, "orderable": false, "width": "150px" },   // Budget
+                    { "data": 4, "orderable": true, "width": "150px" },    // Deadline
+                    { "data": 5, "orderable": false, "width": "150px" },   // Status
+                    { "data": 6, "orderable": true, "width": "100px" },    // Tgl Publish
+                    { "data": 7, "orderable": false, "width": "120px" }    // Aksi
                 ],
                 "order": [[4, "asc"]], // Order by deadline
                 "pageLength": 25,
@@ -105,24 +105,24 @@ var VendorTender = (function () {
                         "previous": "Sebelumnya"
                     }
                 },
-                "drawCallback": function(settings) {
+                "drawCallback": function (settings) {
                     var api = this.api();
                     var recordsTotal = settings.json ? settings.json.recordsTotal : 0;
                     var recordsFiltered = settings.json ? settings.json.recordsFiltered : 0;
-                    
+
                     log('DataTable drawn:', {
                         total: recordsTotal,
                         filtered: recordsFiltered,
                         displayed: api.rows().count()
                     });
-                    
+
                     // Initialize tooltips untuk action buttons
                     $('[data-toggle="tooltip"]').tooltip();
-                    
+
                     // Initialize action buttons
                     initActionButtons();
                 },
-                "initComplete": function(settings, json) {
+                "initComplete": function (settings, json) {
                     log('DataTable initialization complete');
                     updateStatistics();
                 }
@@ -137,19 +137,19 @@ var VendorTender = (function () {
     // Bind event handlers
     function bindEvents() {
         // Filter button
-        $('#btn-filter').off('click').on('click', function() {
+        $('#btn-filter').off('click').on('click', function () {
             log('Applying filters...');
             applyFilters();
         });
 
         // Reset button
-        $('#btn-reset').off('click').on('click', function() {
+        $('#btn-reset').off('click').on('click', function () {
             log('Resetting filters...');
             resetFilters();
         });
 
         // Filter on enter key
-        $('#filter_category, #filter_deadline, #filter_status').off('keypress').on('keypress', function(e) {
+        $('#filter_category, #filter_deadline, #filter_status').off('keypress').on('keypress', function (e) {
             if (e.which === 13) { // Enter key
                 applyFilters();
             }
@@ -157,9 +157,9 @@ var VendorTender = (function () {
 
         // Auto apply filter on change (with debounce)
         var filterTimeout;
-        $('#filter_category, #filter_deadline, #filter_status').off('change').on('change', function() {
+        $('#filter_category, #filter_deadline, #filter_status').off('change').on('change', function () {
             clearTimeout(filterTimeout);
-            filterTimeout = setTimeout(function() {
+            filterTimeout = setTimeout(function () {
                 applyFilters();
             }, 500);
         });
@@ -168,20 +168,20 @@ var VendorTender = (function () {
     // Initialize action buttons
     function initActionButtons() {
         // View detail buttons
-        $('.btn-view-detail').off('click').on('click', function() {
+        $('.btn-view-detail').off('click').on('click', function () {
             var tenderId = $(this).data('tender-id');
             viewTenderDetail(tenderId);
         });
 
         // Submit quotation buttons
-        $('.btn-submit-quotation').off('click').on('click', function() {
+        $('.btn-submit-quotation').off('click').on('click', function () {
             var tenderId = $(this).data('tender-id');
             var tenderTitle = $(this).data('tender-title') || 'tender ini';
             submitQuotation(tenderId, tenderTitle);
         });
 
         // Edit quotation buttons
-        $('.btn-edit-quotation').off('click').on('click', function() {
+        $('.btn-edit-quotation').off('click').on('click', function () {
             var quotationId = $(this).data('quotation-id');
             editQuotation(quotationId);
         });
@@ -194,7 +194,7 @@ var VendorTender = (function () {
             deadline: $('#filter_deadline').val(),
             status: $('#filter_status').val()
         });
-        
+
         VendorTenderTable.ajax.reload();
         updateStatistics();
     }
@@ -204,37 +204,37 @@ var VendorTender = (function () {
         $('#filter_category').val('').trigger('change');
         $('#filter_deadline').val('').trigger('change');
         $('#filter_status').val('').trigger('change');
-        
+
         VendorTenderTable.ajax.reload();
         updateStatistics();
-        
+
         log('All filters reset');
     }
 
     // Action Functions
     function viewTenderDetail(tenderId) {
         log('Viewing tender detail:', tenderId);
-        
+
         if (!tenderId) {
             showAlert('error', 'Error', 'ID tender tidak valid.');
             return;
         }
-        
+
         // Show loading
         showLoading();
-        
+
         // Redirect to detail page
         window.location.href = baseUrl + config.endpoints.detail + tenderId;
     }
 
     function submitQuotation(tenderId, tenderTitle) {
-        log('Submit quotation for tender:', tenderId);
-        
+        console.log('Submit quotation for tender:', tenderId);
+
         if (!tenderId) {
-            showAlert('error', 'Error', 'ID tender tidak valid.');
+            Swal.fire('Error', 'ID tender tidak valid.', 'error');
             return;
         }
-        
+
         Swal.fire({
             title: 'Submit Quotation',
             html: `Anda akan membuat quotation untuk:<br><strong>${tenderTitle}</strong>`,
@@ -242,40 +242,39 @@ var VendorTender = (function () {
             showCancelButton: true,
             confirmButtonText: '<i class="fas fa-paper-plane"></i> Ya, Lanjutkan',
             cancelButtonText: '<i class="fas fa-times"></i> Batal',
-            buttonsStyling: false,
-            customClass: {
-                confirmButton: 'btn btn-success mr-2',
-                cancelButton: 'btn btn-secondary'
-            }
+            confirmButtonColor: '#007bff',
+            cancelButtonColor: '#6c757d'
         }).then((result) => {
             if (result.isConfirmed) {
-                showLoading();
-                window.location.href = baseUrl + config.endpoints.submit_quotation + tenderId;
+                // Redirect to quotation create page
+                window.location.href = baseUrl + 'vendor_quotation/create/' + tenderId;
             }
         });
     }
 
+
     function editQuotation(quotationId) {
-        log('Edit quotation:', quotationId);
-        
+        console.log('Edit quotation:', quotationId);
+
         if (!quotationId) {
-            showAlert('error', 'Error', 'ID quotation tidak valid.');
+            Swal.fire('Error', 'ID quotation tidak valid.', 'error');
             return;
         }
-        
-        showLoading();
-        window.location.href = baseUrl + config.endpoints.edit_quotation + quotationId;
+
+        // Redirect to quotation edit page
+        window.location.href = baseUrl + 'vendor_quotation/edit/' + quotationId;
     }
+
 
     // Auto reload functionality
     function setupAutoReload() {
-        setInterval(function() {
+        setInterval(function () {
             if (VendorTenderTable) {
                 log('Auto reloading tender data...');
                 VendorTenderTable.ajax.reload(null, false); // false = keep current page
             }
         }, config.reloadInterval);
-        
+
         log('Auto reload setup complete (interval: ' + (config.reloadInterval / 1000) + 's)');
     }
 
@@ -294,7 +293,7 @@ var VendorTender = (function () {
             'warning': 'warning',
             'info': 'info'
         };
-        
+
         Swal.fire({
             icon: iconMap[type] || 'info',
             title: title,
@@ -336,7 +335,7 @@ var VendorTender = (function () {
     // Public API
     return {
         init: init,
-        reload: function() {
+        reload: function () {
             if (VendorTenderTable) {
                 VendorTenderTable.ajax.reload();
             }
@@ -366,30 +365,34 @@ function reload_table() {
     VendorTender.reload();
 }
 
+function manageQuotations() {
+    window.location.href = baseUrl + 'vendor_quotation';
+}
+
 // Auto-initialize when document ready
-$(document).ready(function() {
+$(document).ready(function () {
     console.log('🚀 Initializing Vendor Tender Module...');
-    
+
     // Check dependencies
     if (typeof $ === 'undefined') {
         console.error('❌ jQuery is required for VendorTender module');
         return;
     }
-    
+
     if (typeof $.fn.DataTable === 'undefined') {
         console.error('❌ DataTables is required for VendorTender module');
         return;
     }
-    
+
     if (typeof Swal === 'undefined') {
         console.warn('⚠️ SweetAlert2 is recommended for better UX');
     }
-    
+
     // Initialize the module
     VendorTender.init({
         debug: true,
         autoReload: true
     });
-    
+
     console.log('✅ Vendor Tender Module initialized successfully!');
 });

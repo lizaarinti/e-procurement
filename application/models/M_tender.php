@@ -1378,27 +1378,115 @@ class M_tender extends CI_Model
     /**
      * Get datatables untuk vendor - REAL DATABASE
      */
-    public function get_datatables_vendor($vendor_business_category, $vendor_id = null)
+    public function get_datatables_vendor($business_category, $id_vendor = null)
     {
-        $this->_get_datatables_query_vendor($vendor_business_category, $vendor_id);
+        // Build query step by step
+        $this->db->select('t.*');
+        $this->db->from('tender t');
+
+        // Filter by business category
+        if ($business_category) {
+            $categories = explode(',', $business_category);
+            $this->db->group_start();
+            foreach ($categories as $category) {
+                $this->db->or_where('t.jenis_pengadaan', trim($category));
+            }
+            $this->db->group_end();
+        }
+
+        // Filter by status
+        $this->db->where_in('t.status', ['published', 'submission_open']);
+
+        // Apply search if exists
+        if (isset($_POST['search']['value']) && !empty($_POST['search']['value'])) {
+            $search_value = $_POST['search']['value'];
+            $this->db->group_start();
+            $this->db->like('t.tender_number', $search_value);
+            $this->db->or_like('t.title', $search_value);
+            $this->db->or_like('t.jenis_pengadaan', $search_value);
+            $this->db->group_end();
+        }
+
+        // Apply filters from POST
+        if (!empty($_POST['filter_category'])) {
+            $this->db->where('t.jenis_pengadaan', $_POST['filter_category']);
+        }
+
+        // Order by
+        if (isset($_POST['order'])) {
+            $columns = ['t.tender_number', '', 't.title', 't.jenis_pengadaan', 't.estimated_budget', 't.submission_deadline', '', 't.created_at'];
+            $column_index = $_POST['order'][0]['column'];
+            $direction = $_POST['order'][0]['dir'];
+
+            if (isset($columns[$column_index]) && !empty($columns[$column_index])) {
+                $this->db->order_by($columns[$column_index], $direction);
+            }
+        } else {
+            $this->db->order_by('t.submission_deadline', 'ASC');
+            $this->db->order_by('t.created_at', 'DESC');
+        }
+
+        // Apply limit for pagination
         if (isset($_POST['length']) && $_POST['length'] != -1) {
             $this->db->limit($_POST['length'], $_POST['start']);
         }
-        $query = $this->db->get();
-        return $query->result();
+
+        return $this->db->get()->result();
     }
 
-    public function count_filtered_vendor($vendor_business_category, $vendor_id = null)
+    public function count_filtered_vendor($business_category, $id_vendor = null)
     {
-        $this->_get_datatables_query_vendor($vendor_business_category, $vendor_id);
-        $query = $this->db->get();
-        return $query->num_rows();
+        $this->db->from('tender t');
+
+        // Filter by business category
+        if ($business_category) {
+            $categories = explode(',', $business_category);
+            $this->db->group_start();
+            foreach ($categories as $category) {
+                $this->db->or_where('t.jenis_pengadaan', trim($category));
+            }
+            $this->db->group_end();
+        }
+
+        // Filter by status
+        $this->db->where_in('t.status', ['published', 'submission_open']);
+
+        // Apply search if exists
+        if (isset($_POST['search']['value']) && !empty($_POST['search']['value'])) {
+            $search_value = $_POST['search']['value'];
+            $this->db->group_start();
+            $this->db->like('t.tender_number', $search_value);
+            $this->db->or_like('t.title', $search_value);
+            $this->db->or_like('t.jenis_pengadaan', $search_value);
+            $this->db->group_end();
+        }
+
+        // Apply filters from POST
+        if (!empty($_POST['filter_category'])) {
+            $this->db->where('t.jenis_pengadaan', $_POST['filter_category']);
+        }
+
+        return $this->db->count_all_results();
     }
 
 
-    public function count_all_vendor($vendor_business_category, $vendor_id = null)
+    public function count_all_vendor($business_category)
     {
-        $this->_get_datatables_basic_vendor($vendor_business_category, $vendor_id);
+        $this->db->from('tender t');
+
+        // Filter by business category
+        if ($business_category) {
+            $categories = explode(',', $business_category);
+            $this->db->group_start();
+            foreach ($categories as $category) {
+                $this->db->or_where('t.jenis_pengadaan', trim($category));
+            }
+            $this->db->group_end();
+        }
+
+        // Filter by status
+        $this->db->where_in('t.status', ['published', 'submission_open']);
+
         return $this->db->count_all_results();
     }
 
@@ -1788,6 +1876,142 @@ class M_tender extends CI_Model
                 $retry_count++;
                 usleep(100000); // Wait 0.1 second
             }
+        }
+    }
+
+    public function get_datatables_vendor_with_quotation($business_category, $id_vendor)
+    {
+        $this->_get_datatables_query_vendor_with_quotation($business_category, $id_vendor);
+        if ($_POST['length'] != -1) {
+            $this->db->limit($_POST['length'], $_POST['start']);
+        }
+        $query = $this->db->get();
+        return $query->result();
+    }
+
+    public function count_filtered_vendor_with_quotation($business_category, $id_vendor)
+    {
+        $this->_get_datatables_query_vendor_with_quotation($business_category, $id_vendor);
+        $query = $this->db->get();
+        return $query->num_rows();
+    }
+
+    private function _get_datatables_query_vendor_with_quotation($business_category, $id_vendor)
+    {
+        // Select fields including quotation status - FIXED SQL SYNTAX
+        $this->db->select('t.*, 
+                          vq.id_quotation,
+                          vq.submission_status as quotation_status,
+                          vq.total_price as quotation_price,
+                          vq.is_winner,
+                          (CASE 
+                            WHEN vq.is_winner = 1 THEN "winner"
+                            WHEN vq.submission_status = "submitted" THEN "submitted"
+                            WHEN vq.submission_status = "draft" THEN "draft"
+                            ELSE NULL 
+                          END) as quotation_display_status', false); // false = don't escape
+
+        $this->db->from($this->table . ' t');
+
+        // Left join dengan vendor_quotation untuk status quotation
+        $this->db->join('vendor_quotation vq', 't.id_tender = vq.id_tender AND vq.id_vendor = ' . $this->db->escape($id_vendor), 'left');
+
+        // Filter untuk vendor yang sesuai kategori
+        $this->_apply_vendor_category_filter($business_category);
+
+        // Filter hanya tender yang published/open
+        $this->db->where_in('t.status', ['published', 'submission_open']);
+
+        // Apply search and filters
+        $this->_apply_search_filters();
+
+        // Apply additional filters from POST
+        $this->_apply_post_filters();
+    }
+
+    private function _apply_vendor_category_filter($business_category)
+    {
+        if ($business_category) {
+            $categories = explode(',', $business_category);
+            $this->db->group_start();
+            foreach ($categories as $category) {
+                $this->db->or_where('t.jenis_pengadaan', trim($category));
+            }
+            $this->db->group_end();
+        }
+    }
+
+    private function _apply_search_filters()
+    {
+        // Search columns
+        $column_search = array('t.tender_number', 't.title', 't.jenis_pengadaan');
+
+        $i = 0;
+        foreach ($column_search as $item) {
+            if ($_POST['search']['value']) {
+                if ($i === 0) {
+                    $this->db->group_start();
+                    $this->db->like($item, $_POST['search']['value']);
+                } else {
+                    $this->db->or_like($item, $_POST['search']['value']);
+                }
+
+                if (count($column_search) - 1 == $i) {
+                    $this->db->group_end();
+                }
+            }
+            $i++;
+        }
+    }
+    private function _apply_post_filters()
+    {
+        // Filter by category
+        if (!empty($_POST['filter_category'])) {
+            $this->db->where('t.jenis_pengadaan', $_POST['filter_category']);
+        }
+
+        // Filter by deadline
+        if (!empty($_POST['filter_deadline'])) {
+            switch ($_POST['filter_deadline']) {
+                case 'today':
+                    $this->db->where('DATE(t.submission_deadline)', date('Y-m-d'));
+                    break;
+                case 'this_week':
+                    $this->db->where('t.submission_deadline >=', date('Y-m-d'));
+                    $this->db->where('t.submission_deadline <=', date('Y-m-d', strtotime('+7 days')));
+                    break;
+                case 'expired':
+                    $this->db->where('t.submission_deadline <', date('Y-m-d H:i:s'));
+                    break;
+            }
+        }
+
+        // Filter by quotation status
+        if (!empty($_POST['filter_status'])) {
+            switch ($_POST['filter_status']) {
+                case 'not_submitted':
+                    $this->db->where('vq.id_quotation IS NULL');
+                    break;
+                case 'draft':
+                    $this->db->where('vq.submission_status', 'draft');
+                    break;
+                case 'submitted':
+                    $this->db->where('vq.submission_status', 'submitted');
+                    $this->db->where('vq.is_winner', 0);
+                    break;
+                case 'winner':
+                    $this->db->where('vq.is_winner', 1);
+                    break;
+            }
+        }
+
+        // Order by
+        $column_order = array('t.tender_number', null, 't.title', 't.jenis_pengadaan', 't.estimated_budget', 't.submission_deadline', 'vq.submission_status', 't.created_at');
+        if (isset($_POST['order'])) {
+            $this->db->order_by($column_order[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
+        } else {
+            $this->db->order_by('t.submission_deadline', 'ASC');
+            $this->db->order_by('t.created_at', 'DESC');
         }
     }
 }

@@ -85,6 +85,18 @@ $route['vendor'] = 'vendor/dashboard';
 $route['vendor/dashboard'] = 'vendor/dashboard';
 $route['vendor/profile'] = 'vendor/profile';
 
+// Vendor Quotation Routes - Updated and Complete
+$route['vendor/quotation'] = 'vendor_quotation/index';
+$route['vendor/quotation/ajax_list'] = 'vendor_quotation/ajax_list';
+$route['vendor/quotation/ajax_stats'] = 'vendor_quotation/ajax_stats';
+$route['vendor/quotation/create/(:num)'] = 'vendor_quotation/create/$1';
+$route['vendor/quotation/edit/(:num)'] = 'vendor_quotation/edit/$1';
+$route['vendor/quotation/submit/(:num)'] = 'vendor_quotation/submit/$1';
+$route['vendor/quotation/withdraw/(:num)'] = 'vendor_quotation/withdraw/$1';
+
+// Update existing vendor tender routes untuk redirect ke quotation
+$route['vendor/tender/submit_quotation/(:num)'] = 'vendor_tender/submit_quotation/$1';
+
 // Member shop
 // $route['rekening-toko']						= 'admin/rekening_toko';
 // $route['brekening-toko/insert']				= 'admin/rekening_toko/insert';
