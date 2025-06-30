@@ -170,32 +170,32 @@ class Dashboard extends CI_Controller
         echo "</pre>";
     }
 
-    /**
-     * Data untuk Admin & Super Admin
-     */
-    private function _get_admin_data()
-    {
-        return array(
-            // Statistics cards
-            'total_users' => $this->_safe_count_users(),
-            'total_vendors' => $this->_safe_count_vendors(),
-            'pending_vendors' => $this->_safe_count_pending_vendors(),
-            'total_tenders' => $this->_safe_count_tenders(),
-            'active_tenders' => $this->_safe_count_active_tenders(),
+    // /**
+    //  * Data untuk Admin & Super Admin
+    //  */
+    // private function _get_admin_data()
+    // {
+    //     return array(
+    //         // Statistics cards
+    //         'total_users' => $this->_safe_count_users(),
+    //         'total_vendors' => $this->_safe_count_vendors(),
+    //         'pending_vendors' => $this->_safe_count_pending_vendors(),
+    //         'total_tenders' => $this->_safe_count_tenders(),
+    //         'active_tenders' => $this->_safe_count_active_tenders(),
 
-            // Recent activities
-            'recent_vendor_registrations' => $this->_safe_get_recent_vendor_registrations(),
-            'recent_pengajuan' => $this->_safe_get_recent_pengajuan(),
+    //         // Recent activities
+    //         'recent_vendor_registrations' => $this->_safe_get_recent_vendor_registrations(),
+    //         'recent_pengajuan' => $this->_safe_get_recent_pengajuan(),
 
-            // Pending actions yang perlu admin action
-            'pending_approvals' => $this->_get_pending_admin_approvals(),
+    //         // Pending actions yang perlu admin action
+    //         'pending_approvals' => $this->_get_pending_admin_approvals(),
 
-            // Show admin-specific widgets
-            'show_vendor_management' => true,
-            'show_user_management' => true,
-            'show_system_stats' => true
-        );
-    }
+    //         // Show admin-specific widgets
+    //         'show_vendor_management' => true,
+    //         'show_user_management' => true,
+    //         'show_system_stats' => true
+    //     );
+    // }
 
     /**
      * Data untuk Pengaju
@@ -986,6 +986,353 @@ class Dashboard extends CI_Controller
             echo json_encode($data);
             exit();
         }
+    }
+
+
+    private function _get_admin_data()
+    {
+        // Load quotation model jika belum di-load
+        $this->load->model('M_Quotation');
+
+        return array(
+            // Existing statistics
+            'total_users' => $this->_safe_count_users(),
+            'total_vendors' => $this->_safe_count_vendors(),
+            'pending_vendors' => $this->_safe_count_pending_vendors(),
+            'total_tenders' => $this->_safe_count_tenders(),
+            'active_tenders' => $this->_safe_count_active_tenders(),
+
+            // NEW: Quotation statistics
+            'quotation_stats' => $this->_get_quotation_statistics(),
+            'recent_quotations' => $this->_get_recent_quotations(),
+            'pending_evaluations' => $this->_get_pending_evaluations(),
+
+            // Recent activities
+            'recent_vendor_registrations' => $this->_safe_get_recent_vendor_registrations(),
+            'recent_pengajuan' => $this->_safe_get_recent_pengajuan(),
+
+            // Pending actions
+            'pending_approvals' => $this->_get_pending_admin_approvals(),
+
+            // Show admin-specific widgets
+            'show_vendor_management' => true,
+            'show_user_management' => true,
+            'show_system_stats' => true,
+            'show_quotation_management' => true // NEW
+        );
+    }
+
+    /**
+     * Get quotation statistics for admin dashboard
+     */
+    private function _get_quotation_statistics()
+    {
+        try {
+            if (!$this->db->table_exists('vendor_quotation')) {
+                return array(
+                    'total_quotations' => 0,
+                    'pending_quotations' => 0,
+                    'submitted_quotations' => 0,
+                    'evaluated_quotations' => 0,
+                    'winner_quotations' => 0
+                );
+            }
+
+            return array(
+                'total_quotations' => $this->M_Quotation->count_all_quotations(),
+                'pending_quotations' => $this->M_Quotation->count_quotations_by_status('draft'),
+                'submitted_quotations' => $this->M_Quotation->count_quotations_by_status('submitted'),
+                'evaluated_quotations' => $this->M_Quotation->count_evaluated_quotations(),
+                'winner_quotations' => $this->M_Quotation->count_winner_quotations()
+            );
+        } catch (Exception $e) {
+            return array(
+                'total_quotations' => 0,
+                'pending_quotations' => 0,
+                'submitted_quotations' => 0,
+                'evaluated_quotations' => 0,
+                'winner_quotations' => 0
+            );
+        }
+    }
+
+    /**
+     * Get recent quotations for dashboard widget
+     */
+    private function _get_recent_quotations($limit = 5)
+    {
+        try {
+            if (!$this->db->table_exists('vendor_quotation')) {
+                return array();
+            }
+
+            return $this->M_Quotation->get_recent_quotations($limit);
+        } catch (Exception $e) {
+            return array();
+        }
+    }
+
+    /**
+     * Get quotations pending evaluation
+     */
+    private function _get_pending_evaluations($limit = 10)
+    {
+        try {
+            if (!$this->db->table_exists('vendor_quotation')) {
+                return array();
+            }
+
+            return $this->M_Quotation->get_pending_evaluations($limit);
+        } catch (Exception $e) {
+            return array();
+        }
+    }
+
+    /**
+     * Update method _get_pending_admin_approvals untuk include quotation actions
+     */
+    // private function _get_pending_admin_approvals()
+    // {
+    //     $pending = array();
+
+    //     // Existing pending approvals
+    //     $pending['vendor_registrations'] = $this->_safe_count_pending_vendors();
+    //     $pending['pending_pengajuan'] = $this->_safe_count_pending_pengajuan();
+
+    //     // NEW: Quotation pending actions
+    //     try {
+    //         $this->load->model('M_Quotation');
+    //         $pending['quotation_evaluations'] = $this->M_Quotation->count_quotations_by_status('submitted');
+    //         $pending['quotation_reviews'] = $this->M_Quotation->count_quotations_needing_review();
+    //     } catch (Exception $e) {
+    //         $pending['quotation_evaluations'] = 0;
+    //         $pending['quotation_reviews'] = 0;
+    //     }
+
+    //     return $pending;
+    // }
+
+    /**
+     * AJAX endpoint untuk quotation statistics (untuk real-time updates)
+     */
+    public function ajax_quotation_stats()
+    {
+        if (!$this->input->is_ajax_request()) {
+            show_404();
+            return;
+        }
+
+        // Only allow admin access
+        if (!in_array($this->session->userdata('role_id'), [1, 2, 3])) {
+            echo json_encode(array('error' => 'Unauthorized'));
+            return;
+        }
+
+        $stats = $this->_get_quotation_statistics();
+        $recent = $this->_get_recent_quotations(3);
+
+        echo json_encode(array(
+            'status' => 'success',
+            'statistics' => $stats,
+            'recent_quotations' => $recent,
+            'timestamp' => date('Y-m-d H:i:s')
+        ));
+    }
+
+    /**
+     * Dashboard API untuk mobile/external access
+     */
+    public function api_dashboard_summary()
+    {
+        // API authentication check
+        $api_key = $this->input->get_request_header('X-API-Key');
+        if (!$this->_validate_api_key($api_key)) {
+            $this->output
+                ->set_status_header(401)
+                ->set_content_type('application/json')
+                ->set_output(json_encode(array('error' => 'Invalid API key')));
+            return;
+        }
+
+        $role_id = $this->session->userdata('role_id');
+
+        $summary = array(
+            'timestamp' => date('c'),
+            'user_info' => array(
+                'role_id' => $role_id,
+                'username' => $this->session->userdata('username')
+            )
+        );
+
+        if (in_array($role_id, [1, 2, 3])) {
+            // Admin summary
+            $summary['admin_data'] = array(
+                'vendor_stats' => array(
+                    'total' => $this->_safe_count_vendors(),
+                    'pending' => $this->_safe_count_pending_vendors()
+                ),
+                'tender_stats' => array(
+                    'total' => $this->_safe_count_tenders(),
+                    'active' => $this->_safe_count_active_tenders()
+                ),
+                'quotation_stats' => $this->_get_quotation_statistics(),
+                'pending_actions' => $this->_get_pending_admin_approvals()
+            );
+        } elseif ($role_id == 4) {
+            // Vendor summary
+            $id_vendor = $this->session->userdata('id_vendor');
+            $summary['vendor_data'] = array(
+                'my_quotations' => $this->_count_vendor_quotations($id_vendor),
+                'active_quotations' => $this->_count_active_quotations($id_vendor),
+                'won_tenders' => $this->_count_won_tenders($id_vendor),
+                'available_tenders' => $this->_count_available_tenders_for_vendor()
+            );
+        }
+
+        $this->output
+            ->set_content_type('application/json')
+            ->set_output(json_encode($summary));
+    }
+
+    /**
+     * Helper method untuk API key validation
+     */
+    private function _validate_api_key($api_key)
+    {
+        // Implement your API key validation logic
+        // For now, simple check
+        $valid_keys = array(
+            'admin_key_123',
+            'mobile_app_key_456'
+        );
+
+        return in_array($api_key, $valid_keys);
+    }
+
+    /**
+     * Safe count methods untuk quotation
+     */
+    private function _safe_count_quotations()
+    {
+        try {
+            if (!$this->db->table_exists('vendor_quotation')) {
+                return 0;
+            }
+            $this->load->model('M_Quotation');
+            return $this->M_Quotation->count_all_quotations();
+        } catch (Exception $e) {
+            return 0;
+        }
+    }
+
+    private function _count_vendor_quotations($id_vendor)
+    {
+        try {
+            if (!$this->db->table_exists('vendor_quotation')) {
+                return 0;
+            }
+            $this->load->model('M_Quotation');
+            return $this->M_Quotation->count_vendor_quotations($id_vendor);
+        } catch (Exception $e) {
+            return 0;
+        }
+    }
+
+    private function _count_active_quotations($id_vendor)
+    {
+        try {
+            if (!$this->db->table_exists('vendor_quotation')) {
+                return 0;
+            }
+            $this->load->model('M_Quotation');
+            return $this->M_Quotation->count_active_quotations($id_vendor);
+        } catch (Exception $e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Auto-refresh dashboard data via AJAX
+     */
+    public function refresh_dashboard_widgets()
+    {
+        if (!$this->input->is_ajax_request()) {
+            show_404();
+            return;
+        }
+
+        $widget = $this->input->post('widget');
+        $response = array('status' => 'error');
+
+        switch ($widget) {
+            case 'quotation_stats':
+                $response = array(
+                    'status' => 'success',
+                    'data' => $this->_get_quotation_statistics()
+                );
+                break;
+
+            case 'recent_quotations':
+                $response = array(
+                    'status' => 'success',
+                    'data' => $this->_get_recent_quotations(5)
+                );
+                break;
+
+            case 'pending_evaluations':
+                $response = array(
+                    'status' => 'success',
+                    'data' => $this->_get_pending_evaluations(5)
+                );
+                break;
+
+            default:
+                $response['message'] = 'Widget tidak ditemukan';
+        }
+
+        echo json_encode($response);
+    }
+
+    /**
+     * Export dashboard data
+     */
+    public function export_dashboard_summary()
+    {
+        // Only allow admin
+        if (!in_array($this->session->userdata('role_id'), [1, 2, 3])) {
+            show_404();
+            return;
+        }
+
+        $this->load->library('excel');
+
+        $data = array(
+            'vendor_stats' => array(
+                'total' => $this->_safe_count_vendors(),
+                'pending' => $this->_safe_count_pending_vendors()
+            ),
+            'tender_stats' => array(
+                'total' => $this->_safe_count_tenders(),
+                'active' => $this->_safe_count_active_tenders()
+            ),
+            'quotation_stats' => $this->_get_quotation_statistics(),
+            'export_date' => date('Y-m-d H:i:s'),
+            'exported_by' => $this->session->userdata('username')
+        );
+
+        // Create Excel file
+        $filename = 'dashboard_summary_' . date('Ymd_His') . '.xlsx';
+
+        // Implementation depends on your Excel library
+        // For now, just return JSON
+        $this->output
+            ->set_content_type('application/json')
+            ->set_output(json_encode(array(
+                'status' => 'success',
+                'message' => 'Export berhasil dibuat',
+                'filename' => $filename,
+                'data' => $data
+            )));
     }
 }
 

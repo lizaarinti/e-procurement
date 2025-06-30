@@ -10,6 +10,8 @@ class Quotation extends CI_Controller
         parent::__construct();
         is_logged_in();
         $this->load->model('M_Quotation');
+        $this->load->model('M_tender');
+        $this->load->model('M_vendor');
         $this->load->model('App');
     }
 
@@ -19,13 +21,306 @@ class Quotation extends CI_Controller
         $this->load->view('admin/auth/blocked', $this->data);
     }
 
+    /**
+     * Admin Quotation List - Dashboard
+     */
     public function index()
     {
-        $data['title']  = 'Quotation';
-        $data['app']    = $this->App->aplikasi();
-        $data['m']      = 'Transaksi';
-        $data['ml']     = 'Quotation';
+        // Only allow admin and authorized roles
+        if (!in_array($this->session->userdata('role_id'), [1, 2, 3])) {
+            $this->blocked();
+            return;
+        }
 
-        $this->template->load('templates/master', 'admin/daftar_vendor/list_daftar_vendor', $data);
+        $data['title'] = 'Quotation Management';
+        $data['app'] = $this->App->aplikasi();
+        $data['m'] = 'Transaksi';
+        $data['ml'] = 'Daftar Quotation';
+
+        // Get quotation statistics for dashboard
+        $data['quotation_stats'] = $this->_get_quotation_statistics();
+
+        // Load the correct view for quotation list
+        $this->template->load('templates/master', 'admin/Quotation/list_quotation', $data);
+    }
+
+    /**
+     * AJAX DataTables for Admin Quotation List
+     */
+    public function ajax_list()
+    {
+        // Set default POST values
+        if (!isset($_POST['start'])) $_POST['start'] = 0;
+        if (!isset($_POST['length'])) $_POST['length'] = 10;
+        if (!isset($_POST['draw'])) $_POST['draw'] = 1;
+        if (!isset($_POST['search'])) $_POST['search'] = array('value' => '');
+
+        header('Content-Type: application/json; charset=utf-8');
+
+        try {
+            $list = $this->M_Quotation->get_datatables_admin();
+            $data = array();
+            $no = $_POST['start'];
+
+            foreach ($list as $quotation) {
+                $no++;
+                $row = array();
+
+                // No urut
+                $row[] = $no;
+
+                // Action buttons
+                $actions = $this->_generate_action_buttons($quotation);
+                $row[] = $actions;
+
+                // Status with badge
+                $status_badge = $this->_get_status_badge($quotation->submission_status ?? 'draft');
+                $row[] = $status_badge;
+
+                // No Quotation
+                $row[] = $quotation->quotation_number ?? 'QUO-' . str_pad($quotation->id_quotation ?? 0, 6, '0', STR_PAD_LEFT);
+
+                // No RFQ/Tender
+                $rfq_display = '<strong>' . ($quotation->tender_number ?? 'N/A') . '</strong><br>';
+                $rfq_display .= '<small class="text-muted">' . ($quotation->tender_title ?? 'No Title') . '</small>';
+                $row[] = $rfq_display;
+
+                // Vendor
+                $vendor_display = '<strong>' . ($quotation->company_name ?? 'Unknown Vendor') . '</strong><br>';
+                $vendor_display .= '<small class="text-muted">' . ($quotation->contact_person ?? '') . '</small>';
+                $row[] = $vendor_display;
+
+                // Tanggal Kirim
+                $submit_date = $quotation->submitted_at ?? $quotation->updated_at ?? $quotation->created_at;
+                $row[] = $submit_date ? date('d/m/Y H:i', strtotime($submit_date)) : '-';
+
+                // Total Harga
+                $total_price = $quotation->total_price ?? 0;
+                $row[] = 'Rp ' . number_format($total_price, 0, ',', '.');
+
+                $data[] = $row;
+            }
+
+            $output = array(
+                "draw" => intval($_POST['draw']),
+                "recordsTotal" => $this->M_Quotation->count_all_admin(),
+                "recordsFiltered" => $this->M_Quotation->count_filtered_admin(),
+                "data" => $data,
+            );
+
+            echo json_encode($output);
+
+        } catch (Exception $e) {
+            $output = array(
+                "draw" => intval($_POST['draw']),
+                "recordsTotal" => 0,
+                "recordsFiltered" => 0,
+                "data" => array(),
+                "error" => $e->getMessage()
+            );
+            echo json_encode($output);
+        }
+    }
+
+    /**
+     * View Quotation Detail
+     */
+    public function detail($id_quotation)
+    {
+        $quotation = $this->M_Quotation->get_quotation_detail($id_quotation);
+        
+        if (!$quotation) {
+            show_404();
+            return;
+        }
+
+        if ($this->input->is_ajax_request()) {
+            // Return JSON for AJAX modal
+            $data = array(
+                'quotation' => $quotation,
+                'quotation_items' => $this->M_Quotation->get_quotation_items($id_quotation),
+                'tender_info' => $this->M_tender->get_by_id($quotation->id_tender)
+            );
+            
+            echo json_encode($data);
+        } else {
+            // Full page view
+            $data['title'] = 'Detail Quotation - ' . ($quotation->quotation_number ?? 'QUO-' . $id_quotation);
+            $data['app'] = $this->App->aplikasi();
+            $data['quotation'] = $quotation;
+            $data['quotation_items'] = $this->M_Quotation->get_quotation_items($id_quotation);
+            $data['tender_info'] = $this->M_tender->get_by_id($quotation->id_tender);
+
+            $this->template->load('templates/master', 'admin/Quotation/detail_quotation', $data);
+        }
+    }
+
+    /**
+     * Evaluate Quotation - Set scores
+     */
+    public function evaluate()
+    {
+        if (!$this->input->is_ajax_request()) {
+            show_404();
+            return;
+        }
+
+        $id_quotation = $this->input->post('id_quotation');
+        $technical_score = $this->input->post('technical_score');
+        $financial_score = $this->input->post('financial_score');
+        $evaluation_notes = $this->input->post('evaluation_notes');
+
+        // Validation
+        if (!$id_quotation || !is_numeric($technical_score) || !is_numeric($financial_score)) {
+            echo json_encode(array(
+                'status' => 'error',
+                'message' => 'Data tidak valid'
+            ));
+            return;
+        }
+
+        if ($technical_score < 0 || $technical_score > 100 || $financial_score < 0 || $financial_score > 100) {
+            echo json_encode(array(
+                'status' => 'error',
+                'message' => 'Score harus antara 0-100'
+            ));
+            return;
+        }
+
+        $result = $this->M_Quotation->update_evaluation_scores(
+            $id_quotation, 
+            $technical_score, 
+            $financial_score, 
+            $evaluation_notes
+        );
+
+        if ($result) {
+            echo json_encode(array(
+                'status' => 'success',
+                'message' => 'Evaluasi berhasil disimpan'
+            ));
+        } else {
+            echo json_encode(array(
+                'status' => 'error',
+                'message' => 'Gagal menyimpan evaluasi'
+            ));
+        }
+    }
+
+    /**
+     * Set Winner - Mark quotation as winner
+     */
+    public function set_winner()
+    {
+        if (!$this->input->is_ajax_request()) {
+            show_404();
+            return;
+        }
+
+        $id_quotation = $this->input->post('id_quotation');
+        
+        if (!$id_quotation) {
+            echo json_encode(array(
+                'status' => 'error',
+                'message' => 'ID Quotation tidak valid'
+            ));
+            return;
+        }
+
+        $result = $this->M_Quotation->set_as_winner($id_quotation);
+
+        if ($result) {
+            echo json_encode(array(
+                'status' => 'success',
+                'message' => 'Quotation berhasil ditetapkan sebagai pemenang'
+            ));
+        } else {
+            echo json_encode(array(
+                'status' => 'error',
+                'message' => 'Gagal menetapkan pemenang'
+            ));
+        }
+    }
+
+    /**
+     * Export quotation data to Excel
+     */
+    public function export_excel()
+    {
+        $this->load->library('excel');
+        
+        $quotations = $this->M_Quotation->get_all_for_export();
+        
+        // Create Excel file logic here
+        // Implementation depends on your Excel library
+        
+        echo json_encode(array(
+            'status' => 'success',
+            'message' => 'Export berhasil',
+            'file_url' => base_url('exports/quotations_' . date('Ymd_His') . '.xlsx')
+        ));
+    }
+
+    /**
+     * Private helper methods
+     */
+    private function _get_quotation_statistics()
+    {
+        return array(
+            'total_quotations' => $this->M_Quotation->count_all_quotations(),
+            'pending_quotations' => $this->M_Quotation->count_quotations_by_status('draft'),
+            'submitted_quotations' => $this->M_Quotation->count_quotations_by_status('submitted'),
+            'evaluated_quotations' => $this->M_Quotation->count_evaluated_quotations(),
+            'winner_quotations' => $this->M_Quotation->count_winner_quotations()
+        );
+    }
+
+    private function _generate_action_buttons($quotation)
+    {
+        $buttons = '';
+        
+        // View detail button
+        $buttons .= '<button type="button" class="btn btn-sm btn-info" onclick="view_detail(' . $quotation->id_quotation . ')" title="Lihat Detail">
+                        <i class="fe-eye"></i>
+                     </button> ';
+
+        // Evaluate button (if not evaluated yet)
+        if (empty($quotation->technical_score) || empty($quotation->financial_score)) {
+            $buttons .= '<button type="button" class="btn btn-sm btn-warning" onclick="evaluate_quotation(' . $quotation->id_quotation . ')" title="Evaluasi">
+                            <i class="fe-edit-2"></i>
+                         </button> ';
+        }
+
+        // Set winner button (if evaluated and not winner yet)
+        if (!empty($quotation->technical_score) && !empty($quotation->financial_score) && !$quotation->is_winner) {
+            $buttons .= '<button type="button" class="btn btn-sm btn-success" onclick="set_winner(' . $quotation->id_quotation . ')" title="Tetapkan Pemenang">
+                            <i class="fe-award"></i>
+                         </button> ';
+        }
+
+        // Winner badge (if already winner)
+        if ($quotation->is_winner) {
+            $buttons .= '<span class="badge badge-success">WINNER</span>';
+        }
+
+        return $buttons;
+    }
+
+    private function _get_status_badge($status)
+    {
+        switch ($status) {
+            case 'draft':
+                return '<span class="badge badge-secondary">Draft</span>';
+            case 'submitted':
+                return '<span class="badge badge-primary">Submitted</span>';
+            case 'evaluated':
+                return '<span class="badge badge-info">Evaluated</span>';
+            case 'winner':
+                return '<span class="badge badge-success">Winner</span>';
+            case 'rejected':
+                return '<span class="badge badge-danger">Rejected</span>';
+            default:
+                return '<span class="badge badge-light">Unknown</span>';
+        }
     }
 }

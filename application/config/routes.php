@@ -97,6 +97,26 @@ $route['vendor/quotation/withdraw/(:num)'] = 'vendor_quotation/withdraw/$1';
 // Update existing vendor tender routes untuk redirect ke quotation
 $route['vendor/tender/submit_quotation/(:num)'] = 'vendor_tender/submit_quotation/$1';
 
+
+
+// Admin Quotation Management Routes
+$route['quotation'] = 'quotation/index';
+$route['quotation/list'] = 'quotation/index';
+$route['quotation/ajax_list'] = 'quotation/ajax_list';
+$route['quotation/detail/(:num)'] = 'quotation/detail/$1';
+$route['quotation/evaluate'] = 'quotation/evaluate';
+$route['quotation/set_winner'] = 'quotation/set_winner';
+$route['quotation/export'] = 'quotation/export_excel';
+
+// Admin Quotation Management (with admin prefix)
+$route['admin/quotation'] = 'quotation/index';
+$route['admin/quotation/list'] = 'quotation/index';
+$route['admin/quotation/ajax_list'] = 'quotation/ajax_list';
+$route['admin/quotation/detail/(:num)'] = 'quotation/detail/$1';
+$route['admin/quotation/evaluate'] = 'quotation/evaluate';
+$route['admin/quotation/set_winner'] = 'quotation/set_winner';
+$route['admin/quotation/export'] = 'quotation/export_excel';
+
 // Member shop
 // $route['rekening-toko']						= 'admin/rekening_toko';
 // $route['brekening-toko/insert']				= 'admin/rekening_toko/insert';
