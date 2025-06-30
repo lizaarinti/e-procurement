@@ -172,36 +172,6 @@ class Admin_tender extends CI_Controller
     }
 
     /**
-     * Test method untuk debug datatables
-     */
-    public function test_datatables()
-    {
-        try {
-            // Test basic connection
-            $connection_test = $this->M_tender->test_connection();
-            echo '<h3>Database Connection Test:</h3>';
-            echo '<pre>' . print_r($connection_test, true) . '</pre>';
-
-            // Test admin datatables method
-            if (method_exists($this->M_tender, 'debug_admin_datatables')) {
-                $datatables_test = $this->M_tender->debug_admin_datatables();
-                echo '<h3>Admin Datatables Test:</h3>';
-                echo '<pre>' . print_r($datatables_test, true) . '</pre>';
-            } else {
-                echo '<h3>Method debug_admin_datatables() tidak ditemukan</h3>';
-            }
-
-            // List available methods
-            echo '<h3>Available Methods in M_tender:</h3>';
-            $methods = get_class_methods($this->M_tender);
-            echo '<pre>' . print_r($methods, true) . '</pre>';
-        } catch (Exception $e) {
-            echo '<h3>Error:</h3>';
-            echo '<pre>' . $e->getMessage() . '</pre>';
-        }
-    }
-
-    /**
      * View tender detail
      */
     public function detail($id_tender)

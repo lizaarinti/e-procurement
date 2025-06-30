@@ -2164,6 +2164,15 @@ class M_tender extends CI_Model
 
         return $this->db->get()->result();
     }
+
+    public function get_keekonomian_by_investasi_id($id_pengajuan_pembelian_investasi)
+    {
+        $this->db->select('*');
+        $this->db->from('keekonomian');
+        $this->db->where('id_pengajuan_pembelian_investasi', $id_pengajuan_pembelian_investasi);
+
+        return $this->db->get()->row();
+    }
 }
 
 /* End of file M_tender.php */
