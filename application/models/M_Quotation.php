@@ -1,8 +1,11 @@
 <?php
-// Extension methods untuk M_quotation.php
-// Tambahkan methods ini ke dalam class M_quotation yang sudah ada atau buat class baru
-
 defined('BASEPATH') OR exit('No direct script access allowed');
+
+/**
+ * M_quotation Model - Extended Version
+ * File: application/models/M_quotation.php
+ * Tambahkan methods yang hilang ke model yang sudah ada
+ */
 
 class M_quotation extends CI_Model
 {
@@ -25,15 +28,26 @@ class M_quotation extends CI_Model
     }
 
     /**
-     * Get all quotations by vendor
+     * Get all quotations by vendor with pagination and search
      */
-    public function get_by_vendor($id_vendor, $limit = null, $offset = null)
+    public function get_by_vendor($id_vendor, $limit = null, $offset = null, $search = '')
     {
         $this->db->select('vq.*, t.tender_number, t.title as tender_title, 
-                          t.jenis_pengadaan, t.submission_deadline, t.status as tender_status');
+                          t.jenis_pengadaan, t.submission_deadline, t.status as tender_status,
+                          t.estimated_budget');
         $this->db->from($this->table . ' vq');
         $this->db->join('tender t', 't.id_tender = vq.id_tender', 'left');
         $this->db->where('vq.id_vendor', $id_vendor);
+        
+        // Add search functionality
+        if (!empty($search)) {
+            $this->db->group_start();
+            $this->db->like('t.tender_number', $search);
+            $this->db->or_like('t.title', $search);
+            $this->db->or_like('vq.submission_status', $search);
+            $this->db->group_end();
+        }
+        
         $this->db->order_by('vq.created_at', 'DESC');
         
         if ($limit) {
@@ -44,7 +58,37 @@ class M_quotation extends CI_Model
     }
 
     /**
-     * Get quotation by ID
+     * Count vendor quotations with optional filters
+     */
+    public function count_vendor_quotations($id_vendor, $search = '', $status = null)
+    {
+        $this->db->from($this->table . ' vq');
+        $this->db->join('tender t', 't.id_tender = vq.id_tender', 'left');
+        $this->db->where('vq.id_vendor', $id_vendor);
+        
+        // Add search filter
+        if (!empty($search)) {
+            $this->db->group_start();
+            $this->db->like('t.tender_number', $search);
+            $this->db->or_like('t.title', $search);
+            $this->db->or_like('vq.submission_status', $search);
+            $this->db->group_end();
+        }
+        
+        // Add status filter
+        if (!empty($status)) {
+            if ($status === 'won') {
+                $this->db->where('vq.is_winner', 1);
+            } else {
+                $this->db->where('vq.submission_status', $status);
+            }
+        }
+        
+        return $this->db->count_all_results();
+    }
+
+    /**
+     * Get quotation by ID with joins
      */
     public function get_by_id($id_quotation)
     {
@@ -293,7 +337,7 @@ class M_quotation extends CI_Model
     public function get_datatables_vendor_quotations($id_vendor)
     {
         $this->_get_datatables_query_vendor_quotations($id_vendor);
-        if ($_POST['length'] != -1) {
+        if (isset($_POST['length']) && $_POST['length'] != -1) {
             $this->db->limit($_POST['length'], $_POST['start']);
         }
         $query = $this->db->get();
@@ -314,6 +358,9 @@ class M_quotation extends CI_Model
         return $this->db->count_all_results();
     }
 
+    /**
+     * Private method for DataTables query building
+     */
     private function _get_datatables_query_vendor_quotations($id_vendor)
     {
         $this->db->select('vq.*, t.tender_number, t.title as tender_title, 
@@ -322,41 +369,113 @@ class M_quotation extends CI_Model
         $this->db->from($this->table . ' vq');
         $this->db->join('tender t', 't.id_tender = vq.id_tender', 'left');
         $this->db->where('vq.id_vendor', $id_vendor);
+
+        // Column search
+        $column_search = array('t.tender_number', 't.title', 'vq.submission_status', 'vq.total_price');
         
-        // Apply filters
-        if (!empty($_POST['filter_status'])) {
-            $this->db->where('vq.submission_status', $_POST['filter_status']);
-        }
-        
-        if (!empty($_POST['filter_tender_status'])) {
-            $this->db->where('t.status', $_POST['filter_tender_status']);
-        }
-        
-        // Search functionality
-        if (!empty($_POST['search']['value'])) {
-            $search = $_POST['search']['value'];
+        if (isset($_POST['search']['value']) && !empty($_POST['search']['value'])) {
+            $search_value = $_POST['search']['value'];
             $this->db->group_start();
-            $this->db->like('t.tender_number', $search);
-            $this->db->or_like('t.title', $search);
-            $this->db->or_like('t.jenis_pengadaan', $search);
+            foreach ($column_search as $item) {
+                $this->db->or_like($item, $search_value);
+            }
             $this->db->group_end();
         }
+
+        // Column ordering
+        $column_order = array('vq.id_quotation', 't.tender_number', 't.jenis_pengadaan', 'vq.total_price', 'vq.submission_status', 'vq.submitted_at', 'vq.total_score');
         
-        // Order
         if (isset($_POST['order'])) {
-            $order_column = $_POST['order'][0]['column'];
-            $order_dir = $_POST['order'][0]['dir'];
-            
-            $columns = array('', 't.tender_number', 't.jenis_pengadaan', 'vq.total_price', 
-                            'vq.submission_status', 't.submission_deadline', 'vq.created_at');
-            
-            if (isset($columns[$order_column])) {
-                $this->db->order_by($columns[$order_column], $order_dir);
-            }
+            $this->db->order_by($column_order[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
         } else {
             $this->db->order_by('vq.created_at', 'DESC');
         }
     }
 
-    
+    /**
+     * Get vendor by ID
+     */
+    public function get_vendor_by_id($id_vendor)
+    {
+        $this->db->where('id_vendor', $id_vendor);
+        return $this->db->get('vendor')->row();
+    }
+
+    /**
+     * Get tender by ID
+     */
+    public function get_tender_by_id($id_tender)
+    {
+        $this->db->where('id_tender', $id_tender);
+        return $this->db->get('tender')->row();
+    }
+
+    /**
+     * Get quotation files info
+     */
+    public function get_quotation_files($id_quotation)
+    {
+        $this->db->select('technical_proposal, financial_proposal, company_profile, supporting_docs');
+        $this->db->where($this->id, $id_quotation);
+        return $this->db->get($this->table)->row();
+    }
+
+    /**
+     * Update only file fields
+     */
+    public function update_files($id_quotation, $file_data)
+    {
+        $file_data['updated_at'] = date('Y-m-d H:i:s');
+        
+        $this->db->where($this->id, $id_quotation);
+        return $this->db->update($this->table, $file_data);
+    }
+
+    /**
+     * Get quotation summary for dashboard widget
+     */
+    public function get_dashboard_summary($id_vendor)
+    {
+        // Get counts by status
+        $this->db->select('
+            submission_status,
+            COUNT(*) as count,
+            SUM(CASE WHEN is_winner = 1 THEN 1 ELSE 0 END) as won_count
+        ');
+        $this->db->from($this->table);
+        $this->db->where('id_vendor', $id_vendor);
+        $this->db->group_by('submission_status');
+        $status_counts = $this->db->get()->result();
+
+        // Get total value
+        $this->db->select('SUM(total_price) as total_value');
+        $this->db->from($this->table);
+        $this->db->where('id_vendor', $id_vendor);
+        $this->db->where('submission_status', 'submitted');
+        $total_value = $this->db->get()->row();
+
+        return array(
+            'status_counts' => $status_counts,
+            'total_value' => $total_value ? $total_value->total_value : 0
+        );
+    }
+
+    /**
+     * Get quotations by date range
+     */
+    public function get_by_date_range($id_vendor, $start_date, $end_date)
+    {
+        $this->db->select('vq.*, t.tender_number, t.title as tender_title');
+        $this->db->from($this->table . ' vq');
+        $this->db->join('tender t', 't.id_tender = vq.id_tender', 'left');
+        $this->db->where('vq.id_vendor', $id_vendor);
+        $this->db->where('vq.created_at >=', $start_date);
+        $this->db->where('vq.created_at <=', $end_date);
+        $this->db->order_by('vq.created_at', 'DESC');
+        
+        return $this->db->get()->result();
+    }
 }
+
+/* End of file M_quotation.php */
+/* Location: ./application/models/M_quotation.php */

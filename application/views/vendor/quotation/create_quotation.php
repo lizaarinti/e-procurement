@@ -1,9 +1,13 @@
 <?php
+
 /**
  * File: application/views/vendor/quotation/create_quotation.php
  * Form untuk membuat/edit quotation
  */
 ?>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js"></script>
 
 <!-- Content Wrapper -->
 <div class="content-wrapper">
@@ -57,11 +61,11 @@
                                 </div>
                                 <div class="col-md-6 text-md-right">
                                     <p class="mb-1">
-                                        <strong>Deadline:</strong> 
+                                        <strong>Deadline:</strong>
                                         <?= date('d F Y, H:i', strtotime($tender->submission_deadline)) ?> WIB
                                     </p>
                                     <p class="mb-0">
-                                        <strong>Budget:</strong> 
+                                        <strong>Budget:</strong>
                                         <?= $tender->estimated_budget ? 'Rp ' . number_format($tender->estimated_budget, 0, ',', '.') : 'N/A' ?>
                                     </p>
                                 </div>
@@ -97,21 +101,21 @@
                                                         <option value="EUR" <?= (isset($quotation) && $quotation->currency === 'EUR') ? 'selected' : '' ?>>EUR</option>
                                                     </select>
                                                 </div>
-                                                <input type="text" class="form-control" name="total_price" id="total_price" 
-                                                       placeholder="0" required 
-                                                       value="<?= isset($quotation) ? number_format($quotation->total_price, 0, ',', '.') : '' ?>">
+                                                <input type="text" class="form-control" name="total_price" id="total_price"
+                                                    placeholder="0" required
+                                                    value="<?= isset($quotation) ? number_format($quotation->total_price, 0, ',', '.') : '' ?>">
                                             </div>
                                             <small class="text-muted">Format: 1.000.000 (gunakan titik sebagai pemisah ribuan)</small>
                                         </div>
                                     </div>
-                                    
+
                                     <div class="col-md-4">
                                         <div class="form-group">
                                             <label for="delivery_days">Waktu Pengiriman <span class="text-danger">*</span></label>
                                             <div class="input-group">
-                                                <input type="number" class="form-control" name="delivery_days" id="delivery_days" 
-                                                       placeholder="30" min="1" max="365" required
-                                                       value="<?= isset($quotation) ? $quotation->delivery_days : '' ?>">
+                                                <input type="number" class="form-control" name="delivery_days" id="delivery_days"
+                                                    placeholder="30" min="1" max="365" required
+                                                    value="<?= isset($quotation) ? $quotation->delivery_days : '' ?>">
                                                 <div class="input-group-append">
                                                     <span class="input-group-text">hari</span>
                                                 </div>
@@ -134,14 +138,14 @@
                                             </select>
                                         </div>
                                     </div>
-                                    
+
                                     <div class="col-md-6">
                                         <div class="form-group">
                                             <label for="warranty_months">Masa Garansi</label>
                                             <div class="input-group">
-                                                <input type="number" class="form-control" name="warranty_months" id="warranty_months" 
-                                                       placeholder="12" min="0" max="60"
-                                                       value="<?= isset($quotation) ? $quotation->warranty_months : '' ?>">
+                                                <input type="number" class="form-control" name="warranty_months" id="warranty_months"
+                                                    placeholder="12" min="0" max="60"
+                                                    value="<?= isset($quotation) ? $quotation->warranty_months : '' ?>">
                                                 <div class="input-group-append">
                                                     <span class="input-group-text">bulan</span>
                                                 </div>
@@ -152,8 +156,8 @@
 
                                 <div class="form-group" id="custom_payment_terms" style="display: none;">
                                     <label for="payment_terms_custom">Detail Syarat Pembayaran Custom</label>
-                                    <textarea class="form-control" name="payment_terms_custom" id="payment_terms_custom" rows="3" 
-                                              placeholder="Jelaskan syarat pembayaran khusus..."><?= isset($quotation) && strpos($quotation->payment_terms, 'Custom') !== false ? $quotation->payment_terms : '' ?></textarea>
+                                    <textarea class="form-control" name="payment_terms_custom" id="payment_terms_custom" rows="3"
+                                        placeholder="Jelaskan syarat pembayaran khusus..."><?= isset($quotation) && strpos($quotation->payment_terms, 'Custom') !== false ? $quotation->payment_terms : '' ?></textarea>
                                 </div>
                             </div>
                         </div>
@@ -172,8 +176,8 @@
                             <div class="card-body">
                                 <div class="form-group">
                                     <label for="technical_notes">Spesifikasi Teknis & Catatan</label>
-                                    <textarea class="form-control" name="technical_notes" id="technical_notes" rows="5" 
-                                              placeholder="Jelaskan spesifikasi teknis, metodologi pelaksanaan, dan catatan khusus..."><?= isset($quotation) ? $quotation->technical_notes : '' ?></textarea>
+                                    <textarea class="form-control" name="technical_notes" id="technical_notes" rows="5"
+                                        placeholder="Jelaskan spesifikasi teknis, metodologi pelaksanaan, dan catatan khusus..."><?= isset($quotation) ? $quotation->technical_notes : '' ?></textarea>
                                 </div>
                             </div>
                         </div>
@@ -195,8 +199,8 @@
                                         <div class="form-group">
                                             <label for="technical_proposal">Proposal Teknis <span class="text-danger">*</span></label>
                                             <div class="custom-file">
-                                                <input type="file" class="custom-file-input" name="technical_proposal" id="technical_proposal" 
-                                                       accept=".pdf,.doc,.docx" <?= !isset($quotation) ? 'required' : '' ?>>
+                                                <input type="file" class="custom-file-input" name="technical_proposal" id="technical_proposal"
+                                                    accept=".pdf,.doc,.docx" <?= !isset($quotation) ? 'required' : '' ?>>
                                                 <label class="custom-file-label" for="technical_proposal">Pilih file...</label>
                                             </div>
                                             <small class="text-muted">PDF, DOC, DOCX (Max 10MB)</small>
@@ -210,13 +214,13 @@
                                             <?php endif; ?>
                                         </div>
                                     </div>
-                                    
+
                                     <div class="col-md-6">
                                         <div class="form-group">
                                             <label for="financial_proposal">Proposal Finansial <span class="text-danger">*</span></label>
                                             <div class="custom-file">
-                                                <input type="file" class="custom-file-input" name="financial_proposal" id="financial_proposal" 
-                                                       accept=".pdf,.xls,.xlsx" <?= !isset($quotation) ? 'required' : '' ?>>
+                                                <input type="file" class="custom-file-input" name="financial_proposal" id="financial_proposal"
+                                                    accept=".pdf,.xls,.xlsx" <?= !isset($quotation) ? 'required' : '' ?>>
                                                 <label class="custom-file-label" for="financial_proposal">Pilih file...</label>
                                             </div>
                                             <small class="text-muted">PDF, XLS, XLSX (Max 5MB)</small>
@@ -237,8 +241,8 @@
                                         <div class="form-group">
                                             <label for="company_profile">Company Profile</label>
                                             <div class="custom-file">
-                                                <input type="file" class="custom-file-input" name="company_profile" id="company_profile" 
-                                                       accept=".pdf">
+                                                <input type="file" class="custom-file-input" name="company_profile" id="company_profile"
+                                                    accept=".pdf">
                                                 <label class="custom-file-label" for="company_profile">Pilih file...</label>
                                             </div>
                                             <small class="text-muted">PDF (Max 5MB)</small>
@@ -252,13 +256,13 @@
                                             <?php endif; ?>
                                         </div>
                                     </div>
-                                    
+
                                     <div class="col-md-6">
                                         <div class="form-group">
                                             <label for="supporting_docs">Dokumen Pendukung</label>
                                             <div class="custom-file">
-                                                <input type="file" class="custom-file-input" name="supporting_docs[]" id="supporting_docs" 
-                                                       accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" multiple>
+                                                <input type="file" class="custom-file-input" name="supporting_docs[]" id="supporting_docs"
+                                                    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" multiple>
                                                 <label class="custom-file-label" for="supporting_docs">Pilih file...</label>
                                             </div>
                                             <small class="text-muted">Sertifikat, portfolio, referensi (Multiple files, Max 20MB total)</small>
@@ -286,7 +290,7 @@
                                 <div class="d-flex justify-content-between align-items-center">
                                     <div>
                                         <small class="text-muted">
-                                            <i class="fas fa-info-circle"></i> 
+                                            <i class="fas fa-info-circle"></i>
                                             Pastikan semua data sudah benar sebelum submit. Quotation yang sudah disubmit tidak dapat diubah.
                                         </small>
                                     </div>
@@ -326,132 +330,132 @@
 </div>
 
 <script>
-$(document).ready(function() {
-    // Payment terms toggle
-    $('#payment_terms_type').change(function() {
-        if ($(this).val() === 'custom') {
-            $('#custom_payment_terms').show();
-        } else {
-            $('#custom_payment_terms').hide();
-        }
-    });
-
-    // Set initial payment terms if editing
-    <?php if (isset($quotation) && $quotation->payment_terms): ?>
-        var paymentTerms = '<?= $quotation->payment_terms ?>';
-        if (paymentTerms.includes('Net 30')) {
-            $('#payment_terms_type').val('net_30');
-        } else if (paymentTerms.includes('Net 15')) {
-            $('#payment_terms_type').val('net_15');
-        } else if (paymentTerms.includes('Cash on Delivery')) {
-            $('#payment_terms_type').val('cod');
-        } else if (paymentTerms.includes('50%')) {
-            $('#payment_terms_type').val('dp_50');
-        } else {
-            $('#payment_terms_type').val('custom');
-            $('#custom_payment_terms').show();
-            $('#payment_terms_custom').val(paymentTerms);
-        }
-    <?php endif; ?>
-
-    // Currency formatting for price input
-    $('#total_price').on('input', function() {
-        let value = $(this).val().replace(/[^\d]/g, '');
-        if (value) {
-            value = parseInt(value).toLocaleString('id-ID');
-            $(this).val(value);
-        }
-    });
-
-    // Custom file input labels
-    $('.custom-file-input').on('change', function() {
-        let fileName = $(this).val().split('\\').pop();
-        $(this).siblings('.custom-file-label').addClass('selected').html(fileName);
-    });
-
-    // Form validation
-    $('#quotationForm').on('submit', function(e) {
-        e.preventDefault();
-        // Validation is handled by the buttons
-    });
-});
-
-function saveDraft() {
-    if (validateForm(false)) {
-        $('#submission_type').val('draft');
-        $('#loadingModal').modal('show');
-        $('#quotationForm')[0].submit();
-    }
-}
-
-function submitQuotation() {
-    if (validateForm(true)) {
-        Swal.fire({
-            title: 'Konfirmasi Submit',
-            text: 'Apakah Anda yakin ingin submit quotation ini? Data tidak dapat diubah setelah disubmit.',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonText: 'Ya, Submit!',
-            cancelButtonText: 'Batal',
-            confirmButtonColor: '#28a745',
-            cancelButtonColor: '#6c757d'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                $('#submission_type').val('submit');
-                $('#loadingModal').modal('show');
-                $('#quotationForm')[0].submit();
+    $(document).ready(function() {
+        // Payment terms toggle
+        $('#payment_terms_type').change(function() {
+            if ($(this).val() === 'custom') {
+                $('#custom_payment_terms').show();
+            } else {
+                $('#custom_payment_terms').hide();
             }
         });
-    }
-}
 
-function validateForm(isSubmit) {
-    var errors = [];
-    
-    // Required fields validation
-    if (!$('#total_price').val().trim()) {
-        errors.push('Total penawaran harga harus diisi');
-    }
-    
-    if (!$('#delivery_days').val().trim()) {
-        errors.push('Waktu pengiriman harus diisi');
-    }
-    
-    if (!$('#payment_terms_type').val()) {
-        errors.push('Syarat pembayaran harus dipilih');
-    }
-    
-    if ($('#payment_terms_type').val() === 'custom' && !$('#payment_terms_custom').val().trim()) {
-        errors.push('Detail syarat pembayaran custom harus diisi');
-    }
-    
-    // File validation for submit (not draft)
-    if (isSubmit) {
-        <?php if (!isset($quotation) || !$quotation->technical_proposal): ?>
-        if (!$('#technical_proposal')[0].files.length) {
-            errors.push('Proposal teknis harus diupload');
-        }
+        // Set initial payment terms if editing
+        <?php if (isset($quotation) && $quotation->payment_terms): ?>
+            var paymentTerms = '<?= $quotation->payment_terms ?>';
+            if (paymentTerms.includes('Net 30')) {
+                $('#payment_terms_type').val('net_30');
+            } else if (paymentTerms.includes('Net 15')) {
+                $('#payment_terms_type').val('net_15');
+            } else if (paymentTerms.includes('Cash on Delivery')) {
+                $('#payment_terms_type').val('cod');
+            } else if (paymentTerms.includes('50%')) {
+                $('#payment_terms_type').val('dp_50');
+            } else {
+                $('#payment_terms_type').val('custom');
+                $('#custom_payment_terms').show();
+                $('#payment_terms_custom').val(paymentTerms);
+            }
         <?php endif; ?>
-        
-        <?php if (!isset($quotation) || !$quotation->financial_proposal): ?>
-        if (!$('#financial_proposal')[0].files.length) {
-            errors.push('Proposal finansial harus diupload');
-        }
-        <?php endif; ?>
-    }
-    
-    if (errors.length > 0) {
-        Swal.fire({
-            title: 'Validation Error',
-            html: '<ul class="text-left"><li>' + errors.join('</li><li>') + '</li></ul>',
-            icon: 'error',
-            confirmButtonText: 'OK'
+
+        // Currency formatting for price input
+        $('#total_price').on('input', function() {
+            let value = $(this).val().replace(/[^\d]/g, '');
+            if (value) {
+                value = parseInt(value).toLocaleString('id-ID');
+                $(this).val(value);
+            }
         });
-        return false;
+
+        // Custom file input labels
+        $('.custom-file-input').on('change', function() {
+            let fileName = $(this).val().split('\\').pop();
+            $(this).siblings('.custom-file-label').addClass('selected').html(fileName);
+        });
+
+        // Form validation
+        $('#quotationForm').on('submit', function(e) {
+            e.preventDefault();
+            // Validation is handled by the buttons
+        });
+    });
+
+    function saveDraft() {
+        if (validateForm(false)) {
+            $('#submission_type').val('draft');
+            $('#loadingModal').modal('show');
+            $('#quotationForm')[0].submit();
+        }
     }
-    
-    return true;
-}
+
+    function submitQuotation() {
+        if (validateForm(true)) {
+            Swal.fire({
+                title: 'Konfirmasi Submit',
+                text: 'Apakah Anda yakin ingin submit quotation ini? Data tidak dapat diubah setelah disubmit.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Submit!',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#28a745',
+                cancelButtonColor: '#6c757d'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $('#submission_type').val('submit');
+                    $('#loadingModal').modal('show');
+                    $('#quotationForm')[0].submit();
+                }
+            });
+        }
+    }
+
+    function validateForm(isSubmit) {
+        var errors = [];
+
+        // Required fields validation
+        if (!$('#total_price').val().trim()) {
+            errors.push('Total penawaran harga harus diisi');
+        }
+
+        if (!$('#delivery_days').val().trim()) {
+            errors.push('Waktu pengiriman harus diisi');
+        }
+
+        if (!$('#payment_terms_type').val()) {
+            errors.push('Syarat pembayaran harus dipilih');
+        }
+
+        if ($('#payment_terms_type').val() === 'custom' && !$('#payment_terms_custom').val().trim()) {
+            errors.push('Detail syarat pembayaran custom harus diisi');
+        }
+
+        // File validation for submit (not draft)
+        if (isSubmit) {
+            <?php if (!isset($quotation) || !$quotation->technical_proposal): ?>
+                if (!$('#technical_proposal')[0].files.length) {
+                    errors.push('Proposal teknis harus diupload');
+                }
+            <?php endif; ?>
+
+            <?php if (!isset($quotation) || !$quotation->financial_proposal): ?>
+                if (!$('#financial_proposal')[0].files.length) {
+                    errors.push('Proposal finansial harus diupload');
+                }
+            <?php endif; ?>
+        }
+
+        if (errors.length > 0) {
+            Swal.fire({
+                title: 'Validation Error',
+                html: '<ul class="text-left"><li>' + errors.join('</li><li>') + '</li></ul>',
+                icon: 'error',
+                confirmButtonText: 'OK'
+            });
+            return false;
+        }
+
+        return true;
+    }
 </script>
 
 <!-- Include SweetAlert2 if not already included -->
