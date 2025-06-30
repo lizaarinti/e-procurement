@@ -225,6 +225,18 @@ class Admin_tender extends CI_Controller
             $data['tender_documents'] = array();
         }
 
+        // Get keekonomian data if tender from PR Investasi
+        if (!empty($tender->id_pengajuan_pembelian_investasi)) {
+            try {
+                $this->load->model('M_keekonomian');
+                $data['keekonomian_data'] = $this->M_tender->get_keekonomian_by_investasi_id($tender->id_pengajuan_pembelian_investasi);
+            } catch (Exception $e) {
+                $data['keekonomian_data'] = null;
+            }
+        } else {
+            $data['keekonomian_data'] = null;
+        }
+
         $this->template->load('templates/master', 'admin/tender/detail_tender', $data);
     }
 

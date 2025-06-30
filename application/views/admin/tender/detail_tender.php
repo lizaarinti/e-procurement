@@ -273,6 +273,87 @@ if (!empty($tender->id_pengajuan_pembelian_non_investasi)) {
 </div>
 <?php endif; ?>
 
+<!-- Data Keekonomian (untuk PR Investasi) -->
+<?php if (!empty($tender->id_pengajuan_pembelian_investasi) && isset($keekonomian_data) && $keekonomian_data): ?>
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title"><i class="fa fa-calculator"></i> Data Keekonomian</h4>
+                <p class="card-title-desc">Analisis keekonomian untuk pengajuan investasi</p>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-centered table-borderless mt-2" style="font-weight: normal">
+                        <tbody class="bg-light">
+                            <tr><td colspan="6"><strong>Data Keekonomian</strong></td></tr>
+                        </tbody>
+                        <tbody>
+                            <tr>
+                                <td width="150" class="fw-bold">NPV</td>
+                                <td width="10">:</td>
+                                <td width="200"><?= html_escape($keekonomian_data->npv ?? 'N/A') ?></td>
+                                <td width="150" class="fw-bold">IRR</td>
+                                <td width="10">:</td>
+                                <td><?= html_escape($keekonomian_data->irr ?? 'N/A') ?></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">PP</td>
+                                <td>:</td>
+                                <td><?= html_escape($keekonomian_data->pp ?? 'N/A') ?></td>
+                                <td class="fw-bold">PI</td>
+                                <td>:</td>
+                                <td><?= html_escape($keekonomian_data->pi ?? 'N/A') ?></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">File Additional</td>
+                                <td>:</td>
+                                <td>
+                                    <?php if (!empty($keekonomian_data->file_additional)): ?>
+                                        <a href="<?= base_url('uploads/investasi/keekonomian/' . $keekonomian_data->file_additional) ?>" 
+                                           target="_blank" class="btn btn-sm btn-outline-primary">
+                                            <i class="fa fa-download"></i> Download
+                                        </a>
+                                    <?php else: ?>
+                                        <span class="text-muted">Tidak ada file</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="fw-bold">File PR</td>
+                                <td>:</td>
+                                <td>
+                                    <?php if (!empty($keekonomian_data->file_pr)): ?>
+                                        <a href="<?= base_url('uploads/investasi/keekonomian/' . $keekonomian_data->file_pr) ?>" 
+                                           target="_blank" class="btn btn-sm btn-outline-primary">
+                                            <i class="fa fa-download"></i> Download
+                                        </a>
+                                    <?php else: ?>
+                                        <span class="text-muted">Tidak ada file</span>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">File Spesifikasi</td>
+                                <td>:</td>
+                                <td colspan="4">
+                                    <?php if (!empty($keekonomian_data->file_spesifikasi)): ?>
+                                        <a href="<?= base_url('uploads/investasi/keekonomian/' . $keekonomian_data->file_spesifikasi) ?>" 
+                                           target="_blank" class="btn btn-sm btn-outline-primary">
+                                            <i class="fa fa-download"></i> Download
+                                        </a>
+                                    <?php else: ?>
+                                        <span class="text-muted">Tidak ada file</span>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 <!-- Purchase Request Information (untuk PR Non-Investasi) -->
 <?php if (!empty($tender->id_pengajuan_pembelian_non_investasi) && empty($tender->id_pengajuan_pembelian_investasi)): ?>
 <div class="row">
