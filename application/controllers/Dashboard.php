@@ -25,7 +25,7 @@ class Dashboard extends CI_Controller
 
         // Redirect vendor ke vendor dashboard
         if ($role_id == 5) {
-            redirect('vendor/dashboard');
+            redirect('vendors/dashboard');
         }
 
         // Untuk semua role internal (1,2,3,4) gunakan template yang sama
@@ -66,109 +66,6 @@ class Dashboard extends CI_Controller
         $this->template->load('templates/master', 'admin/dashboard', $data);
     }
 
-    /**
-     * Debug method untuk check struktur database
-     */
-    public function debug_tables()
-    {
-        // Check apakah user admin
-        if (!in_array($this->session->userdata('role_id'), [1, 2])) {
-            show_404();
-        }
-
-        $debug_info = array();
-
-        // Check tabel tender
-        if ($this->db->table_exists('tender')) {
-            $debug_info['tender'] = array(
-                'exists' => true,
-                'columns' => $this->db->list_fields('tender'),
-                'count' => $this->db->count_all('tender')
-            );
-        } else {
-            $debug_info['tender'] = array('exists' => false);
-        }
-
-        // Check tabel vendor
-        if ($this->db->table_exists('vendor')) {
-            $debug_info['vendor'] = array(
-                'exists' => true,
-                'columns' => $this->db->list_fields('vendor'),
-                'count' => $this->db->count_all('vendor')
-            );
-        } else {
-            $debug_info['vendor'] = array('exists' => false);
-        }
-
-        // Check tabel vendor_quotation
-        if ($this->db->table_exists('vendor_quotation')) {
-            $debug_info['vendor_quotation'] = array(
-                'exists' => true,
-                'columns' => $this->db->list_fields('vendor_quotation'),
-                'count' => $this->db->count_all('vendor_quotation')
-            );
-        } else {
-            $debug_info['vendor_quotation'] = array('exists' => false);
-        }
-
-        // Check tabel pengajuan_pembelian_non_investasi
-        if ($this->db->table_exists('pengajuan_pembelian_non_investasi')) {
-            $debug_info['pengajuan_pembelian_non_investasi'] = array(
-                'exists' => true,
-                'columns' => $this->db->list_fields('pengajuan_pembelian_non_investasi'),
-                'count' => $this->db->count_all('pengajuan_pembelian_non_investasi')
-            );
-
-            // Sample data untuk debugging
-            try {
-                $sample = $this->db->limit(1)->get('pengajuan_pembelian_non_investasi')->row_array();
-                $debug_info['pengajuan_pembelian_non_investasi']['sample_data'] = $sample;
-            } catch (Exception $e) {
-                $debug_info['pengajuan_pembelian_non_investasi']['sample_data'] = 'Error: ' . $e->getMessage();
-            }
-        } else {
-            $debug_info['pengajuan_pembelian_non_investasi'] = array('exists' => false);
-        }
-
-        // Test query untuk cek error
-        $debug_info['test_queries'] = array();
-
-        // Test pengajuan query
-        try {
-            if ($this->db->table_exists('pengajuan_pembelian_non_investasi')) {
-                $columns = $this->db->list_fields('pengajuan_pembelian_non_investasi');
-                $debug_info['test_queries']['pengajuan_columns'] = $columns;
-
-                // Test dengan berbagai kemungkinan date column
-                $date_columns = ['created_at', 'document_date', 'tanggal_pengajuan', 'date_created'];
-                $available_date_columns = array_intersect($date_columns, $columns);
-                $debug_info['test_queries']['available_date_columns'] = $available_date_columns;
-            }
-        } catch (Exception $e) {
-            $debug_info['test_queries']['pengajuan_error'] = $e->getMessage();
-        }
-
-        // Test tender query
-        try {
-            if ($this->db->table_exists('tender')) {
-                $columns = $this->db->list_fields('tender');
-                $debug_info['test_queries']['tender_columns'] = $columns;
-
-                // Test dengan submission_deadline
-                $date_columns = ['submission_deadline', 'created_at', 'publish_date'];
-                $available_date_columns = array_intersect($date_columns, $columns);
-                $debug_info['test_queries']['tender_date_columns'] = $available_date_columns;
-            }
-        } catch (Exception $e) {
-            $debug_info['test_queries']['tender_error'] = $e->getMessage();
-        }
-
-        // Output debug info
-        echo "<h2>Database Debug Information</h2>";
-        echo "<pre>";
-        print_r($debug_info);
-        echo "</pre>";
-    }
 
     // /**
     //  * Data untuk Admin & Super Admin

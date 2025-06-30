@@ -39,7 +39,7 @@ class Vendor extends CI_Controller
                 'message',
                 '<div class="alert alert-warning">Silakan lengkapi profile vendor Anda terlebih dahulu.</div>'
             );
-            redirect('vendor/complete_profile');
+            redirect('vendors/complete_profile');
         }
 
         $data['title'] = 'Dashboard Vendor';
@@ -366,13 +366,24 @@ class Vendor extends CI_Controller
         // Check if vendor profile already exists
         $existing_vendor = $this->M_vendor->get_by_user_id($user_id);
         if ($existing_vendor) {
-            redirect('vendor/dashboard');
+            redirect('vendors/dashboard');
         }
 
         $data['title'] = 'Lengkapi Profile Vendor';
         $data['user_id'] = $user_id;
 
-        $this->load->view('vendor/complete_profile', $data);
+        try {
+            $this->load->view('vendor/complete_profile', $data);
+        } catch (Exception $e) {
+            log_message('error', 'Error loading complete_profile view: ' . $e->getMessage());
+            
+            // Fallback: redirect to vendor registration
+            $this->session->set_flashdata(
+                'message',
+                '<div class="alert alert-warning">Halaman tidak tersedia. Silakan gunakan form registrasi.</div>'
+            );
+            redirect('vendors/register');
+        }
     }
 
     /**
@@ -382,7 +393,7 @@ class Vendor extends CI_Controller
     {
         // Jika sudah login sebagai vendor, redirect ke dashboard
         if ($this->session->userdata('role_id') == 5) {
-            redirect('vendor/dashboard');
+            redirect('vendors/dashboard');
         }
 
         $data['title'] = 'Registrasi Vendor';
@@ -390,7 +401,7 @@ class Vendor extends CI_Controller
     }
 
     /**
-     * Process vendor registration - DENGAN DEBUG ERROR HANDLING
+     * Process vendor registration
      */
     public function process_registration()
     {
@@ -414,7 +425,6 @@ class Vendor extends CI_Controller
                 $response = array(
                     'status' => 'error',
                     'message' => validation_errors(),
-                    'debug' => 'Validation failed'
                 );
                 log_message('error', 'Vendor registration validation failed: ' . validation_errors());
             } else {
@@ -426,7 +436,6 @@ class Vendor extends CI_Controller
                     $response = array(
                         'status' => 'error',
                         'message' => 'Email sudah terdaftar. Gunakan email lain.',
-                        'debug' => 'Email already exists'
                     );
                     log_message('error', 'Email already exists: ' . $email);
                 } else {
@@ -493,7 +502,6 @@ class Vendor extends CI_Controller
                             'message' => 'Registrasi berhasil! Akun Anda akan direview oleh admin. Anda sudah bisa login dengan email dan password yang dibuat.',
                             'user_id' => $user_id,
                             'vendor_id' => $vendor_id,
-                            'debug' => 'Registration completed successfully'
                         );
 
                         log_message('info', 'Vendor registration completed: ' . $user_id);
@@ -507,11 +515,6 @@ class Vendor extends CI_Controller
             $response = array(
                 'status' => 'error',
                 'message' => 'Terjadi kesalahan sistem: ' . $e->getMessage(),
-                'debug' => array(
-                    'error' => $e->getMessage(),
-                    'line' => $e->getLine(),
-                    'file' => $e->getFile()
-                )
             );
 
             log_message('error', 'Vendor registration error: ' . $e->getMessage());
@@ -523,7 +526,7 @@ class Vendor extends CI_Controller
     }
 
     /**
-     * Generate unique user_id - DENGAN ERROR HANDLING
+     * Generate unique user_id
      */
     private function _generate_vendor_user_id()
     {
@@ -564,7 +567,7 @@ class Vendor extends CI_Controller
         $vendor = $this->M_vendor->get_by_user_id($user_id);
 
         if (!$vendor) {
-            redirect('vendor/complete_profile');
+            redirect('vendors/complete_profile');
         }
 
         $data['title'] = 'Profile Vendor';
@@ -573,47 +576,6 @@ class Vendor extends CI_Controller
         $this->load->view('vendor/profile', $data);
     }
 
-    /**
-     * Test method untuk cek koneksi database
-     */
-    public function test_db()
-    {
-        try {
-            $this->db->select('COUNT(*) as total');
-            $this->db->from('user');
-            $result = $this->db->get()->row();
-
-            echo json_encode([
-                'status' => 'success',
-                'message' => 'Database connection OK',
-                'total_users' => $result->total
-            ]);
-        } catch (Exception $e) {
-            echo json_encode([
-                'status' => 'error',
-                'message' => 'Database error: ' . $e->getMessage()
-            ]);
-        }
-    }
-
-    /**
-     * Test login vendor
-     */
-    public function test_vendor_login()
-    {
-        $user_id = $this->session->userdata('user_id');
-        $role_id = $this->session->userdata('role_id');
-
-        echo json_encode([
-            'status' => 'success',
-            'session_data' => [
-                'user_id' => $user_id,
-                'role_id' => $role_id,
-                'email' => $this->session->userdata('email')
-            ],
-            'message' => 'Vendor login test successful'
-        ]);
-    }
 }
 
 /* End of file Vendor.php */

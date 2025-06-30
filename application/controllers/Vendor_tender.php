@@ -40,7 +40,7 @@ class Vendor_tender extends CI_Controller
                 'message',
                 '<div class="alert alert-warning">Akun vendor Anda belum aktif. Silakan hubungi administrator.</div>'
             );
-            redirect('vendor/dashboard');
+            redirect('vendors/dashboard');
         }
 
         // Setup data sesuai pattern yang ada

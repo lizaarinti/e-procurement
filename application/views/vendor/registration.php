@@ -391,7 +391,7 @@
 
                 // AJAX request dengan better error handling
                 $.ajax({
-                    url: '<?= base_url("vendor/process_registration") ?>',
+                    url: '<?= base_url("vendors/process_registration") ?>',
                     type: 'POST',
                     data: formData,
                     processData: false,

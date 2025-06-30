@@ -79,7 +79,7 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="<?= base_url('vendor/register') ?>">
+                        <a class="nav-link" href="<?= base_url('vendors/register') ?>">
                             <i class="fas fa-user-plus"></i> Daftar Vendor
                         </a>
                     </li>
@@ -346,7 +346,7 @@
                             <p class="text-muted">
                                 Daftar sebagai vendor, verifikasi akun, lalu submit penawaran sesuai spesifikasi tender.
                             </p>
-                            <a href="<?= base_url('vendor/register') ?>" class="btn btn-primary btn-custom">
+                            <a href="<?= base_url('vendors/register') ?>" class="btn btn-primary btn-custom">
                                 Daftar Sekarang
                             </a>
                         </div>

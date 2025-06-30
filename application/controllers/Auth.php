@@ -69,7 +69,7 @@ class Auth extends CI_Controller
                     // REDIRECT BERDASARKAN ROLE
                     if ($user['role_id'] == 5) {
                         // Vendor - redirect ke vendor dashboard
-                        redirect('vendor/dashboard');
+                        redirect('vendors/dashboard');
                     } else {
                         // Internal staff - redirect ke admin dashboard
                         redirect('dashboard');

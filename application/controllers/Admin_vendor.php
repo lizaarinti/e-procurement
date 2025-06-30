@@ -280,7 +280,7 @@ class Admin_vendor extends CI_Controller
                 
                 <p>Anda dapat mendaftar ulang setelah memperbaiki hal-hal yang menjadi alasan penolakan.</p>
                 
-                <p>Registrasi Ulang: <a href='" . base_url('vendor/register') . "'>Klik di sini</a></p>
+                <p>Registrasi Ulang: <a href='" . base_url('vendors/register') . "'>Klik di sini</a></p>
             ";
         }
         

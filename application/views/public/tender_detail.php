@@ -546,7 +546,7 @@
                         <div class="card-body">
                             <?php if ($is_vendor_logged_in): ?>
                                 <?php if ($vendor_can_submit && $tender->status == 'submission_open' && $remaining_time > 0): ?>
-                                    <a href="<?= base_url('vendor/submit_quotation/' . $tender->id_tender) ?>"
+                                    <a href="<?= base_url('vendors/submit_quotation/' . $tender->id_tender) ?>"
                                         class="btn btn-primary btn-block btn-lg mb-3">
                                         <i class="fas fa-paper-plane"></i> Submit Penawaran
                                     </a>
@@ -570,7 +570,7 @@
                                 <a href="<?= base_url('auth') ?>" class="btn btn-primary btn-block mb-2">
                                     <i class="fas fa-sign-in-alt"></i> Login
                                 </a>
-                                <a href="<?= base_url('vendor/register') ?>" class="btn btn-outline-primary btn-block">
+                                <a href="<?= base_url('vendors/register') ?>" class="btn btn-outline-primary btn-block">
                                     <i class="fas fa-user-plus"></i> Daftar Sebagai Vendor
                                 </a>
                             <?php endif; ?>

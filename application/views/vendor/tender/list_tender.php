@@ -14,7 +14,7 @@
             <div class="page-title-right">
                 <ol class="breadcrumb m-0">
                     <li class="breadcrumb-item">
-                        <a href="<?= base_url('vendor') ?>">Dashboard</a>
+                        <a href="<?= base_url('vendors') ?>">Dashboard</a>
                     </li>
                     <li class="breadcrumb-item active">Tender Tersedia</li>
                 </ol>

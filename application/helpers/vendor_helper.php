@@ -21,7 +21,7 @@ if (!function_exists('vendor_access_denied')) {
     {
         $CI =& get_instance();
         if (is_vendor()) {
-            redirect('vendor/dashboard');
+            redirect('vendors/dashboard');
             return true;
         }
         return false;
