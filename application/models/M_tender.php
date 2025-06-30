@@ -620,20 +620,6 @@ class M_tender extends CI_Model
     }
 
     /**
-     * Get tender documents
-     */
-    public function get_tender_documents($id_tender)
-    {
-        $this->db->select('*');
-        $this->db->from('tender_documents');
-        $this->db->where('id_tender', $id_tender);
-        $this->db->where('is_public', 1); // Only public documents
-        $this->db->order_by('document_type', 'ASC');
-
-        return $this->db->get()->result();
-    }
-
-    /**
      * Check vendor eligibility for tender
      */
     public function check_vendor_eligibility($user_id, $jenis_pengadaan)
@@ -1339,24 +1325,6 @@ class M_tender extends CI_Model
         return 0;
     }
 
-    /**
-     * Get tender quotations for detail view
-     */
-    public function get_tender_quotations($id_tender)
-    {
-        if ($this->db->table_exists('vendor_quotations')) {
-            $this->db->select('vq.*, v.company_name, v.contact_person, v.email');
-            $this->db->from('vendor_quotations vq');
-            $this->db->join('vendor v', 'v.id_vendor = vq.id_vendor', 'left');
-            $this->db->where('vq.id_tender', $id_tender);
-            $this->db->order_by('vq.total_price', 'ASC');
-
-            return $this->db->get()->result();
-        }
-
-        return array();
-    }
-
     // Kolom untuk DataTables Vendor
     var $column_order_vendor = array(
         'tender.id_tender',
@@ -2013,6 +1981,188 @@ class M_tender extends CI_Model
             $this->db->order_by('t.submission_deadline', 'ASC');
             $this->db->order_by('t.created_at', 'DESC');
         }
+    }
+
+
+    /**
+     * Get PR Non-Investasi items by PR ID
+     */
+    public function get_pr_non_investasi_items($id_pengajuan_pembelian_non_investasi)
+    {
+        $this->db->select('*');
+        $this->db->from('pengajuan_pembelian_non_investasi_item');
+        $this->db->where('id_pengajuan_pembelian_non_investasi', $id_pengajuan_pembelian_non_investasi);
+        $this->db->order_by('id_pengajuan_pembelian_non_investasi_item', 'ASC');
+
+        return $this->db->get()->result();
+    }
+
+    /**
+     * Get PR Keekonomian (PR Non-Investasi) yang terkait dengan PR Investasi
+     */
+    public function get_pr_keekonomian_by_investasi_id($id_pengajuan_pembelian_investasi)
+    {
+        $this->db->select('*');
+        $this->db->from('pengajuan_pembelian_non_investasi');
+        $this->db->where('id_pengajuan_pembelian_investasi', $id_pengajuan_pembelian_investasi);
+
+        return $this->db->get()->row();
+    }
+
+    /**
+     * Get rekanan dari PR Non-Investasi
+     */
+    public function get_pr_rekanan($id_pengajuan_pembelian_non_investasi)
+    {
+        $this->db->select('*');
+        $this->db->from('pengajuan_pembelian_non_investasi_rekan');
+        $this->db->where('id_pengajuan_pembelian_non_investasi', $id_pengajuan_pembelian_non_investasi);
+
+        return $this->db->get()->result();
+    }
+
+    /**
+     * Get tender by ID with complete PR info (enhanced version)
+     */
+    public function get_by_id_enhanced($id_tender)
+    {
+        $this->db->select('
+        tender.*,
+        pr_non.pr_number as non_investasi_pr_number,
+        pr_non.document_date as non_investasi_document_date,
+        pr_non.jenis_pengadaan as non_investasi_jenis_pengadaan,
+        pr_non.total_pengajuan as non_investasi_total,
+        pr_non.order_text as non_investasi_order_text,
+        pr_non.delivery_date as non_investasi_delivery_date,
+        pr_inv.pr_number as investasi_pr_number,
+        pr_inv.investasi as investasi_name,
+        pr_inv.nilai_investasi as investasi_total,
+        user.nama as created_by_name
+    ');
+
+        $this->db->from($this->table);
+
+        // Join dengan PR Non-Investasi (langsung atau via PR Investasi)
+        $this->db->join(
+            'pengajuan_pembelian_non_investasi pr_non',
+            'pr_non.id_pengajuan_pembelian_non_investasi = tender.id_pengajuan_pembelian_non_investasi',
+            'left'
+        );
+
+        // Join dengan PR Investasi
+        $this->db->join(
+            'pengajuan_pembelian_investasi pr_inv',
+            'pr_inv.id_pengajuan_pembelian_investasi = tender.id_pengajuan_pembelian_investasi',
+            'left'
+        );
+
+        $this->db->join('user', 'user.user_id = tender.created_by', 'left');
+        $this->db->where('tender.id_tender', $id_tender);
+
+        return $this->db->get()->row();
+    }
+
+    /**
+     * Debug method untuk check struktur data
+     */
+    public function debug_pr_items_structure($id_pengajuan_pembelian_non_investasi)
+    {
+        // Check if table exists
+        $table_exists = $this->db->table_exists('pengajuan_pembelian_non_investasi_item');
+
+        if (!$table_exists) {
+            return array(
+                'error' => 'Table pengajuan_pembelian_non_investasi_item tidak ditemukan',
+                'table_exists' => false
+            );
+        }
+
+        // Get table structure
+        $fields = $this->db->list_fields('pengajuan_pembelian_non_investasi_item');
+
+        // Get sample data
+        $this->db->limit(5);
+        $sample_data = $this->db->get('pengajuan_pembelian_non_investasi_item')->result();
+
+        // Check specific PR items
+        $specific_items = $this->get_pr_non_investasi_items($id_pengajuan_pembelian_non_investasi);
+
+        return array(
+            'table_exists' => true,
+            'fields' => $fields,
+            'sample_data' => $sample_data,
+            'total_records' => $this->db->count_all('pengajuan_pembelian_non_investasi_item'),
+            'specific_pr_items' => $specific_items,
+            'specific_pr_count' => count($specific_items)
+        );
+    }
+
+    /**
+     * Check relasi antara PR Investasi dan PR Keekonomian
+     */
+    public function debug_pr_investasi_keekonomian_relation($id_pengajuan_pembelian_investasi)
+    {
+        // Check PR Investasi
+        $this->db->select('*');
+        $this->db->from('pengajuan_pembelian_investasi');
+        $this->db->where('id_pengajuan_pembelian_investasi', $id_pengajuan_pembelian_investasi);
+        $pr_investasi = $this->db->get()->row();
+
+        // Check PR Keekonomian yang berelasi
+        $pr_keekonomian = $this->get_pr_keekonomian_by_investasi_id($id_pengajuan_pembelian_investasi);
+
+        // Check items jika PR Keekonomian ada
+        $items = array();
+        if ($pr_keekonomian) {
+            $items = $this->get_pr_non_investasi_items($pr_keekonomian->id_pengajuan_pembelian_non_investasi);
+        }
+
+        return array(
+            'pr_investasi' => $pr_investasi,
+            'pr_keekonomian' => $pr_keekonomian,
+            'pr_keekonomian_exists' => !empty($pr_keekonomian),
+            'items' => $items,
+            'items_count' => count($items),
+            'relation_valid' => !empty($pr_investasi) && !empty($pr_keekonomian)
+        );
+    }
+
+    public function get_tender_quotations($id_tender)
+    {
+        $this->db->select('
+        vq.*,
+        v.company_name as vendor_name,
+        v.email as vendor_email,
+        v.contact_person,
+        v.phone as vendor_phone,
+        v.business_license,
+        u.nama as vendor_contact_name,
+        vq.total_price as quoted_price,
+        vq.submitted_at as submission_date,
+        vq.submission_status as status
+    ');
+        $this->db->from('vendor_quotation vq');
+        $this->db->join('vendor v', 'v.id_vendor = vq.id_vendor', 'left');
+        $this->db->join('user u', 'u.user_id = v.user_id', 'left');
+        $this->db->where('vq.id_tender', $id_tender);
+        $this->db->where('vq.submission_status', 'submitted'); // Hanya yang sudah disubmit
+        $this->db->order_by('vq.total_score', 'DESC');
+        $this->db->order_by('vq.submitted_at', 'DESC');
+
+        return $this->db->get()->result();
+    }
+
+    /**
+     * Get tender documents
+     */
+    public function get_tender_documents($id_tender)
+    {
+        $this->db->select('*');
+        $this->db->from('tender_documents');
+        $this->db->where('id_tender', $id_tender);
+        $this->db->order_by('upload_date', 'DESC');
+
+        return $this->db->get()->result();
     }
 }
 

@@ -206,6 +206,7 @@ class Admin_tender extends CI_Controller
      */
     public function detail($id_tender)
     {
+        // Get basic tender info
         $tender = $this->M_tender->get_by_id($id_tender);
 
         if (!$tender) {
@@ -214,16 +215,40 @@ class Admin_tender extends CI_Controller
 
         $data['title'] = 'Detail Tender - ' . $tender->tender_number;
         $data['app'] = $this->App->aplikasi();
+        $data['m'] = 'Tender Management';
+        $data['ml'] = 'Detail Tender';
         $data['tender'] = $tender;
 
-        // Get quotations with error handling
+        // Get PR items berdasarkan sumber tender
+        if (!empty($tender->id_pengajuan_pembelian_non_investasi)) {
+            // Untuk tender dari PR Non-Investasi langsung
+            $data['pr_items'] = $this->M_tender->get_pr_non_investasi_items($tender->id_pengajuan_pembelian_non_investasi);
+        } elseif (!empty($tender->id_pengajuan_pembelian_investasi)) {
+            // Untuk tender dari PR Investasi - ambil data PR Keekonomian
+            $pr_keekonomian = $this->M_tender->get_pr_keekonomian_by_investasi_id($tender->id_pengajuan_pembelian_investasi);
+
+            if ($pr_keekonomian) {
+                $data['pr_keekonomian'] = $pr_keekonomian;
+                // Ambil items dari PR Keekonomian
+                $data['pr_items'] = $this->M_tender->get_pr_non_investasi_items($pr_keekonomian->id_pengajuan_pembelian_non_investasi);
+                // Ambil rekanan jika ada
+                $data['pr_rekanan'] = $this->M_tender->get_pr_rekanan($pr_keekonomian->id_pengajuan_pembelian_non_investasi);
+            } else {
+                $data['pr_items'] = array();
+                $data['pr_keekonomian'] = null;
+            }
+        } else {
+            $data['pr_items'] = array();
+        }
+
+        // Get quotations for this tender
         try {
             $data['quotations'] = $this->M_tender->get_tender_quotations($id_tender);
         } catch (Exception $e) {
             $data['quotations'] = array();
         }
 
-        // Get documents with error handling
+        // Get tender documents
         try {
             $data['tender_documents'] = $this->M_tender->get_tender_documents($id_tender);
         } catch (Exception $e) {
