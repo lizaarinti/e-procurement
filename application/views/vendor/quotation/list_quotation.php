@@ -25,6 +25,12 @@
                 <a href="<?= base_url('vendor_tender') ?>" class="btn btn-sm btn-info waves-effect waves-light ml-1">
                     <i class="fe-plus"></i> Lihat Tender Tersedia
                 </a>
+                
+                <?php if ($this->session->userdata('role_id') == 1): // Only for admin ?>
+                <a href="<?= base_url('tender_evaluation') ?>" class="btn btn-sm btn-success waves-effect waves-light ml-1">
+                    <i class="fe-bar-chart"></i> Evaluasi Tender
+                </a>
+                <?php endif; ?>
             </h4>
         </div>
     </div>
@@ -152,12 +158,13 @@
                 <table id="quotationTable" class="table table-striped table-bordered dt-responsive nowrap" style="border-collapse:collapse;border-spacing:0;width:100%;">
                     <thead>
                         <tr>
+                            <th>No</th>
                             <th>Tender</th>
-                            <th>Kategori</th>
+                            <th>Tipe</th>
                             <th>Harga Penawaran</th>
+                            <th>Items</th>
                             <th>Status</th>
                             <th>Tanggal Submit</th>
-                            <th>Score</th>
                             <th class="text-center">Aksi</th>
                         </tr>
                     </thead>
@@ -185,7 +192,7 @@
             "serverSide": true,
             "order": [],
             "ajax": {
-                "url": base_url + "vendor_quotation/ajax_list",
+                "url": base_url + "vendor_quotation/ajax_list_items",
                 "type": "POST",
                 "data": function(d) {
                     d.filter_status = $('#filter_status').val();
@@ -194,7 +201,7 @@
                 }
             },
             "columnDefs": [{
-                "targets": [6], // Aksi column
+                "targets": [7], // Aksi column (index 7 sekarang)
                 "orderable": false,
             }],
             "responsive": true,
@@ -364,7 +371,76 @@
             cancelButtonColor: '#6c757d'
         }).then((result) => {
             if (result.isConfirmed) {
-                window.location.href = base_url + 'vendor_quotation/withdraw/' + id_quotation;
+                // Show loading
+                Swal.fire({
+                    title: 'Processing...',
+                    text: 'Sedang menarik quotation',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+
+                // Send AJAX request
+                $.ajax({
+                    url: base_url + 'vendor_quotation/withdraw/' + id_quotation,
+                    method: 'POST',
+                    dataType: 'json',
+                    timeout: 30000, // 30 seconds timeout
+                    success: function(response) {
+                        console.log('Withdraw response:', response); // Debug log
+                        if (response && response.status) {
+                            Swal.fire({
+                                title: 'Berhasil!',
+                                text: response.message,
+                                icon: 'success',
+                                confirmButtonText: 'OK'
+                            }).then(() => {
+                                QuotationTable.ajax.reload();
+                                loadStatistics();
+                            });
+                        } else {
+                            Swal.fire({
+                                title: 'Gagal!',
+                                text: (response && response.message) || 'Terjadi kesalahan',
+                                icon: 'error',
+                                confirmButtonText: 'OK'
+                            });
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('AJAX Error:', {
+                            status: status,
+                            error: error,
+                            responseText: xhr.responseText,
+                            readyState: xhr.readyState,
+                            statusCode: xhr.status
+                        });
+                        
+                        let errorMessage = 'Terjadi kesalahan pada server';
+                        if (status === 'timeout') {
+                            errorMessage = 'Request timeout - silakan coba lagi';
+                        } else if (xhr.status === 404) {
+                            errorMessage = 'Endpoint tidak ditemukan';
+                        } else if (xhr.status === 500) {
+                            errorMessage = 'Internal server error';
+                        } else if (xhr.responseText) {
+                            try {
+                                const errorResponse = JSON.parse(xhr.responseText);
+                                errorMessage = errorResponse.message || errorMessage;
+                            } catch (e) {
+                                // Keep default error message if can't parse response
+                            }
+                        }
+                        
+                        Swal.fire({
+                            title: 'Error!',
+                            text: errorMessage,
+                            icon: 'error',
+                            confirmButtonText: 'OK'
+                        });
+                    }
+                });
             }
         });
     }
@@ -402,20 +478,20 @@
         });
     }
 
-    // Tambah function untuk view quotation (jika diperlukan)
+    // Function untuk view quotation detail
     function view_quotation_detail(id_quotation) {
         if (!id_quotation) {
             Swal.fire('Error', 'ID quotation tidak valid.', 'error');
             return;
         }
 
-        // Redirect to quotation detail page (implement later if needed)
-        Swal.fire({
-            title: 'Quotation Detail',
-            text: 'Fitur detail quotation akan segera tersedia.',
-            icon: 'info',
-            confirmButtonText: 'OK'
-        });
+        // Redirect to quotation detail page
+        window.location.href = base_url + 'vendors/quotation/detail/' + id_quotation;
+    }
+    
+    // Alternative function name (sesuai dengan controller)
+    function viewQuotationDetail(id_quotation) {
+        view_quotation_detail(id_quotation);
     }
 
     // Tambah function untuk manage quotations
@@ -438,6 +514,231 @@
     function reload_table() {
         QuotationTable.ajax.reload();
         loadStatistics();
+    }
+
+    // Additional functions for quotation item actions
+    function submitQuotationItems(id_quotation) {
+        if (!id_quotation) {
+            Swal.fire('Error', 'ID quotation tidak valid.', 'error');
+            return;
+        }
+
+        Swal.fire({
+            title: 'Submit Quotation',
+            text: 'Apakah Anda yakin ingin submit quotation ini? Data tidak dapat diubah setelah disubmit.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Submit!',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#28a745',
+            cancelButtonColor: '#6c757d'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Show loading
+                Swal.fire({
+                    title: 'Submitting...',
+                    text: 'Sedang memproses quotation',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+
+                // Redirect to submit endpoint (like withdraw)
+                window.location.href = base_url + 'vendor_quotation/submit/' + id_quotation;
+                return;
+                
+                // Send AJAX request (disabled, using redirect instead)
+                $.ajax({
+                    url: base_url + 'vendor_quotation/ajax_submit_items/' + id_quotation,
+                    method: 'POST',
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response.status) {
+                            Swal.fire({
+                                title: 'Berhasil!',
+                                text: response.message,
+                                icon: 'success',
+                                confirmButtonText: 'OK'
+                            }).then(() => {
+                                QuotationTable.ajax.reload();
+                                loadStatistics();
+                            });
+                        } else {
+                            Swal.fire({
+                                title: 'Gagal!',
+                                text: response.message,
+                                icon: 'error',
+                                confirmButtonText: 'OK'
+                            });
+                        }
+                    },
+                    error: function() {
+                        Swal.fire({
+                            title: 'Error!',
+                            text: 'Terjadi kesalahan pada server',
+                            icon: 'error',
+                            confirmButtonText: 'OK'
+                        });
+                    }
+                });
+            }
+        });
+    }
+
+    function deleteQuotationItems(id_quotation) {
+        if (!id_quotation) {
+            Swal.fire('Error', 'ID quotation tidak valid.', 'error');
+            return;
+        }
+
+        Swal.fire({
+            title: 'Hapus Quotation',
+            text: 'Apakah Anda yakin ingin menghapus draft quotation ini?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Hapus!',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#dc3545',
+            cancelButtonColor: '#6c757d'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Show loading
+                Swal.fire({
+                    title: 'Deleting...',
+                    text: 'Sedang menghapus quotation',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+
+                // Send AJAX request
+                $.ajax({
+                    url: base_url + 'vendor_quotation/ajax_delete_items/' + id_quotation,
+                    method: 'POST',
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response.status) {
+                            Swal.fire({
+                                title: 'Berhasil!',
+                                text: response.message,
+                                icon: 'success',
+                                confirmButtonText: 'OK'
+                            }).then(() => {
+                                QuotationTable.ajax.reload();
+                                loadStatistics();
+                            });
+                        } else {
+                            Swal.fire({
+                                title: 'Gagal!',
+                                text: response.message,
+                                icon: 'error',
+                                confirmButtonText: 'OK'
+                            });
+                        }
+                    },
+                    error: function() {
+                        Swal.fire({
+                            title: 'Error!',
+                            text: 'Terjadi kesalahan pada server',
+                            icon: 'error',
+                            confirmButtonText: 'OK'
+                        });
+                    }
+                });
+            }
+        });
+    }
+
+    function cloneQuotationItems(id_quotation) {
+        if (!id_quotation) {
+            Swal.fire('Error', 'ID quotation tidak valid.', 'error');
+            return;
+        }
+
+        Swal.fire({
+            title: 'Clone Quotation',
+            text: 'Apakah Anda yakin ingin menduplikat quotation ini?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Clone!',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#17a2b8',
+            cancelButtonColor: '#6c757d'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Show loading
+                Swal.fire({
+                    title: 'Cloning...',
+                    text: 'Sedang menduplikat quotation',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+
+                // Send AJAX request
+                $.ajax({
+                    url: base_url + 'vendor_quotation/ajax_clone_items/' + id_quotation,
+                    method: 'POST',
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response.status) {
+                            Swal.fire({
+                                title: 'Berhasil!',
+                                text: response.message,
+                                icon: 'success',
+                                confirmButtonText: 'OK'
+                            }).then(() => {
+                                QuotationTable.ajax.reload();
+                                loadStatistics();
+                            });
+                        } else {
+                            Swal.fire({
+                                title: 'Gagal!',
+                                text: response.message,
+                                icon: 'error',
+                                confirmButtonText: 'OK'
+                            });
+                        }
+                    },
+                    error: function() {
+                        Swal.fire({
+                            title: 'Error!',
+                            text: 'Terjadi kesalahan pada server',
+                            icon: 'error',
+                            confirmButtonText: 'OK'
+                        });
+                    }
+                });
+            }
+        });
+    }
+
+    function downloadQuotationFiles(id_quotation) {
+        if (!id_quotation) {
+            Swal.fire('Error', 'ID quotation tidak valid.', 'error');
+            return;
+        }
+
+        // Show loading
+        Swal.fire({
+            title: 'Preparing Download...',
+            text: 'Sedang menyiapkan file untuk download',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+
+        // Direct download
+        window.location.href = base_url + 'vendor_quotation/download_files/' + id_quotation;
+        
+        // Close loading after a short delay
+        setTimeout(() => {
+            Swal.close();
+        }, 2000);
     }
 </script>
 

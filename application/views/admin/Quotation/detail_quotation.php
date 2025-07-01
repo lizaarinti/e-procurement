@@ -430,35 +430,116 @@ function get_score_badge($score) {
                 <h4 class="card-title">Dokumen Pendukung</h4>
             </div>
             <div class="card-body">
-                <?php if (!empty($quotation->attachment_file)): ?>
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="border rounded p-3">
-                                <h6 class="text-primary">File Penawaran</h6>
-                                <div class="d-flex align-items-center">
-                                    <i class="fa fa-file-pdf-o fa-2x text-danger mr-3"></i>
-                                    <div>
-                                        <strong><?= html_escape($quotation->attachment_file) ?></strong><br>
-                                        <small class="text-muted">Uploaded: <?= format_date($quotation->created_at) ?></small>
-                                    </div>
+                <div class="row">
+                    <!-- Technical Proposal -->
+                    <?php if (!empty($quotation->technical_proposal)): ?>
+                    <div class="col-md-6 mb-3">
+                        <div class="border rounded p-3">
+                            <h6 class="text-primary"><i class="fa fa-file-text-o"></i> Technical Proposal</h6>
+                            <div class="d-flex align-items-center">
+                                <i class="fa fa-file-pdf-o fa-2x text-danger mr-3"></i>
+                                <div>
+                                    <strong><?= html_escape($quotation->technical_proposal) ?></strong><br>
+                                    <small class="text-muted">Technical specification document</small>
                                 </div>
-                                <div class="mt-2">
-                                    <a href="<?= base_url('uploads/quotations/' . $quotation->attachment_file) ?>" 
-                                       target="_blank" class="btn btn-sm btn-primary">
-                                        <i class="fa fa-download"></i> Download
-                                    </a>
-                                    <a href="<?= base_url('uploads/quotations/' . $quotation->attachment_file) ?>" 
-                                       target="_blank" class="btn btn-sm btn-info">
-                                        <i class="fa fa-eye"></i> View
-                                    </a>
-                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <a href="<?= base_url('uploads/quotations/' . $quotation->technical_proposal) ?>" 
+                                   target="_blank" class="btn btn-sm btn-primary">
+                                    <i class="fa fa-download"></i> Download
+                                </a>
+                                <a href="<?= base_url('uploads/quotations/' . $quotation->technical_proposal) ?>" 
+                                   target="_blank" class="btn btn-sm btn-info">
+                                    <i class="fa fa-eye"></i> View
+                                </a>
                             </div>
                         </div>
                     </div>
-                <?php else: ?>
+                    <?php endif; ?>
+                    
+                    <!-- Financial Proposal -->
+                    <?php if (!empty($quotation->financial_proposal)): ?>
+                    <div class="col-md-6 mb-3">
+                        <div class="border rounded p-3">
+                            <h6 class="text-success"><i class="fa fa-calculator"></i> Financial Proposal</h6>
+                            <div class="d-flex align-items-center">
+                                <i class="fa fa-file-excel-o fa-2x text-success mr-3"></i>
+                                <div>
+                                    <strong><?= html_escape($quotation->financial_proposal) ?></strong><br>
+                                    <small class="text-muted">Price breakdown and costing</small>
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <a href="<?= base_url('uploads/quotations/' . $quotation->financial_proposal) ?>" 
+                                   target="_blank" class="btn btn-sm btn-primary">
+                                    <i class="fa fa-download"></i> Download
+                                </a>
+                                <a href="<?= base_url('uploads/quotations/' . $quotation->financial_proposal) ?>" 
+                                   target="_blank" class="btn btn-sm btn-info">
+                                    <i class="fa fa-eye"></i> View
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                    
+                    <!-- Company Profile -->
+                    <?php if (!empty($quotation->company_profile)): ?>
+                    <div class="col-md-6 mb-3">
+                        <div class="border rounded p-3">
+                            <h6 class="text-info"><i class="fa fa-building-o"></i> Company Profile</h6>
+                            <div class="d-flex align-items-center">
+                                <i class="fa fa-file-text fa-2x text-info mr-3"></i>
+                                <div>
+                                    <strong><?= html_escape($quotation->company_profile) ?></strong><br>
+                                    <small class="text-muted">Vendor company profile</small>
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <a href="<?= base_url('uploads/quotations/' . $quotation->company_profile) ?>" 
+                                   target="_blank" class="btn btn-sm btn-primary">
+                                    <i class="fa fa-download"></i> Download
+                                </a>
+                                <a href="<?= base_url('uploads/quotations/' . $quotation->company_profile) ?>" 
+                                   target="_blank" class="btn btn-sm btn-info">
+                                    <i class="fa fa-eye"></i> View
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                    
+                    <!-- Supporting Documents -->
+                    <?php if (!empty($quotation->supporting_docs)): ?>
+                    <div class="col-md-6 mb-3">
+                        <div class="border rounded p-3">
+                            <h6 class="text-warning"><i class="fa fa-files-o"></i> Supporting Documents</h6>
+                            <div class="d-flex align-items-center">
+                                <i class="fa fa-file-archive-o fa-2x text-warning mr-3"></i>
+                                <div>
+                                    <strong><?= html_escape($quotation->supporting_docs) ?></strong><br>
+                                    <small class="text-muted">Additional supporting files</small>
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <a href="<?= base_url('uploads/quotations/' . $quotation->supporting_docs) ?>" 
+                                   target="_blank" class="btn btn-sm btn-primary">
+                                    <i class="fa fa-download"></i> Download
+                                </a>
+                                <a href="<?= base_url('uploads/quotations/' . $quotation->supporting_docs) ?>" 
+                                   target="_blank" class="btn btn-sm btn-info">
+                                    <i class="fa fa-eye"></i> View
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                </div>
+                
+                <?php if (empty($quotation->technical_proposal) && empty($quotation->financial_proposal) && empty($quotation->company_profile) && empty($quotation->supporting_docs)): ?>
                     <div class="text-center py-4">
                         <i class="fa fa-file-o fa-3x text-muted mb-3"></i>
-                        <p class="text-muted">Tidak ada dokumen pendukung</p>
+                        <p class="text-muted">Tidak ada dokumen pendukung yang diupload</p>
                     </div>
                 <?php endif; ?>
             </div>

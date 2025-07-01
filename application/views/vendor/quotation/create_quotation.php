@@ -15,18 +15,28 @@ function format_currency($amount) {
 function format_date($date) {
     return $date ? date('d/m/Y', strtotime($date)) : '-';
 }
+
+// Load existing quotation data if editing
+$existing_quotation = null;
+$existing_items = [];
+if (isset($quotation_data)) {
+    $existing_quotation = $quotation_data['quotation'];
+    $existing_items = $quotation_data['items'];
+}
 ?>
 
 <!-- Page Header -->
 <div class="row">
     <div class="col-12">
         <div class="page-title-box d-sm-flex align-items-center justify-content-between">
-            <h4 class="mb-sm-0 font-size-18">Submit Quotation</h4>
+            <h4 class="mb-sm-0 font-size-18">
+                <?= isset($existing_quotation) ? 'Edit Quotation' : 'Submit Quotation' ?>
+            </h4>
             <div class="page-title-right">
                 <ol class="breadcrumb m-0">
                     <li class="breadcrumb-item"><a href="<?= base_url('vendor_tender') ?>">Tender</a></li>
                     <li class="breadcrumb-item"><a href="<?= base_url('vendor_tender/detail/' . $tender->id_tender) ?>">Detail Tender</a></li>
-                    <li class="breadcrumb-item active">Submit Quotation</li>
+                    <li class="breadcrumb-item active"><?= isset($existing_quotation) ? 'Edit' : 'Submit' ?> Quotation</li>
                 </ol>
             </div>
         </div>
@@ -107,7 +117,7 @@ function format_date($date) {
 </div>
 
 <!-- Quotation Form -->
-<form id="quotation_form" action="<?= base_url('vendor_quotation/create/' . $tender->id_tender) ?>" method="post" enctype="multipart/form-data">
+<form id="quotation_form" action="<?= base_url('vendor_quotation/' . (isset($existing_quotation) ? 'update/' . $existing_quotation->id_quotation : 'store/' . $tender->id_tender)) ?>" method="post" enctype="multipart/form-data">
     
     <!-- Commercial Terms Section -->
     <div class="row">
@@ -122,16 +132,14 @@ function format_date($date) {
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group">
-                                <label for="total_price">Total Price <span class="text-danger">*</span></label>
-                                <div class="input-group">
-                                    <div class="input-group-prepend">
-                                        <span class="input-group-text">Rp</span>
-                                    </div>
-                                    <input type="number" class="form-control" name="total_price" id="total_price" 
-                                           step="1000" min="0" required
-                                           value="<?= isset($existing_quotation) ? $existing_quotation->total_price : '' ?>">
-                                </div>
-                                <small class="form-text text-muted">Total harga penawaran dalam Rupiah</small>
+                                <label for="quotation_type">Quotation Type <span class="text-danger">*</span></label>
+                                <select class="form-control" name="quotation_type" id="quotation_type" required>
+                                    <option value="">Pilih Tipe Quotation</option>
+                                    <option value="purchase" <?= (isset($existing_quotation) && $existing_quotation->quotation_type === 'purchase') ? 'selected' : '' ?>>Purchase (Pembelian)</option>
+                                    <option value="rental" <?= (isset($existing_quotation) && $existing_quotation->quotation_type === 'rental') ? 'selected' : 'selected' ?>>Rental (Sewa)</option>
+                                    <option value="mixed" <?= (isset($existing_quotation) && $existing_quotation->quotation_type === 'mixed') ? 'selected' : '' ?>>Mixed (Kombinasi)</option>
+                                </select>
+                                <small class="form-text text-muted">Jenis penawaran: pembelian, sewa, atau kombinasi</small>
                             </div>
                             
                             <div class="form-group">
@@ -166,11 +174,11 @@ function format_date($date) {
                                 <select class="form-control" name="payment_terms" id="payment_terms">
                                     <option value="">Pilih Payment Terms</option>
                                     <option value="Cash Before Delivery" <?= (isset($existing_quotation) && $existing_quotation->payment_terms === 'Cash Before Delivery') ? 'selected' : '' ?>>Cash Before Delivery</option>
-                                    <option value="Net 30" <?= (isset($existing_quotation) && $existing_quotation->payment_terms === 'Net 30') ? 'selected' : '' ?>>Net 30 (30 hari)</option>
-                                    <option value="Net 45" <?= (isset($existing_quotation) && $existing_quotation->payment_terms === 'Net 45') ? 'selected' : '' ?>>Net 45 (45 hari)</option>
-                                    <option value="Net 60" <?= (isset($existing_quotation) && $existing_quotation->payment_terms === 'Net 60') ? 'selected' : '' ?>>Net 60 (60 hari)</option>
+                                    <option value="Net 15 (Bayar dalam 15 hari)" <?= (isset($existing_quotation) && $existing_quotation->payment_terms === 'Net 15 (Bayar dalam 15 hari)') ? 'selected' : '' ?>>Net 15 (15 hari)</option>
+                                    <option value="Net 30 (Bayar dalam 30 hari)" <?= (isset($existing_quotation) && $existing_quotation->payment_terms === 'Net 30 (Bayar dalam 30 hari)') ? 'selected' : '' ?>>Net 30 (30 hari)</option>
+                                    <option value="Net 45 (Bayar dalam 45 hari)" <?= (isset($existing_quotation) && $existing_quotation->payment_terms === 'Net 45 (Bayar dalam 45 hari)') ? 'selected' : '' ?>>Net 45 (45 hari)</option>
+                                    <option value="Net 60 (Bayar dalam 60 hari)" <?= (isset($existing_quotation) && $existing_quotation->payment_terms === 'Net 60 (Bayar dalam 60 hari)') ? 'selected' : '' ?>>Net 60 (60 hari)</option>
                                     <option value="50% Down Payment" <?= (isset($existing_quotation) && $existing_quotation->payment_terms === '50% Down Payment') ? 'selected' : '' ?>>50% Down Payment</option>
-                                    <option value="Custom" <?= (isset($existing_quotation) && $existing_quotation->payment_terms === 'Custom') ? 'selected' : '' ?>>Custom (jelaskan di catatan)</option>
                                 </select>
                                 <small class="form-text text-muted">Syarat pembayaran yang diinginkan</small>
                             </div>
@@ -181,83 +189,170 @@ function format_date($date) {
         </div>
     </div>
 
-    <!-- Item Details Section -->
-    <?php if (isset($pr_items) && !empty($pr_items)): ?>
+    <!-- Multiple Items Section -->
     <div class="row">
         <div class="col-12">
             <div class="card">
-                <div class="card-header">
+                <div class="card-header d-flex justify-content-between align-items-center">
                     <h5 class="card-title mb-0">
                         <i class="fa fa-list"></i> Item Details & Pricing
                     </h5>
+                    <button type="button" class="btn btn-primary btn-sm" id="add_item_btn">
+                        <i class="fa fa-plus"></i> Add Item
+                    </button>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
                         <table class="table table-bordered" id="items_table">
                             <thead class="thead-light">
                                 <tr>
-                                    <th width="5%">No</th>
-                                    <th width="20%">Item</th>
-                                    <th width="15%">Material Number</th>
-                                    <th width="8%">Qty</th>
-                                    <th width="8%">Unit</th>
-                                    <th width="15%">Unit Price (Rp)</th>
-                                    <th width="15%">Total Price (Rp)</th>
-                                    <th width="14%">Notes</th>
+                                    <th width="3%">No</th>
+                                    <th width="15%">Device Type <span class="text-danger">*</span></th>
+                                    <th width="12%">Brand</th>
+                                    <th width="12%">Model</th>
+                                    <th width="20%">Specification</th>
+                                    <th width="6%">Qty <span class="text-danger">*</span></th>
+                                    <th width="10%">Monthly Price (Rp) <span class="text-danger">*</span></th>
+                                    <th width="8%">Period (Months)</th>
+                                    <th width="10%">Total Cost (Rp)</th>
+                                    <th width="4%">Action</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                <?php foreach ($pr_items as $index => $item): ?>
-                                <tr>
-                                    <td class="text-center"><?= $index + 1 ?></td>
-                                    <td>
-                                        <strong><?= html_escape($item->item ?: 'No Item Name') ?></strong>
-                                        <input type="hidden" name="items[<?= $index ?>][item_name]" value="<?= html_escape($item->item) ?>">
-                                        <input type="hidden" name="items[<?= $index ?>][pr_item_id]" value="<?= $item->id ?? '' ?>">
-                                    </td>
-                                    <td>
-                                        <code><?= html_escape($item->material_number ?: 'N/A') ?></code>
-                                        <input type="hidden" name="items[<?= $index ?>][material_number]" value="<?= html_escape($item->material_number) ?>">
-                                    </td>
-                                    <td class="text-center">
-                                        <strong><?= number_format($item->qty ?: 0, 0, ',', '.') ?></strong>
-                                        <input type="hidden" name="items[<?= $index ?>][qty]" value="<?= $item->qty ?>">
-                                    </td>
-                                    <td class="text-center">
-                                        <span class="badge badge-secondary"><?= html_escape($item->unit ?: 'pcs') ?></span>
-                                        <input type="hidden" name="items[<?= $index ?>][unit]" value="<?= html_escape($item->unit) ?>">
-                                    </td>
-                                    <td>
-                                        <input type="number" class="form-control unit-price" 
-                                               name="items[<?= $index ?>][unit_price]" 
-                                               data-index="<?= $index ?>"
-                                               data-qty="<?= $item->qty ?>"
-                                               step="1000" min="0" required>
-                                    </td>
-                                    <td>
-                                        <div class="form-control-plaintext item-total" id="total_<?= $index ?>">Rp 0</div>
-                                    </td>
-                                    <td>
-                                        <textarea class="form-control" name="items[<?= $index ?>][notes]" 
-                                                  rows="2" placeholder="Catatan item..."></textarea>
-                                    </td>
-                                </tr>
-                                <?php endforeach; ?>
+                            <tbody id="items_tbody">
+                                <?php if (!empty($existing_items)): ?>
+                                    <?php foreach ($existing_items as $index => $item): ?>
+                                        <tr data-index="<?= $index ?>">
+                                            <td class="text-center item-number"><?= $index + 1 ?></td>
+                                            <td>
+                                                <input type="text" class="form-control device-type" name="items[<?= $index ?>][device_type]" 
+                                                       value="<?= html_escape($item->device_type) ?>" placeholder="Laptop, Server, etc." required>
+                                            </td>
+                                            <td>
+                                                <input type="text" class="form-control" name="items[<?= $index ?>][device_brand]" 
+                                                       value="<?= html_escape($item->device_brand) ?>" placeholder="Dell, HP, etc.">
+                                            </td>
+                                            <td>
+                                                <input type="text" class="form-control" name="items[<?= $index ?>][device_model]" 
+                                                       value="<?= html_escape($item->device_model) ?>" placeholder="Model name">
+                                            </td>
+                                            <td>
+                                                <textarea class="form-control" name="items[<?= $index ?>][device_specification]" 
+                                                          rows="2" placeholder="Detailed specs..."><?= html_escape($item->device_specification) ?></textarea>
+                                            </td>
+                                            <td>
+                                                <input type="number" class="form-control quantity" name="items[<?= $index ?>][quantity]" 
+                                                       value="<?= $item->quantity ?>" min="1" required>
+                                            </td>
+                                            <td>
+                                                <input type="number" class="form-control monthly-price" name="items[<?= $index ?>][monthly_rental_price]" 
+                                                       value="<?= $item->monthly_rental_price ?>" step="1000" min="0" required>
+                                            </td>
+                                            <td>
+                                                <input type="number" class="form-control rental-period" name="items[<?= $index ?>][rental_period_months]" 
+                                                       value="<?= $item->rental_period_months ?>" min="1" max="60" value="12">
+                                            </td>
+                                            <td>
+                                                <div class="form-control-plaintext item-total">Rp <?= number_format($item->total_rental_cost, 0, ',', '.') ?></div>
+                                            </td>
+                                            <td class="text-center">
+                                                <button type="button" class="btn btn-danger btn-sm remove-item" title="Remove Item">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                <?php else: ?>
+                                    <!-- Default first row -->
+                                    <tr data-index="0">
+                                        <td class="text-center item-number">1</td>
+                                        <td>
+                                            <input type="text" class="form-control device-type" name="items[0][device_type]" 
+                                                   placeholder="Laptop, Server, Printer, dll." required>
+                                        </td>
+                                        <td>
+                                            <input type="text" class="form-control" name="items[0][device_brand]" 
+                                                   placeholder="Dell, HP, Lenovo, dll.">
+                                        </td>
+                                        <td>
+                                            <input type="text" class="form-control" name="items[0][device_model]" 
+                                                   placeholder="Model perangkat">
+                                        </td>
+                                        <td>
+                                            <textarea class="form-control" name="items[0][device_specification]" 
+                                                      rows="2" placeholder="Spesifikasi detail perangkat..."></textarea>
+                                        </td>
+                                        <td>
+                                            <input type="number" class="form-control quantity" name="items[0][quantity]" 
+                                                   value="1" min="1" required>
+                                        </td>
+                                        <td>
+                                            <input type="number" class="form-control monthly-price" name="items[0][monthly_rental_price]" 
+                                                   step="1000" min="0" placeholder="0" required>
+                                        </td>
+                                        <td>
+                                            <input type="number" class="form-control rental-period" name="items[0][rental_period_months]" 
+                                                   value="12" min="1" max="60">
+                                        </td>
+                                        <td>
+                                            <div class="form-control-plaintext item-total">Rp 0</div>
+                                        </td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-danger btn-sm remove-item" title="Remove Item">
+                                                <i class="fa fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
                             </tbody>
                             <tfoot class="thead-light">
                                 <tr>
-                                    <td colspan="6" class="text-right"><strong>Grand Total:</strong></td>
+                                    <td colspan="8" class="text-right"><strong>Grand Total:</strong></td>
                                     <td><strong id="grand_total" class="text-primary">Rp 0</strong></td>
                                     <td></td>
                                 </tr>
                             </tfoot>
                         </table>
                     </div>
+                    
+                    <!-- Hidden field for total price -->
+                    <input type="hidden" name="total_price" id="total_price" value="0">
+                    
+                    <!-- Additional Item Options -->
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="default_unit_condition">Default Unit Condition</label>
+                                <select class="form-control" id="default_unit_condition">
+                                    <option value="new">New (Baru)</option>
+                                    <option value="refurbished">Refurbished</option>
+                                    <option value="used">Used (Bekas)</option>
+                                </select>
+                                <small class="form-text text-muted">Kondisi default untuk item baru</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Default Services</label>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="default_maintenance" checked>
+                                    <label class="form-check-label" for="default_maintenance">
+                                        Include Maintenance
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="default_installation">
+                                    <label class="form-check-label" for="default_installation">
+                                        Installation Required
+                                    </label>
+                                </div>
+                                <small class="form-text text-muted">Service default untuk item baru</small>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
-    <?php endif; ?>
 
     <!-- Technical Specification Section -->
     <div class="row">
@@ -405,43 +500,130 @@ function format_date($date) {
         </div>
     </div>
 
+    <!-- Hidden inputs for item metadata -->
+    <input type="hidden" id="item_counter" value="<?= empty($existing_items) ? 1 : count($existing_items) ?>">
+
 </form>
 
-<!-- JavaScript for Auto-calculation and Form Validation -->
+<!-- JavaScript for Multiple Items Management -->
 <script>
 $(document).ready(function() {
+    let itemCounter = parseInt($('#item_counter').val());
     
-    // Auto-calculate item totals and grand total
-    $('.unit-price').on('input', function() {
-        calculateItemTotal($(this));
-        calculateGrandTotal();
-        updateTotalPrice();
+    // Add new item row
+    $('#add_item_btn').on('click', function() {
+        addNewItemRow();
     });
     
-    function calculateItemTotal($input) {
-        const index = $input.data('index');
-        const qty = parseFloat($input.data('qty')) || 0;
-        const unitPrice = parseFloat($input.val()) || 0;
-        const total = qty * unitPrice;
+    // Remove item row
+    $(document).on('click', '.remove-item', function() {
+        if ($('#items_tbody tr').length > 1) {
+            $(this).closest('tr').remove();
+            updateItemNumbers();
+            calculateGrandTotal();
+        } else {
+            alert('Minimal harus ada 1 item dalam quotation');
+        }
+    });
+    
+    // Auto-calculate when values change
+    $(document).on('input', '.quantity, .monthly-price, .rental-period', function() {
+        calculateItemTotal($(this).closest('tr'));
+        calculateGrandTotal();
+    });
+    
+    function addNewItemRow() {
+        const defaultCondition = $('#default_unit_condition').val();
+        const defaultMaintenance = $('#default_maintenance').is(':checked');
+        const defaultInstallation = $('#default_installation').is(':checked');
         
-        $('#total_' + index).text('Rp ' + number_format(total, 0, ',', '.'));
+        const newRow = `
+            <tr data-index="${itemCounter}">
+                <td class="text-center item-number">${itemCounter + 1}</td>
+                <td>
+                    <input type="text" class="form-control device-type" name="items[${itemCounter}][device_type]" 
+                           placeholder="Laptop, Server, Printer, dll." required>
+                </td>
+                <td>
+                    <input type="text" class="form-control" name="items[${itemCounter}][device_brand]" 
+                           placeholder="Dell, HP, Lenovo, dll.">
+                </td>
+                <td>
+                    <input type="text" class="form-control" name="items[${itemCounter}][device_model]" 
+                           placeholder="Model perangkat">
+                </td>
+                <td>
+                    <textarea class="form-control" name="items[${itemCounter}][device_specification]" 
+                              rows="2" placeholder="Spesifikasi detail perangkat..."></textarea>
+                </td>
+                <td>
+                    <input type="number" class="form-control quantity" name="items[${itemCounter}][quantity]" 
+                           value="1" min="1" required>
+                </td>
+                <td>
+                    <input type="number" class="form-control monthly-price" name="items[${itemCounter}][monthly_rental_price]" 
+                           step="1000" min="0" placeholder="0" required>
+                </td>
+                <td>
+                    <input type="number" class="form-control rental-period" name="items[${itemCounter}][rental_period_months]" 
+                           value="12" min="1" max="60">
+                </td>
+                <td>
+                    <div class="form-control-plaintext item-total">Rp 0</div>
+                </td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-danger btn-sm remove-item" title="Remove Item">
+                        <i class="fa fa-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+        
+        $('#items_tbody').append(newRow);
+        itemCounter++;
+        $('#item_counter').val(itemCounter);
+        updateItemNumbers();
+        calculateGrandTotal();
+    }
+    
+    function updateItemNumbers() {
+        $('#items_tbody tr').each(function(index) {
+            $(this).find('.item-number').text(index + 1);
+            
+            // Update input names to maintain proper indexing
+            $(this).find('input, textarea, select').each(function() {
+                const name = $(this).attr('name');
+                if (name && name.includes('items[')) {
+                    const newName = name.replace(/items\[\d+\]/, `items[${index}]`);
+                    $(this).attr('name', newName);
+                }
+            });
+            
+            $(this).attr('data-index', index);
+        });
+    }
+    
+    function calculateItemTotal($row) {
+        const quantity = parseFloat($row.find('.quantity').val()) || 0;
+        const monthlyPrice = parseFloat($row.find('.monthly-price').val()) || 0;
+        const rentalPeriod = parseFloat($row.find('.rental-period').val()) || 12;
+        
+        const total = quantity * monthlyPrice * rentalPeriod;
+        
+        $row.find('.item-total').text('Rp ' + number_format(total, 0, ',', '.'));
+        return total;
     }
     
     function calculateGrandTotal() {
         let grandTotal = 0;
-        $('.unit-price').each(function() {
-            const qty = parseFloat($(this).data('qty')) || 0;
-            const unitPrice = parseFloat($(this).val()) || 0;
-            grandTotal += (qty * unitPrice);
+        
+        $('#items_tbody tr').each(function() {
+            grandTotal += calculateItemTotal($(this));
         });
         
         $('#grand_total').text('Rp ' + number_format(grandTotal, 0, ',', '.'));
+        $('#total_price').val(grandTotal); // Update hidden field
         return grandTotal;
-    }
-    
-    function updateTotalPrice() {
-        const grandTotal = calculateGrandTotal();
-        $('#total_price').val(grandTotal);
     }
     
     // Number formatting function
@@ -467,24 +649,86 @@ $(document).ready(function() {
         return s.join(dec);
     }
     
+    // Initialize calculations for existing items
+    calculateGrandTotal();
+    
+    // Quotation type change handler
+    $('#quotation_type').on('change', function() {
+        const quotationType = $(this).val();
+        
+        // Update rental period visibility and requirements based on type
+        if (quotationType === 'purchase') {
+            $('.rental-period').each(function() {
+                $(this).val(1).prop('readonly', true);
+            });
+            $('.monthly-price').each(function() {
+                $(this).closest('th, td').find('label, small').text(function() {
+                    return $(this).text().replace('Monthly', 'Unit');
+                });
+            });
+        } else {
+            $('.rental-period').prop('readonly', false);
+            $('.monthly-price').each(function() {
+                $(this).closest('th, td').find('label, small').text(function() {
+                    return $(this).text().replace('Unit', 'Monthly');
+                });
+            });
+        }
+        
+        calculateGrandTotal();
+    });
+    
     // Form validation before submit
     $('#quotation_form').on('submit', function(e) {
         const action = $('button[type="submit"]:focus').val();
         
+        // Validate at least one item
+        if ($('#items_tbody tr').length === 0) {
+            e.preventDefault();
+            alert('Harus ada minimal 1 item dalam quotation');
+            return false;
+        }
+        
+        // Validate required fields in items
+        let hasEmptyRequired = false;
+        $('#items_tbody tr').each(function() {
+            const deviceType = $(this).find('.device-type').val().trim();
+            const quantity = parseFloat($(this).find('.quantity').val()) || 0;
+            const monthlyPrice = parseFloat($(this).find('.monthly-price').val()) || 0;
+            
+            if (!deviceType || quantity <= 0 || monthlyPrice <= 0) {
+                hasEmptyRequired = true;
+                return false;
+            }
+        });
+        
+        if (hasEmptyRequired) {
+            e.preventDefault();
+            alert('Semua item harus memiliki Device Type, Quantity > 0, dan Monthly Price > 0');
+            return false;
+        }
+        
         if (action === 'submit') {
             // Additional validation for submission
-            const totalPrice = parseFloat($('#total_price').val()) || 0;
+            const quotationType = $('#quotation_type').val();
             const deliveryDays = parseInt($('#delivery_days').val()) || 0;
+            const grandTotal = calculateGrandTotal();
             
-            if (totalPrice <= 0) {
+            if (!quotationType) {
                 e.preventDefault();
-                alert('Total price harus diisi dan lebih dari 0');
+                alert('Quotation Type harus dipilih');
                 return false;
             }
             
             if (deliveryDays <= 0) {
                 e.preventDefault();
-                alert('Delivery time harus diisi dan lebih dari 0 hari');
+                alert('Delivery Time harus diisi dan lebih dari 0 hari');
+                return false;
+            }
+            
+            if (grandTotal <= 0) {
+                e.preventDefault();
+                alert('Total quotation harus lebih dari 0');
                 return false;
             }
             
@@ -514,6 +758,50 @@ $(document).ready(function() {
             }
         }
     });
+    
+    // Auto-suggest device types
+    const deviceTypeSuggestions = [
+        'Laptop', 'Desktop Computer', 'Server', 'Storage', 'Network Switch', 
+        'Router', 'Firewall', 'Access Point', 'Printer', 'Scanner', 
+        'Monitor', 'Projector', 'UPS', 'Camera', 'Tablet', 'Smartphone'
+    ];
+    
+    $(document).on('input', '.device-type', function() {
+        const $input = $(this);
+        const value = $input.val().toLowerCase();
+        
+        // Simple autocomplete functionality
+        if (value.length >= 2) {
+            const suggestions = deviceTypeSuggestions.filter(item => 
+                item.toLowerCase().includes(value)
+            );
+            
+            // You can implement dropdown suggestions here if needed
+        }
+    });
+    
+    // Brand suggestions based on device type
+    const brandSuggestions = {
+        'laptop': ['Dell', 'HP', 'Lenovo', 'Asus', 'Acer', 'Apple', 'Microsoft'],
+        'server': ['Dell', 'HP', 'IBM', 'Lenovo', 'Cisco', 'Supermicro'],
+        'storage': ['Synology', 'QNAP', 'Dell EMC', 'NetApp', 'HPE'],
+        'network': ['Cisco', 'Ubiquiti', 'TP-Link', 'Mikrotik', 'Aruba'],
+        'printer': ['HP', 'Canon', 'Epson', 'Brother', 'Xerox'],
+        'monitor': ['Dell', 'LG', 'Samsung', 'ASUS', 'ViewSonic']
+    };
+    
+    $(document).on('blur', '.device-type', function() {
+        const deviceType = $(this).val().toLowerCase();
+        const $brandInput = $(this).closest('tr').find('input[name*="[device_brand]"]');
+        
+        // Auto-suggest brands based on device type
+        for (const [type, brands] of Object.entries(brandSuggestions)) {
+            if (deviceType.includes(type)) {
+                $brandInput.attr('placeholder', brands.join(', '));
+                break;
+            }
+        }
+    });
 });
 </script>
 
@@ -526,7 +814,7 @@ $(document).ready(function() {
     font-weight: 600;
 }
 
-.unit-price:focus {
+.device-type:focus {
     box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
 }
 
@@ -538,6 +826,7 @@ $(document).ready(function() {
     border-color: #dee2e6;
     background-color: #f8f9fa;
     font-weight: 600;
+    font-size: 0.9rem;
 }
 
 .table-bordered td {
@@ -584,10 +873,63 @@ $(document).ready(function() {
     color: #28a745 !important;
 }
 
+/* Item table responsive */
+.table-responsive {
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+.table-responsive .table {
+    margin-bottom: 0;
+}
+
+/* Remove item button */
+.remove-item {
+    transition: all 0.3s ease;
+}
+
+.remove-item:hover {
+    transform: scale(1.1);
+}
+
+/* Form controls in table */
+#items_table .form-control {
+    font-size: 0.875rem;
+    padding: 0.25rem 0.5rem;
+}
+
+#items_table textarea.form-control {
+    resize: vertical;
+    min-height: 60px;
+}
+
+/* Sticky table header */
+#items_table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: #f8f9fa;
+}
+
+/* Form validation highlights */
+.form-control:invalid {
+    border-color: #dc3545;
+}
+
+.form-control:valid {
+    border-color: #28a745;
+}
+
+/* Loading state */
+.btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 /* Responsive adjustments */
 @media (max-width: 768px) {
     .table-responsive {
-        font-size: 0.875rem;
+        font-size: 0.75rem;
     }
     
     .d-flex.justify-content-between {
@@ -595,10 +937,71 @@ $(document).ready(function() {
         gap: 1rem;
     }
     
-    .btn-group-mobile {
-        display: flex;
+    #items_table .form-control {
+        font-size: 0.75rem;
+        padding: 0.2rem 0.4rem;
+    }
+    
+    #items_table th,
+    #items_table td {
+        padding: 0.3rem;
+    }
+    
+    .btn-sm {
+        padding: 0.2rem 0.4rem;
+        font-size: 0.75rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .card-header .d-flex {
         flex-direction: column;
         gap: 0.5rem;
     }
+    
+    #add_item_btn {
+        align-self: flex-start;
+    }
+}
+
+/* Print styles */
+@media print {
+    .btn, .form-control-file, .alert {
+        display: none !important;
+    }
+    
+    .table-responsive {
+        max-height: none;
+        overflow: visible;
+    }
+    
+    .card {
+        border: none;
+        box-shadow: none;
+    }
+}
+
+/* Auto-suggestion dropdown (if implemented) */
+.suggestions-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: white;
+    border: 1px solid #ced4da;
+    border-top: none;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 1000;
+}
+
+.suggestion-item {
+    padding: 0.5rem;
+    cursor: pointer;
+    border-bottom: 1px solid #f8f9fa;
+}
+
+.suggestion-item:hover {
+    background-color: #f8f9fa;
 }
 </style>

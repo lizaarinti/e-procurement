@@ -678,6 +678,75 @@ class M_quotation extends CI_Model
 
         return $this->db->get()->result();
     }
+
+    /**
+     * Get quotations for evaluation with complete vendor info
+     */
+    public function get_quotations_for_evaluation($id_tender)
+    {
+        $this->db->select('
+            vq.*,
+            v.company_name,
+            v.contact_person as vendor_name,
+            v.registration_status as vendor_status,
+            v.created_at as vendor_registration_date,
+            t.estimated_budget,
+            t.currency as tender_currency
+        ');
+        $this->db->from($this->table . ' vq');
+        $this->db->join('vendor v', 'vq.id_vendor = v.id_vendor', 'left');
+        $this->db->join('tender t', 'vq.id_tender = t.id_tender', 'left');
+        $this->db->where('vq.id_tender', $id_tender);
+        $this->db->where('vq.submission_status', 'submitted');
+        $this->db->order_by('vq.submitted_at', 'ASC');
+        
+        return $this->db->get()->result();
+    }
+
+    /**
+     * Get quotation with items for evaluation
+     */
+    public function get_quotation_with_items_for_evaluation($id_quotation)
+    {
+        // Get quotation with vendor info
+        $this->db->select('
+            vq.*,
+            v.company_name,
+            v.contact_person as vendor_name,
+            v.registration_status as vendor_status,
+            v.created_at as vendor_registration_date,
+            t.estimated_budget,
+            t.currency as tender_currency
+        ');
+        $this->db->from($this->table . ' vq');
+        $this->db->join('vendor v', 'vq.id_vendor = v.id_vendor', 'left');
+        $this->db->join('tender t', 'vq.id_tender = t.id_tender', 'left');
+        $this->db->where('vq.id_quotation', $id_quotation);
+        
+        $quotation = $this->db->get()->row();
+        
+        if (!$quotation) {
+            return null;
+        }
+        
+        // Get items if available
+        $this->load->model('M_Vendor_Quotation_Items');
+        $items_data = $this->M_Vendor_Quotation_Items->get_quotation_with_items($id_quotation);
+        
+        if ($items_data && !empty($items_data['items'])) {
+            $quotation->items = $items_data['items'];
+            
+            // Merge items data into quotation for evaluation
+            $first_item = $items_data['items'][0];
+            foreach ($first_item as $key => $value) {
+                if (!isset($quotation->$key)) {
+                    $quotation->$key = $value;
+                }
+            }
+        }
+        
+        return $quotation;
+    }
 }
 
 /* End of file M_quotation.php */

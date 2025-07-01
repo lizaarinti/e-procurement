@@ -24,6 +24,7 @@ class Vendor_quotation extends CI_Controller
         $this->load->model('M_tender');
         $this->load->model('M_vendor');
         $this->load->model('M_Quotation', 'M_quotation');
+        $this->load->model('M_Vendor_Quotation_Items', 'M_quotation_items');
         $this->load->model('App');
         $this->load->library('upload');
         $this->load->library('form_validation');
@@ -40,6 +41,7 @@ class Vendor_quotation extends CI_Controller
         if (!$vendor) {
             show_404();
         }
+        
 
         // Get quotations for this vendor
         $quotations = $this->M_quotation->get_by_vendor($vendor->id_vendor);
@@ -88,13 +90,7 @@ class Vendor_quotation extends CI_Controller
         }
 
         // Check if quotation already exists
-        $existing_quotation = $this->M_quotation->get_by_tender_vendor($id_tender, $vendor->id_vendor);
-
-        // Handle form submission
-        if ($this->input->post()) {
-            $this->_handle_quotation_submission($id_tender, $vendor->id_vendor, $existing_quotation);
-            return;
-        }
+        $existing_quotation = $this->M_quotation_items->get_quotation_by_vendor_tender($vendor->id_vendor, $id_tender);
 
         $this->data['title'] = 'Submit Quotation - ' . ($tender->tender_number ?: 'N/A');
         $this->data['app'] = $this->App->aplikasi();
@@ -102,9 +98,46 @@ class Vendor_quotation extends CI_Controller
         $this->data['ml'] = 'Submit Quotation';
         $this->data['tender'] = $tender;
         $this->data['vendor'] = $vendor;
-        $this->data['quotation'] = $existing_quotation;
+        $this->data['quotation_data'] = $existing_quotation;
 
         $this->template->load('templates/master', 'vendor/quotation/create_quotation', $this->data);
+    }
+
+    /**
+     * Store new quotation (handle POST from create form)
+     */
+    public function store($id_tender)
+    {
+        $vendor = $this->M_vendor->get_by_user_id($this->session->userdata('user_id'));
+        
+        if (!$vendor) {
+            show_404();
+        }
+
+        // Check if vendor is active
+        if ($vendor->registration_status !== 'active') {
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-warning">Akun vendor Anda belum aktif. Silakan hubungi administrator.</div>');
+            redirect('vendor_tender');
+        }
+
+        // Get tender detail
+        $tender = $this->M_tender->get_tender_detail_for_vendor($id_tender, $vendor->id_vendor);
+        if (!$tender) {
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-danger">Tender tidak ditemukan atau Anda tidak memiliki akses.</div>');
+            redirect('vendor_tender');
+        }
+
+        // Check tender deadline
+        if (strtotime($tender->submission_deadline) < time()) {
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-danger">Batas waktu submission tender sudah habis.</div>');
+            redirect('vendor_tender');
+        }
+
+        // Handle quotation submission
+        $this->_handle_quotation_items_submission($id_tender, $vendor->id_vendor, null);
     }
 
     /**
@@ -157,9 +190,78 @@ class Vendor_quotation extends CI_Controller
         $this->data['tender'] = $tender;
         $this->data['vendor'] = $vendor;
         $this->data['quotation'] = $quotation;
+        $this->data['existing_quotation'] = $quotation; // Fix: Add existing_quotation for form action
         $this->data['is_edit'] = true;
 
         $this->template->load('templates/master', 'vendor/quotation/create_quotation', $this->data);
+    }
+
+    /**
+     * Update existing quotation with items (from form submission)
+     */
+    public function update($id_quotation = null)
+    {
+        // Check if ID is provided
+        if ($id_quotation === null) {
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-danger">Quotation ID tidak ditemukan.</div>');
+            redirect('vendor_quotation');
+            return;
+        }
+        
+        $vendor = $this->M_vendor->get_by_user_id($this->session->userdata('user_id'));
+        
+        if (!$vendor) {
+            show_404();
+        }
+
+        // Try to get quotation with items first
+        $quotation_data = $this->M_quotation_items->get_quotation_with_items($id_quotation);
+        
+        // If not found, try the old quotation model for backward compatibility
+        if (!$quotation_data) {
+            $old_quotation = $this->M_quotation->get_by_id($id_quotation);
+            if ($old_quotation && $old_quotation->id_vendor == $vendor->id_vendor) {
+                // Convert old quotation to new format
+                $quotation_data = [
+                    'quotation' => $old_quotation,
+                    'items' => []
+                ];
+            }
+        }
+        
+        if (!$quotation_data || $quotation_data['quotation']->id_vendor != $vendor->id_vendor) {
+            show_404();
+        }
+
+        // Only allow updating draft quotations
+        if ($quotation_data['quotation']->submission_status !== 'draft') {
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-warning">Quotation yang sudah disubmit tidak dapat diedit.</div>');
+            redirect('vendor_quotation');
+        }
+
+        // Get tender detail
+        $tender = $this->M_tender->get_by_id($quotation_data['quotation']->id_tender);
+        if (!$tender) {
+            show_404();
+        }
+
+        // Check tender deadline
+        if (strtotime($tender->submission_deadline) < time()) {
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-danger">Batas waktu submission tender sudah habis.</div>');
+            redirect('vendor_quotation');
+        }
+
+        // Handle form submission
+        if ($this->input->post()) {
+            $this->_handle_quotation_items_submission($quotation_data['quotation']->id_tender, $vendor->id_vendor, $quotation_data);
+            return;
+        }
+
+        // If no POST data, redirect to edit page
+        redirect('vendor_quotation/edit_items/' . $id_quotation);
     }
 
     /**
@@ -181,6 +283,15 @@ class Vendor_quotation extends CI_Controller
 
         // Get tender detail
         $tender = $this->M_tender->get_by_id($quotation->id_tender);
+        
+        // Get quotation items if exists
+        $quotation_items = $this->M_quotation_items->get_quotation_with_items($id_quotation);
+        
+        // Get PR data if exists  
+        $pr_data = null;
+        if (isset($quotation->id_pr) && $quotation->id_pr) {
+            $pr_data = $this->M_tender->get_pr_by_id($quotation->id_pr);
+        }
 
         $this->data['title'] = 'Detail Quotation - ' . ($tender->tender_number ?: 'N/A');
         $this->data['app'] = $this->App->aplikasi();
@@ -189,6 +300,8 @@ class Vendor_quotation extends CI_Controller
         $this->data['tender'] = $tender;
         $this->data['vendor'] = $vendor;
         $this->data['quotation'] = $quotation;
+        $this->data['quotation_items'] = $quotation_items;
+        $this->data['pr_data'] = $pr_data;
 
         $this->template->load('templates/master', 'vendor/quotation/detail_quotation', $this->data);
     }
@@ -201,42 +314,62 @@ class Vendor_quotation extends CI_Controller
         $vendor = $this->M_vendor->get_by_user_id($this->session->userdata('user_id'));
         
         if (!$vendor) {
-            $this->output->set_output(json_encode(['status' => false, 'message' => 'Vendor not found']));
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-danger">Vendor tidak ditemukan.</div>');
+            redirect('vendor_quotation');
             return;
         }
 
         // Get quotation detail
         $quotation = $this->M_quotation->get_by_id($id_quotation);
         if (!$quotation || $quotation->id_vendor != $vendor->id_vendor) {
-            $this->output->set_output(json_encode(['status' => false, 'message' => 'Quotation not found']));
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-danger">Quotation tidak ditemukan.</div>');
+            redirect('vendor_quotation');
             return;
         }
 
-        // Check if quotation is still draft
-        if ($quotation->submission_status !== 'draft') {
-            $this->output->set_output(json_encode(['status' => false, 'message' => 'Quotation sudah disubmit sebelumnya']));
+        // Check if quotation can be submitted (draft or withdrawn)
+        if (!in_array($quotation->submission_status, ['draft', 'withdrawn'])) {
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-warning">Quotation sudah disubmit sebelumnya.</div>');
+            redirect('vendor_quotation');
             return;
         }
 
         // Validate required fields
         if (!$quotation->total_price || !$quotation->technical_proposal || !$quotation->financial_proposal) {
-            $this->output->set_output(json_encode(['status' => false, 'message' => 'Quotation belum lengkap. Pastikan harga dan file proposal sudah diisi']));
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-warning">Quotation belum lengkap. Pastikan harga dan file proposal sudah diisi.</div>');
+            redirect('vendor_quotation/edit/' . $id_quotation);
             return;
         }
 
         // Get tender to check deadline
         $tender = $this->M_tender->get_by_id($quotation->id_tender);
         if (strtotime($tender->submission_deadline) < time()) {
-            $this->output->set_output(json_encode(['status' => false, 'message' => 'Batas waktu submission tender sudah habis']));
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-danger">Batas waktu submission tender sudah habis.</div>');
+            redirect('vendor_quotation');
             return;
         }
 
         // Submit quotation
         if ($this->M_quotation->submit_quotation($id_quotation)) {
-            $this->_send_submission_notification($quotation);
-            $this->output->set_output(json_encode(['status' => true, 'message' => 'Quotation berhasil disubmit!']));
+            // Try to send email notification, but don't fail if it doesn't work
+            try {
+                $this->_send_submission_notification($quotation);
+            } catch (Exception $e) {
+                log_message('error', 'Email notification failed: ' . $e->getMessage());
+            }
+            
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-success">Quotation berhasil disubmit!</div>');
+            redirect('vendor_quotation');
         } else {
-            $this->output->set_output(json_encode(['status' => false, 'message' => 'Gagal submit quotation']));
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-danger">Gagal submit quotation. Silakan coba lagi.</div>');
+            redirect('vendor_quotation/edit/' . $id_quotation);
         }
     }
 
@@ -245,36 +378,39 @@ class Vendor_quotation extends CI_Controller
      */
     public function withdraw($id_quotation)
     {
+        // Set JSON header
+        $this->output->set_content_type('application/json');
+        
         $vendor = $this->M_vendor->get_by_user_id($this->session->userdata('user_id'));
         
         if (!$vendor) {
-            $this->output->set_output(json_encode(['status' => false, 'message' => 'Vendor not found']));
+            echo json_encode(['status' => false, 'message' => 'Vendor not found']);
             return;
         }
 
         // Get quotation detail
         $quotation = $this->M_quotation->get_by_id($id_quotation);
         if (!$quotation || $quotation->id_vendor != $vendor->id_vendor) {
-            $this->output->set_output(json_encode(['status' => false, 'message' => 'Quotation not found']));
+            echo json_encode(['status' => false, 'message' => 'Quotation not found']);
             return;
         }
 
         // Only allow withdrawing submitted quotations
         if ($quotation->submission_status !== 'submitted') {
-            $this->output->set_output(json_encode(['status' => false, 'message' => 'Quotation tidak dapat ditarik']));
+            echo json_encode(['status' => false, 'message' => 'Quotation tidak dapat ditarik']);
             return;
         }
 
         // Check if evaluation has started
         if ($quotation->technical_score > 0 || $quotation->financial_score > 0) {
-            $this->output->set_output(json_encode(['status' => false, 'message' => 'Quotation sudah dievaluasi, tidak dapat ditarik']));
+            echo json_encode(['status' => false, 'message' => 'Quotation sudah dievaluasi, tidak dapat ditarik']);
             return;
         }
 
         if ($this->M_quotation->withdraw_quotation($id_quotation)) {
-            $this->output->set_output(json_encode(['status' => true, 'message' => 'Quotation berhasil ditarik']));
+            echo json_encode(['status' => true, 'message' => 'Quotation berhasil ditarik']);
         } else {
-            $this->output->set_output(json_encode(['status' => false, 'message' => 'Gagal menarik quotation']));
+            echo json_encode(['status' => false, 'message' => 'Gagal menarik quotation']);
         }
     }
 
@@ -318,6 +454,7 @@ class Vendor_quotation extends CI_Controller
      */
     public function ajax_list()
     {
+        
         $vendor = $this->M_vendor->get_by_user_id($this->session->userdata('user_id'));
         
         if (!$vendor) {
@@ -553,6 +690,140 @@ class Vendor_quotation extends CI_Controller
     }
 
     /**
+     * Handle quotation with multiple items submission
+     */
+    private function _handle_quotation_items_submission($id_tender, $id_vendor, $existing_quotation = null)
+    {
+        // Basic validation rules
+        $this->form_validation->set_rules('quotation_type', 'Quotation Type', 'required');
+        $this->form_validation->set_rules('delivery_days', 'Delivery Days', 'required|numeric|greater_than[0]');
+        $this->form_validation->set_rules('warranty_months', 'Warranty Months', 'numeric');
+        $this->form_validation->set_rules('payment_terms', 'Payment Terms', 'required');
+        
+        // Validate items
+        $items = $this->input->post('items');
+        if (empty($items) || !is_array($items)) {
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-danger">Minimal harus ada 1 item dalam quotation.</div>');
+            return;
+        }
+
+        // Validate each item
+        foreach ($items as $index => $item) {
+            $this->form_validation->set_rules("items[{$index}][device_type]", "Device Type Item " . ($index + 1), 'required');
+            $this->form_validation->set_rules("items[{$index}][quantity]", "Quantity Item " . ($index + 1), 'required|numeric|greater_than[0]');
+            $this->form_validation->set_rules("items[{$index}][monthly_rental_price]", "Monthly Price Item " . ($index + 1), 'required|numeric|greater_than[0]');
+            $this->form_validation->set_rules("items[{$index}][rental_period_months]", "Rental Period Item " . ($index + 1), 'numeric|greater_than[0]|less_than_equal_to[60]');
+        }
+
+        if ($this->form_validation->run() == FALSE) {
+            return; // Return to form with validation errors
+        }
+
+        // Validate items data using model validation
+        $quotation_data = [
+            'delivery_days' => $this->input->post('delivery_days'),
+            'warranty_months' => $this->input->post('warranty_months') ?: 12,
+            'payment_terms' => $this->input->post('payment_terms'),
+            'technical_notes' => $this->input->post('technical_notes'),
+            'quotation_type' => $this->input->post('quotation_type'),
+            'submission_status' => $this->input->post('action') === 'submit' ? 'submitted' : 'draft'
+        ];
+
+        $validation_errors = $this->M_quotation_items->validate_quotation_data($quotation_data, $items);
+        if (!empty($validation_errors)) {
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-danger">Validation Error:<br>' . implode('<br>', $validation_errors) . '</div>');
+            return;
+        }
+
+        // Handle file uploads
+        $upload_result = $this->_handle_file_uploads($existing_quotation ? $existing_quotation['quotation'] : null);
+        if ($upload_result['status']) {
+            if (!empty($upload_result['data'])) {
+                $quotation_data = array_merge($quotation_data, $upload_result['data']);
+            }
+        } else {
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-danger">' . $upload_result['message'] . '</div>');
+            return;
+        }
+
+        // Validate required files for submission
+        if ($quotation_data['submission_status'] === 'submitted') {
+            $required_files = ['technical_proposal', 'financial_proposal'];
+            foreach ($required_files as $field) {
+                $has_file = (!empty($quotation_data[$field])) || 
+                           ($existing_quotation && !empty($existing_quotation['quotation']->$field));
+                
+                if (!$has_file) {
+                    $this->session->set_flashdata('message', 
+                        '<div class="alert alert-danger">File ' . str_replace('_', ' ', $field) . ' harus diupload untuk submit quotation.</div>');
+                    return;
+                }
+            }
+        }
+
+        // Save quotation with items
+        try {
+            if ($existing_quotation) {
+                // Update existing quotation
+                $result = $this->M_quotation_items->update_quotation_with_items(
+                    $existing_quotation['quotation']->id_quotation, 
+                    $quotation_data, 
+                    $items
+                );
+                
+                if ($result) {
+                    $message = $quotation_data['submission_status'] === 'submitted' ? 
+                        'Quotation berhasil disubmit!' : 
+                        'Draft quotation berhasil diupdate!';
+                    
+                    $this->session->set_flashdata('message', 
+                        '<div class="alert alert-success">' . $message . '</div>');
+                    
+                    if ($quotation_data['submission_status'] === 'submitted') {
+                        $this->M_quotation_items->submit_quotation($existing_quotation['quotation']->id_quotation);
+                        // $this->_send_submission_notification_items($existing_quotation['quotation']->id_quotation); // Disabled temporarily
+                    }
+                } else {
+                    $this->session->set_flashdata('message', 
+                        '<div class="alert alert-danger">Gagal mengupdate quotation.</div>');
+                }
+            } else {
+                // Create new quotation
+                $quotation_data['id_tender'] = $id_tender;
+                $quotation_data['id_vendor'] = $id_vendor;
+                
+                $quotation_id = $this->M_quotation_items->create_quotation_with_items($quotation_data, $items);
+                
+                if ($quotation_id) {
+                    $message = $quotation_data['submission_status'] === 'submitted' ? 
+                        'Quotation berhasil disubmit!' : 
+                        'Draft quotation berhasil disimpan!';
+                    
+                    $this->session->set_flashdata('message', 
+                        '<div class="alert alert-success">' . $message . '</div>');
+                    
+                    if ($quotation_data['submission_status'] === 'submitted') {
+                        $this->M_quotation_items->submit_quotation($quotation_id);
+                        // $this->_send_submission_notification_items($quotation_id); // Disabled temporarily
+                    }
+                } else {
+                    $this->session->set_flashdata('message', 
+                        '<div class="alert alert-danger">Gagal menyimpan quotation.</div>');
+                }
+            }
+        } catch (Exception $e) {
+            log_message('error', 'Quotation items submission error: ' . $e->getMessage());
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-danger">Terjadi kesalahan sistem. Silakan coba lagi.</div>');
+        }
+
+        redirect('vendor_quotation');
+    }
+
+    /**
      * Handle file uploads
      */
     private function _handle_file_uploads($existing_quotation = null)
@@ -738,6 +1009,7 @@ class Vendor_quotation extends CI_Controller
      */
     private function _generate_quotation_action_buttons($quotation)
     {
+        
         $buttons = array();
 
         // View button
@@ -826,6 +1098,12 @@ class Vendor_quotation extends CI_Controller
      */
     private function _send_submission_notification($quotation)
     {
+        // Email notification is disabled for now
+        // TODO: Configure email server and enable this feature
+        log_message('info', 'Quotation submitted notification (email disabled): ID ' . $quotation->id_quotation);
+        return true;
+        
+        // Original email code (disabled)
         try {
             // Get tender and vendor details
             $tender = $this->M_tender->get_by_id($quotation->id_tender);
@@ -838,13 +1116,9 @@ class Vendor_quotation extends CI_Controller
             // Load email library
             $this->load->library('email');
 
-            // Email configuration
+            // Email configuration - disabled SMTP for now, use mail() function
             $config = [
-                'protocol' => 'smtp',
-                'smtp_host' => 'smtp.gmail.com', // Adjust based on your email provider
-                'smtp_port' => 587,
-                'smtp_user' => 'your-email@gmail.com', // Configure in your settings
-                'smtp_pass' => 'your-password', // Configure in your settings
+                'protocol' => 'mail', // Use PHP mail() function instead of SMTP
                 'charset' => 'utf-8',
                 'newline' => "\r\n",
                 'mailtype' => 'html',
@@ -862,9 +1136,9 @@ class Vendor_quotation extends CI_Controller
                 'vendor' => $vendor
             ], TRUE);
 
-            // Send to procurement team
-            $this->email->from('noreply@company.com', 'E-Procurement System');
-            $this->email->to('procurement@company.com'); // Configure admin email
+            // Send to procurement team (use dummy email for now)
+            $this->email->from('noreply@eproc-btm.local', 'E-Procurement System');
+            $this->email->to('admin@eproc-btm.local'); // Dummy admin email
             $this->email->subject($subject);
             $this->email->message($message);
 
@@ -872,6 +1146,84 @@ class Vendor_quotation extends CI_Controller
 
             if (!$result) {
                 log_message('error', 'Failed to send quotation notification email: ' . $this->email->print_debugger());
+            }
+
+            return $result;
+
+        } catch (Exception $e) {
+            log_message('error', 'Email notification error: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Send notification email when quotation with items is submitted
+     */
+    private function _send_submission_notification_items($quotation_id)
+    {
+        // Email notification is disabled for now
+        // TODO: Configure email server and enable this feature
+        log_message('info', 'Quotation items submitted notification (email disabled): ID ' . $quotation_id);
+        return true;
+        
+        // Original email code (disabled)
+        try {
+            // Get quotation with items
+            $quotation_data = $this->M_quotation_items->get_quotation_with_items($quotation_id);
+            
+            if (!$quotation_data) {
+                return false;
+            }
+            
+            $quotation = $quotation_data['quotation'];
+            $items = $quotation_data['items'];
+
+            // Get tender and vendor details
+            $tender = $this->M_tender->get_by_id($quotation->id_tender);
+            $vendor = $this->M_vendor->get_by_id($quotation->id_vendor);
+
+            if (!$tender || !$vendor) {
+                return false;
+            }
+
+            // Load email library
+            $this->load->library('email');
+
+            // Email configuration (you should configure this in your config file)
+            $config = [
+                'protocol' => 'smtp',
+                'smtp_host' => 'smtp.gmail.com',
+                'smtp_port' => 587,
+                'smtp_user' => 'your-email@gmail.com', // Configure in your settings
+                'smtp_pass' => 'your-password', // Configure in your settings
+                'charset' => 'utf-8',
+                'newline' => "\r\n",
+                'mailtype' => 'html',
+                'validation' => TRUE
+            ];
+
+            $this->email->initialize($config);
+
+            // Email content
+            $subject = 'New Multi-Item Quotation Submitted - ' . ($tender->tender_number ?: 'N/A');
+            
+            $message = $this->load->view('emails/quotation_items_submitted', [
+                'quotation' => $quotation,
+                'items' => $items,
+                'tender' => $tender,
+                'vendor' => $vendor
+            ], TRUE);
+
+            // Send to procurement team (use dummy email for now)
+            $this->email->from('noreply@eproc-btm.local', 'E-Procurement System');
+            $this->email->to('admin@eproc-btm.local'); // Dummy admin email
+            $this->email->subject($subject);
+            $this->email->message($message);
+
+            $result = $this->email->send();
+
+            if (!$result) {
+                log_message('error', 'Failed to send quotation items notification email: ' . $this->email->print_debugger());
             }
 
             return $result;
@@ -1134,6 +1486,357 @@ class Vendor_quotation extends CI_Controller
         $this->pdf->setPaper('A4', 'portrait');
         $this->pdf->render();
         $this->pdf->stream($filename, array('Attachment' => 0)); // 0 = view in browser, 1 = download
+    }
+
+    /**
+     * AJAX: Get quotation with items for DataTables
+     */
+    public function ajax_list_items()
+    {
+        $vendor = $this->M_vendor->get_by_user_id($this->session->userdata('user_id'));
+        
+        if (!$vendor) {
+            echo json_encode(['error' => 'Vendor tidak ditemukan']);
+            return;
+        }
+
+        try {
+            $list = $this->M_quotation_items->get_datatables_vendor_quotations($vendor->id_vendor);
+            $data = array();
+            $no = $_POST['start'];
+
+            foreach ($list as $quotation) {
+                $no++;
+                $row = array();
+
+                // No
+                $row[] = $no;
+
+                // Tender info
+                $row[] = '<div>
+                            <strong>' . ($quotation->tender_number ?: 'N/A') . '</strong><br>
+                            <small class="text-muted">' . character_limiter($quotation->tender_title, 50) . '</small>
+                          </div>';
+
+                // Quotation type
+                $row[] = '<span class="badge badge-info">' . ucfirst($quotation->quotation_type) . '</span>';
+
+                // Total price with currency
+                $price_display = $quotation->total_price > 0 ? 
+                    ($quotation->currency ?: 'IDR') . ' ' . number_format($quotation->total_price, 0, ',', '.') : 
+                    '<span class="text-muted">Calculating...</span>';
+                $row[] = $price_display;
+
+                // Items count
+                $row[] = '<span class="badge badge-secondary">' . ($quotation->total_items_count ?: 0) . ' items</span>';
+
+                // Status
+                $row[] = $this->_get_status_badge($quotation->submission_status);
+
+                // Submission date
+                $submission_date = $quotation->submitted_at ? 
+                    date('d/m/Y H:i', strtotime($quotation->submitted_at)) : 
+                    '<span class="text-muted">Draft</span>';
+                $row[] = $submission_date;
+
+                // Actions
+                $row[] = $this->_generate_quotation_items_action_buttons($quotation);
+
+                $data[] = $row;
+            }
+
+            $output = array(
+                "draw" => intval($_POST['draw']),
+                "recordsTotal" => $this->M_quotation_items->count_all_vendor_quotations($vendor->id_vendor),
+                "recordsFiltered" => $this->M_quotation_items->count_filtered_vendor_quotations($vendor->id_vendor),
+                "data" => $data,
+            );
+
+            echo json_encode($output);
+        } catch (Exception $e) {
+            echo json_encode(['error' => 'Error: ' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Generate action buttons for quotation items list
+     */
+    private function _generate_quotation_items_action_buttons($quotation)
+    {
+        $buttons = array();
+
+        // View button
+        $buttons[] = '<a href="' . base_url('vendors/quotation/detail/' . $quotation->id_quotation) . '" title="View Detail" class="btn btn-xs btn-info mr-1">
+                        <i class="fe-eye"></i>
+                      </a>';
+
+        // Edit button (only for drafts)
+        if ($quotation->submission_status === 'draft') {
+            $buttons[] = '<a href="' . base_url('vendor_quotation/edit_items/' . $quotation->id_quotation) . '" title="Edit" class="btn btn-xs btn-warning mr-1">
+                            <i class="fe-edit"></i>
+                          </a>';
+
+            $buttons[] = '<button title="Submit" class="btn btn-xs btn-success mr-1" onclick="submitQuotationItems(' . $quotation->id_quotation . ')">
+                            <i class="fe-send"></i>
+                          </button>';
+
+            $buttons[] = '<button title="Delete" class="btn btn-xs btn-danger mr-1" onclick="deleteQuotationItems(' . $quotation->id_quotation . ')">
+                            <i class="fe-trash-2"></i>
+                          </button>';
+        }
+
+        // Withdraw button (only for submitted)
+        if ($quotation->submission_status === 'submitted') {
+            $buttons[] = '<button title="Withdraw" class="btn btn-xs btn-warning mr-1" onclick="withdraw_quotation(' . $quotation->id_quotation . ')">
+                            <i class="fe-x"></i>
+                          </button>';
+        }
+
+        // Submit button (only for withdrawn)
+        if ($quotation->submission_status === 'withdrawn') {
+            $buttons[] = '<button title="Submit Ulang" class="btn btn-xs btn-success mr-1" onclick="submitQuotationItems(' . $quotation->id_quotation . ')">
+                            <i class="fe-send"></i>
+                          </button>';
+        }
+
+        // Clone button
+        $buttons[] = '<button title="Clone" class="btn btn-xs btn-secondary mr-1" onclick="cloneQuotationItems(' . $quotation->id_quotation . ')">
+                        <i class="fe-copy"></i>
+                      </button>';
+
+        // Download files button
+        if ($quotation->technical_proposal || $quotation->financial_proposal) {
+            $buttons[] = '<button title="Download Files" class="btn btn-xs btn-dark mr-1" onclick="downloadQuotationFiles(' . $quotation->id_quotation . ')">
+                            <i class="fe-download"></i>
+                          </button>';
+        }
+
+        return '<div class="btn-group">' . implode('', $buttons) . '</div>';
+    }
+
+    /**
+     * Detail quotation with items
+     */
+    public function detail_items($id_quotation)
+    {
+        $vendor = $this->M_vendor->get_by_user_id($this->session->userdata('user_id'));
+        
+        if (!$vendor) {
+            show_404();
+        }
+
+        // Get quotation detail with items
+        $quotation_data = $this->M_quotation_items->get_quotation_with_items($id_quotation);
+        
+        if (!$quotation_data || $quotation_data['quotation']->id_vendor != $vendor->id_vendor) {
+            show_404();
+        }
+
+        // Get tender detail
+        $tender = $this->M_tender->get_by_id($quotation_data['quotation']->id_tender);
+
+        $this->data['title'] = 'Detail Quotation - ' . ($tender->tender_number ?: 'N/A');
+        $this->data['app'] = $this->App->aplikasi();
+        $this->data['m'] = 'Quotation';
+        $this->data['ml'] = 'Detail Quotation';
+        $this->data['tender'] = $tender;
+        $this->data['vendor'] = $vendor;
+        $this->data['quotation_data'] = $quotation_data;
+
+        $this->template->load('templates/master', 'vendor/quotation/detail_quotation_items', $this->data);
+    }
+
+    /**
+     * Edit quotation with items
+     */
+    public function edit_items($id_quotation)
+    {
+        $vendor = $this->M_vendor->get_by_user_id($this->session->userdata('user_id'));
+        
+        if (!$vendor) {
+            show_404();
+        }
+
+        // Get quotation detail with items
+        $quotation_data = $this->M_quotation_items->get_quotation_with_items($id_quotation);
+        
+        if (!$quotation_data || $quotation_data['quotation']->id_vendor != $vendor->id_vendor) {
+            show_404();
+        }
+
+        // Only allow editing draft quotations
+        if ($quotation_data['quotation']->submission_status !== 'draft') {
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-warning">Quotation yang sudah disubmit tidak dapat diedit.</div>');
+            redirect('vendor_quotation');
+        }
+
+        // Get tender detail
+        $tender = $this->M_tender->get_by_id($quotation_data['quotation']->id_tender);
+        if (!$tender) {
+            show_404();
+        }
+
+        // Check tender deadline
+        if (strtotime($tender->submission_deadline) < time()) {
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-danger">Batas waktu submission tender sudah habis.</div>');
+            redirect('vendor_quotation');
+        }
+
+        // Handle form submission
+        if ($this->input->post()) {
+            $this->_handle_quotation_items_submission($quotation_data['quotation']->id_tender, $vendor->id_vendor, $quotation_data);
+            return;
+        }
+
+        $this->data['title'] = 'Edit Quotation - ' . ($tender->tender_number ?: 'N/A');
+        $this->data['app'] = $this->App->aplikasi();
+        $this->data['m'] = 'Quotation';
+        $this->data['ml'] = 'Edit Quotation';
+        $this->data['tender'] = $tender;
+        $this->data['vendor'] = $vendor;
+        $this->data['quotation_data'] = $quotation_data;
+        $this->data['is_edit'] = true;
+
+        $this->template->load('templates/master', 'vendor/quotation/create_quotation', $this->data);
+    }
+
+    /**
+     * AJAX: Submit quotation items
+     */
+    public function ajax_submit_items($id_quotation)
+    {
+        $vendor = $this->M_vendor->get_by_user_id($this->session->userdata('user_id'));
+        
+        if (!$vendor) {
+            echo json_encode(['status' => false, 'message' => 'Vendor tidak ditemukan']);
+            return;
+        }
+
+        // Check if quotation can be modified
+        if (!$this->M_quotation_items->can_modify_quotation($id_quotation, $vendor->id_vendor)) {
+            echo json_encode(['status' => false, 'message' => 'Quotation tidak dapat disubmit']);
+            return;
+        }
+
+        // Submit quotation
+        if ($this->M_quotation_items->submit_quotation($id_quotation)) {
+            $this->_send_submission_notification_items($id_quotation);
+            echo json_encode(['status' => true, 'message' => 'Quotation berhasil disubmit!']);
+        } else {
+            echo json_encode(['status' => false, 'message' => 'Gagal submit quotation']);
+        }
+    }
+
+    /**
+     * AJAX: Delete quotation items
+     */
+    public function ajax_delete_items($id_quotation)
+    {
+        $vendor = $this->M_vendor->get_by_user_id($this->session->userdata('user_id'));
+        
+        if (!$vendor) {
+            echo json_encode(['status' => false, 'message' => 'Vendor tidak ditemukan']);
+            return;
+        }
+
+        // Check if quotation can be modified
+        if (!$this->M_quotation_items->can_modify_quotation($id_quotation, $vendor->id_vendor)) {
+            echo json_encode(['status' => false, 'message' => 'Quotation tidak dapat dihapus']);
+            return;
+        }
+
+        if ($this->M_quotation_items->delete_quotation($id_quotation)) {
+            echo json_encode(['status' => true, 'message' => 'Quotation berhasil dihapus']);
+        } else {
+            echo json_encode(['status' => false, 'message' => 'Gagal menghapus quotation']);
+        }
+    }
+
+    /**
+     * AJAX: Clone quotation items
+     */
+    public function ajax_clone_items($id_quotation)
+    {
+        $vendor = $this->M_vendor->get_by_user_id($this->session->userdata('user_id'));
+        
+        if (!$vendor) {
+            echo json_encode(['status' => false, 'message' => 'Vendor tidak ditemukan']);
+            return;
+        }
+
+        // Get source quotation
+        $quotation_data = $this->M_quotation_items->get_quotation_with_items($id_quotation);
+        
+        if (!$quotation_data || $quotation_data['quotation']->id_vendor != $vendor->id_vendor) {
+            echo json_encode(['status' => false, 'message' => 'Quotation tidak ditemukan']);
+            return;
+        }
+
+        // Clone quotation
+        $source_quotation = $quotation_data['quotation'];
+        $source_items = $quotation_data['items'];
+
+        // Prepare new quotation data
+        $new_quotation_data = [
+            'id_tender' => $source_quotation->id_tender,
+            'id_vendor' => $vendor->id_vendor,
+            'quotation_type' => $source_quotation->quotation_type,
+            'delivery_days' => $source_quotation->delivery_days,
+            'warranty_months' => $source_quotation->warranty_months,
+            'payment_terms' => $source_quotation->payment_terms,
+            'technical_notes' => $source_quotation->technical_notes,
+            'submission_status' => 'draft'
+        ];
+
+        // Prepare items data
+        $new_items_data = [];
+        foreach ($source_items as $item) {
+            $new_items_data[] = [
+                'device_type' => $item->device_type,
+                'device_brand' => $item->device_brand,
+                'device_model' => $item->device_model,
+                'device_specification' => $item->device_specification,
+                'quantity' => $item->quantity,
+                'monthly_rental_price' => $item->monthly_rental_price,
+                'rental_period_months' => $item->rental_period_months,
+                'unit_condition' => $item->unit_condition,
+                'warranty_months' => $item->warranty_months,
+                'maintenance_included' => $item->maintenance_included,
+                'installation_required' => $item->installation_required,
+                'notes' => $item->notes
+            ];
+        }
+
+        $new_quotation_id = $this->M_quotation_items->create_quotation_with_items($new_quotation_data, $new_items_data);
+
+        if ($new_quotation_id) {
+            echo json_encode([
+                'status' => true, 
+                'message' => 'Quotation berhasil di-clone!',
+                'new_quotation_id' => $new_quotation_id
+            ]);
+        } else {
+            echo json_encode(['status' => false, 'message' => 'Gagal clone quotation']);
+        }
+    }
+
+    /**
+     * Get quotation statistics with items
+     */
+    public function ajax_stats_items()
+    {
+        $vendor = $this->M_vendor->get_by_user_id($this->session->userdata('user_id'));
+        
+        if (!$vendor) {
+            echo json_encode(['error' => 'Vendor tidak ditemukan']);
+            return;
+        }
+
+        $stats = $this->M_quotation_items->get_vendor_quotation_stats($vendor->id_vendor);
+
+        echo json_encode($stats);
     }
 }
 

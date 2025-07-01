@@ -17,6 +17,7 @@ function is_logged_in()
                 'vendor',           // Dashboard vendor
                 'dashboard',        // Dashboard umum
                 'vendor_quotation', // Quotation (future)
+                'vendors',          // Fix: Add vendors for vendors/quotation route
                 'test_vendor_tender' // Testing
             ];
             

@@ -1,6 +1,15 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
 
+// Direct vendor_quotation routes (high priority)
+$route['vendor_quotation'] = 'vendor_quotation/index';
+$route['vendor_quotation/ajax_list'] = 'vendor_quotation/ajax_list';
+$route['vendor_quotation/ajax_list_items'] = 'vendor_quotation/ajax_list_items';
+$route['vendor_quotation/update/(:num)'] = 'vendor_quotation/update/$1';
+$route['vendor_quotation/create/(:num)'] = 'vendor_quotation/create/$1';
+$route['vendor_quotation/store/(:num)'] = 'vendor_quotation/store/$1';
+$route['vendor_quotation/submit/(:num)'] = 'vendor_quotation/submit/$1';
+
 /*
 | -------------------------------------------------------------------------
 | URI ROUTING
@@ -100,9 +109,13 @@ $route['vendors/quotation'] = 'vendor_quotation/index';
 $route['vendors/quotation/ajax_list'] = 'vendor_quotation/ajax_list';
 $route['vendors/quotation/ajax_stats'] = 'vendor_quotation/ajax_stats';
 $route['vendors/quotation/create/(:num)'] = 'vendor_quotation/create/$1';
+$route['vendors/quotation/store/(:num)'] = 'vendor_quotation/store/$1';
 $route['vendors/quotation/edit/(:num)'] = 'vendor_quotation/edit/$1';
 $route['vendors/quotation/submit/(:num)'] = 'vendor_quotation/submit/$1';
 $route['vendors/quotation/withdraw/(:num)'] = 'vendor_quotation/withdraw/$1';
+$route['vendors/quotation/detail/(:num)'] = 'vendor_quotation/detail/$1';
+
+// Routes moved to top for priority
 
 // Update existing vendors tender routes untuk redirect ke quotation
 $route['vendors/tender/submit_quotation/(:num)'] = 'vendor_tender/submit_quotation/$1';
@@ -126,6 +139,15 @@ $route['admin/quotation/detail/(:num)'] = 'quotation/detail/$1';
 $route['admin/quotation/evaluate'] = 'quotation/evaluate';
 $route['admin/quotation/set_winner'] = 'quotation/set_winner';
 $route['admin/quotation/export'] = 'quotation/export_excel';
+
+// Tender Evaluation Routes
+$route['tender_evaluation'] = 'tender_evaluation/index';
+$route['tender_evaluation/dashboard/(:num)'] = 'tender_evaluation/dashboard/$1';
+$route['tender_evaluation/detail/(:num)'] = 'tender_evaluation/detail/$1';
+$route['tender_evaluation/comparison/(:num)'] = 'tender_evaluation/comparison/$1';
+$route['tender_evaluation/export_excel/(:num)'] = 'tender_evaluation/export_excel/$1';
+$route['tender_evaluation/ajax_recalculate/(:num)'] = 'tender_evaluation/ajax_recalculate/$1';
+$route['tender_evaluation/save_decision'] = 'tender_evaluation/save_decision';
 
 // Member shop
 // $route['rekening-toko']						= 'admin/rekening_toko';
