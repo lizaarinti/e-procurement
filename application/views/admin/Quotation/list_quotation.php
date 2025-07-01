@@ -138,27 +138,7 @@
     </div>
 </div>
 
-<!-- Modal Detail Quotation -->
-<div class="modal fade" id="modal_quotation_detail" role="dialog">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header bg-info text-white">
-                <h4 class="modal-title">Detail Quotation</h4>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
-            </div>
-            <div class="modal-body" id="quotation_detail_body">
-                <!-- Konten detail quotation akan di-load via Ajax -->
-                <div class="text-center">
-                    <i class="fa fa-spinner fa-spin fa-2x"></i>
-                    <p class="mt-2">Memuat data...</p>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
-            </div>
-        </div>
-    </div>
-</div>
+<!-- Modal Detail Quotation - Removed, now using separate detail page -->
 
 <?php $this->load->view('templates/includes/footer') ?>
 
@@ -266,134 +246,8 @@
 
     // Global functions
     function view_detail(id_quotation) {
-        $('#modal_quotation_detail').modal('show');
-        $('#quotation_detail_body').html('<div class="text-center"><i class="fa fa-spinner fa-spin"></i> Memuat...</div>');
-
-        $.ajax({
-            url: base_url + 'quotation/detail/' + id_quotation,
-            type: 'GET',
-            dataType: 'json',
-            success: function(response) {
-                if (response.quotation) {
-                    var html = build_quotation_detail_html(response);
-                    $('#quotation_detail_body').html(html);
-                } else {
-                    $('#quotation_detail_body').html('<div class="alert alert-danger">Data tidak ditemukan</div>');
-                }
-            },
-            error: function(xhr, status, error) {
-                $('#quotation_detail_body').html('<div class="alert alert-danger">Error: ' + error + '</div>');
-            }
-        });
-    }
-
-    function build_quotation_detail_html(data) {
-        var quotation = data.quotation;
-
-        var html = `
-        <div class="row">
-            <div class="col-md-6">
-                <h6>Informasi Quotation</h6>
-                <table class="table table-sm">
-                    <tr><td><strong>No. Quotation:</strong></td><td>${quotation.quotation_number || 'QUO-' + quotation.id_quotation}</td></tr>
-                    <tr><td><strong>Status:</strong></td><td>${get_status_badge(quotation.submission_status)}</td></tr>
-                    <tr><td><strong>Tanggal Dibuat:</strong></td><td>${format_date(quotation.created_at)}</td></tr>
-                    <tr><td><strong>Tanggal Submit:</strong></td><td>${quotation.submitted_at ? format_date(quotation.submitted_at) : '-'}</td></tr>
-                    <tr><td><strong>Total Harga:</strong></td><td><strong>Rp ${number_format(quotation.total_price || 0)}</strong></td></tr>
-                </table>
-            </div>
-            <div class="col-md-6">
-                <h6>Informasi Vendor</h6>
-                <table class="table table-sm">
-                    <tr><td><strong>Nama Perusahaan:</strong></td><td>${quotation.company_name || '-'}</td></tr>
-                    <tr><td><strong>Contact Person:</strong></td><td>${quotation.contact_person || '-'}</td></tr>
-                    <tr><td><strong>Email:</strong></td><td>${quotation.email || '-'}</td></tr>
-                    <tr><td><strong>Telepon:</strong></td><td>${quotation.phone || '-'}</td></tr>
-                </table>
-            </div>
-        </div>
-        
-        <div class="row mt-3">
-            <div class="col-md-12">
-                <h6>Informasi Tender/RFQ</h6>
-                <table class="table table-sm">
-                    <tr><td><strong>No. Tender:</strong></td><td>${quotation.tender_number || '-'}</td></tr>
-                    <tr><td><strong>Judul:</strong></td><td>${quotation.tender_title || '-'}</td></tr>
-                    <tr><td><strong>Deadline:</strong></td><td>${quotation.submission_deadline ? format_date(quotation.submission_deadline) : '-'}</td></tr>
-                </table>
-            </div>
-        </div>`;
-
-        // Add evaluation section if applicable
-        if (quotation.technical_score || quotation.financial_score) {
-            html += `
-            <div class="row mt-3">
-                <div class="col-md-12">
-                    <h6>Hasil Evaluasi</h6>
-                    <table class="table table-sm">
-                        <tr><td><strong>Skor Teknis:</strong></td><td>${quotation.technical_score || '-'}</td></tr>
-                        <tr><td><strong>Skor Finansial:</strong></td><td>${quotation.financial_score || '-'}</td></tr>
-                        <tr><td><strong>Total Skor:</strong></td><td><strong>${quotation.total_score || '-'}</strong></td></tr>
-                        <tr><td><strong>Catatan:</strong></td><td>${quotation.evaluation_notes || '-'}</td></tr>
-                    </table>
-                </div>
-            </div>`;
-        }
-
-        // Add action buttons
-        html += `
-        <div class="row mt-3">
-            <div class="col-md-12">
-                <div class="btn-group float-right">`;
-
-        // Evaluate button
-        if (!quotation.technical_score || !quotation.financial_score) {
-            html += `<button type="button" class="btn btn-warning" onclick="evaluate_quotation(${quotation.id_quotation})">
-                    <i class="fe-edit-2"></i> Evaluasi
-                 </button>`;
-        }
-
-        // Set winner button
-        if (quotation.technical_score && quotation.financial_score && !quotation.is_winner) {
-            html += `<button type="button" class="btn btn-success" onclick="set_winner(${quotation.id_quotation})">
-                    <i class="fe-award"></i> Tetapkan Pemenang
-                 </button>`;
-        }
-
-        // Winner badge
-        if (quotation.is_winner) {
-            html += `<span class="badge badge-success badge-lg">PEMENANG</span>`;
-        }
-
-        html += `</div></div></div>`;
-
-        return html;
-    }
-
-    function get_status_badge(status) {
-        switch (status) {
-            case 'draft':
-                return '<span class="badge badge-secondary">Draft</span>';
-            case 'submitted':
-                return '<span class="badge badge-primary">Submitted</span>';
-            case 'evaluated':
-                return '<span class="badge badge-info">Evaluated</span>';
-            case 'winner':
-                return '<span class="badge badge-success">Winner</span>';
-            case 'rejected':
-                return '<span class="badge badge-danger">Rejected</span>';
-            default:
-                return '<span class="badge badge-light">Unknown</span>';
-        }
-    }
-
-    function format_date(date_string) {
-        if (!date_string) return '-';
-        var date = new Date(date_string);
-        return date.toLocaleDateString('id-ID') + ' ' + date.toLocaleTimeString('id-ID', {
-            hour: '2-digit',
-            minute: '2-digit'
-        });
+        // Redirect to detail page instead of showing modal
+        window.location.href = base_url + 'quotation/detail/' + id_quotation;
     }
 
     function number_format(number) {
@@ -409,8 +263,8 @@
     }
 
     function evaluate_quotation(id_quotation) {
-        alert('Fitur evaluasi akan segera tersedia');
-        // Implementation akan ditambahkan nanti
+        // Redirect to detail page with evaluation focus
+        window.location.href = base_url + 'quotation/detail/' + id_quotation + '#evaluation';
     }
 
     function set_winner(id_quotation) {
@@ -426,7 +280,6 @@
                     if (response.status === 'success') {
                         alert('Quotation berhasil ditetapkan sebagai pemenang');
                         $('#table').DataTable().ajax.reload();
-                        $('#modal_quotation_detail').modal('hide');
                     } else {
                         alert('Error: ' + response.message);
                     }

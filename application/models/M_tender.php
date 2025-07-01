@@ -1644,11 +1644,23 @@ class M_tender extends CI_Model
     }
     public function get_tender_detail_for_vendor($id_tender, $vendor_id)
     {
+        // Enhanced query with comprehensive PR data like admin view
         $this->db->select('tender.*, 
                            pr.pr_number, 
                            pr.document_date, 
-                           pr.order_text,
+                           pr.jenis_pengadaan as pr_jenis_pengadaan,
                            pr.total_pengajuan,
+                           pr.order_text,
+                           pr.delivery_date,
+                           pr.recepient,
+                           pr.no_order,
+                           pr.location,
+                           pr.requisitioner,
+                           pr.pemohon,
+                           pr.jabatan_pemohon,
+                           pr.penyetuju,
+                           pr.jabatan_penyetuju,
+                           pr.address,
                            user.nama as created_by_name,
                            vq.submission_status as quotation_status,
                            vq.id_quotation,
@@ -1657,11 +1669,14 @@ class M_tender extends CI_Model
                            vq.is_winner');
 
         $this->db->from('tender');
+        
+        // Join PR Non-Investasi (same as admin)
         $this->db->join(
             'pengajuan_pembelian_non_investasi pr',
             'pr.id_pengajuan_pembelian_non_investasi = tender.id_pengajuan_pembelian_non_investasi',
             'left'
         );
+        
         $this->db->join('user', 'user.user_id = tender.created_by', 'left');
         $this->db->join(
             'vendor_quotation vq',
@@ -1672,7 +1687,38 @@ class M_tender extends CI_Model
         $this->db->where('tender.id_tender', $id_tender);
         $this->db->where_in('tender.status', array('published', 'submission_open'));
 
-        return $this->db->get()->row();
+        $tender = $this->db->get()->row();
+        
+        if ($tender) {
+            // Use the same logic as admin controller - check for actual PR IDs, not source_type
+            if (!empty($tender->id_pengajuan_pembelian_non_investasi)) {
+                // For tender from PR Non-Investasi directly
+                $tender->pr_items = $this->get_pr_non_investasi_items($tender->id_pengajuan_pembelian_non_investasi);
+                $tender->pr_rekanan = $this->get_pr_rekanan($tender->id_pengajuan_pembelian_non_investasi);
+            } elseif (!empty($tender->id_pengajuan_pembelian_investasi)) {
+                // For tender from PR Investasi - get PR Keekonomian data first
+                $pr_keekonomian = $this->get_pr_keekonomian_by_investasi_id($tender->id_pengajuan_pembelian_investasi);
+                
+                if ($pr_keekonomian) {
+                    $tender->pr_keekonomian = $pr_keekonomian;
+                    // Get items from PR Keekonomian
+                    $tender->pr_items = $this->get_pr_non_investasi_items($pr_keekonomian->id_pengajuan_pembelian_non_investasi);
+                    // Get rekanan if available
+                    $tender->pr_rekanan = $this->get_pr_rekanan($pr_keekonomian->id_pengajuan_pembelian_non_investasi);
+                }
+                
+                // Get keekonomian data
+                $tender->keekonomian_data = $this->get_keekonomian_by_investasi_id($tender->id_pengajuan_pembelian_investasi);
+            }
+            
+            // Get tender documents, quotations, and stats
+            $tender->tender_documents = $this->get_tender_documents($id_tender);
+            $tender->quotations = $this->get_tender_quotations($id_tender);
+            $tender->total_participants = $this->get_tender_participant_count($id_tender);
+            $tender->total_submissions = $this->get_tender_submission_count($id_tender);
+        }
+
+        return $tender;
     }
 
     /**
@@ -2172,6 +2218,35 @@ class M_tender extends CI_Model
         $this->db->where('id_pengajuan_pembelian_investasi', $id_pengajuan_pembelian_investasi);
 
         return $this->db->get()->row();
+    }
+
+    /**
+     * Count unique participants (vendors) for a tender
+     */
+    public function get_tender_participant_count($id_tender)
+    {
+        // Count unique vendors who have created quotations for this tender
+        if ($this->db->table_exists('vendor_quotation')) {
+            $this->db->select('COUNT(DISTINCT id_vendor) as count');
+            $this->db->where('id_tender', $id_tender);
+            $result = $this->db->get('vendor_quotation')->row();
+            return $result ? $result->count : 0;
+        }
+        return 0;
+    }
+
+    /**
+     * Count submitted quotations for a tender
+     */
+    public function get_tender_submission_count($id_tender)
+    {
+        // Count quotations that have been submitted (not draft)
+        if ($this->db->table_exists('vendor_quotation')) {
+            $this->db->where('id_tender', $id_tender);
+            $this->db->where('submission_status', 'submitted');
+            return $this->db->count_all_results('vendor_quotation');
+        }
+        return 0;
     }
 }
 

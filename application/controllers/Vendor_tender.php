@@ -23,7 +23,7 @@ class Vendor_tender extends CI_Controller
 
         $this->load->model('M_tender');
         $this->load->model('M_vendor');
-        $this->load->model('M_quotation');
+        $this->load->model('M_Quotation');
         $this->load->model('App');
     }
 

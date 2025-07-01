@@ -23,7 +23,7 @@ class Vendor_quotation extends CI_Controller
         
         $this->load->model('M_tender');
         $this->load->model('M_vendor');
-        $this->load->model('M_quotation');
+        $this->load->model('M_Quotation', 'M_quotation');
         $this->load->model('App');
         $this->load->library('upload');
         $this->load->library('form_validation');

@@ -73,6 +73,12 @@ $route['vendors/tender/list'] = 'vendor_tender/index';
 $route['vendors/tender/ajax_list'] = 'vendor_tender/ajax_list';
 $route['vendors/tender/detail/(:num)'] = 'vendor_tender/detail/$1';
 
+// Direct Vendor Tender Controller Routes (for cases where vendors/tender URL structure conflicts)
+$route['vendor_tender'] = 'vendor_tender/index';
+$route['vendor_tender/index'] = 'vendor_tender/index';
+$route['vendor_tender/ajax_list'] = 'vendor_tender/ajax_list';
+$route['vendor_tender/detail/(:num)'] = 'vendor_tender/detail/$1';
+
 // Vendors Quotation Routes (untuk masa depan)
 $route['vendors/quotation'] = 'vendor_quotation/index';
 $route['vendors/quotation/create/(:num)'] = 'vendor_quotation/create/$1';
