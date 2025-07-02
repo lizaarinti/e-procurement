@@ -1644,23 +1644,23 @@ class M_tender extends CI_Model
     }
     public function get_tender_detail_for_vendor($id_tender, $vendor_id)
     {
-        // Enhanced query with comprehensive PR data like admin view
+        // Enhanced query with comprehensive PR data for both investment and non-investment
         $this->db->select('tender.*, 
-                           pr.pr_number, 
-                           pr.document_date, 
-                           pr.jenis_pengadaan as pr_jenis_pengadaan,
-                           pr.total_pengajuan,
-                           pr.order_text,
-                           pr.delivery_date,
-                           pr.recepient,
-                           pr.no_order,
-                           pr.location,
-                           pr.requisitioner,
-                           pr.pemohon,
-                           pr.jabatan_pemohon,
-                           pr.penyetuju,
-                           pr.jabatan_penyetuju,
-                           pr.address,
+                           COALESCE(pr_non.pr_number, pr_inv.pr_number) as pr_number,
+                           COALESCE(pr_non.document_date, NULL) as document_date,
+                           COALESCE(pr_non.jenis_pengadaan, pr_inv.jenis_pengadaan, tender.jenis_pengadaan) as pr_jenis_pengadaan,
+                           COALESCE(pr_non.total_pengajuan, pr_inv.total_pengajuan, pr_inv.nilai_investasi, tender.estimated_budget) as total_pengajuan,
+                           pr_non.order_text,
+                           COALESCE(pr_non.delivery_date, NULL) as delivery_date,
+                           pr_non.recepient,
+                           pr_non.no_order,
+                           pr_non.location,
+                           pr_non.requisitioner,
+                           pr_non.pemohon,
+                           pr_non.jabatan_pemohon,
+                           pr_non.penyetuju,
+                           pr_non.jabatan_penyetuju,
+                           pr_non.address,
                            user.nama as created_by_name,
                            vq.submission_status as quotation_status,
                            vq.id_quotation,
@@ -1670,10 +1670,17 @@ class M_tender extends CI_Model
 
         $this->db->from('tender');
         
-        // Join PR Non-Investasi (same as admin)
+        // Join PR Non-Investasi
         $this->db->join(
-            'pengajuan_pembelian_non_investasi pr',
-            'pr.id_pengajuan_pembelian_non_investasi = tender.id_pengajuan_pembelian_non_investasi',
+            'pengajuan_pembelian_non_investasi pr_non',
+            'pr_non.id_pengajuan_pembelian_non_investasi = tender.id_pengajuan_pembelian_non_investasi',
+            'left'
+        );
+        
+        // Join PR Investasi 
+        $this->db->join(
+            'pengajuan_pembelian_investasi pr_inv',
+            'pr_inv.id_pengajuan_pembelian_investasi = tender.id_pengajuan_pembelian_investasi',
             'left'
         );
         
@@ -1688,6 +1695,7 @@ class M_tender extends CI_Model
         $this->db->where_in('tender.status', array('published', 'submission_open'));
 
         $tender = $this->db->get()->row();
+        
         
         if ($tender) {
             // Use the same logic as admin controller - check for actual PR IDs, not source_type

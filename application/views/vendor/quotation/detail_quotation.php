@@ -532,57 +532,54 @@
     </div>
 </div>
 
+<?php $this->load->view('templates/includes/footer') ?>
+
 <!-- Include SweetAlert2 if not already included -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
-// Submit quotation function
-function submitQuotation(id_quotation) {
-    if (!id_quotation) {
-        Swal.fire('Error', 'ID quotation tidak valid.', 'error');
-        return;
-    }
-
-    Swal.fire({
-        title: 'Submit Quotation',
-        text: 'Apakah Anda yakin ingin submit quotation ini?',
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonText: 'Ya, Submit!',
-        cancelButtonText: 'Batal',
-        confirmButtonColor: '#28a745',
-        cancelButtonColor: '#6c757d'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            // Show loading
-            Swal.fire({
-                title: 'Processing...',
-                text: 'Sedang memproses submit quotation',
-                allowOutsideClick: false,
-                didOpen: () => {
-                    Swal.showLoading();
-                }
-            });
-
-            // Redirect to submit endpoint
-            window.location.href = '<?= base_url() ?>vendor_quotation/submit/' + id_quotation;
+// Wait for document to be ready before executing functions
+$(document).ready(function() {
+    // Submit quotation function
+    window.submitQuotation = function(id_quotation) {
+        if (!id_quotation) {
+            Swal.fire('Error', 'ID quotation tidak valid.', 'error');
+            return;
         }
-    });
-}
 
-// Withdraw quotation function
-function withdrawQuotation(id_quotation) {
-    if (!id_quotation) {
-        Swal.fire('Error', 'ID quotation tidak valid.', 'error');
-        return;
-    }
+        Swal.fire({
+            title: 'Submit Quotation',
+            text: 'Apakah Anda yakin ingin submit quotation ini?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Submit!',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#28a745',
+            cancelButtonColor: '#6c757d'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Show loading
+                Swal.fire({
+                    title: 'Processing...',
+                    text: 'Sedang memproses submit quotation',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
 
-    // Check if jQuery is available
-    if (typeof jQuery === 'undefined') {
-        console.error('jQuery is not loaded');
-        Swal.fire('Error', 'jQuery is not loaded. Please refresh the page.', 'error');
-        return;
-    }
+                // Redirect to submit endpoint
+                window.location.href = '<?= base_url() ?>vendor_quotation/submit/' + id_quotation;
+            }
+        });
+    };
+
+    // Withdraw quotation function
+    window.withdrawQuotation = function(id_quotation) {
+        if (!id_quotation) {
+            Swal.fire('Error', 'ID quotation tidak valid.', 'error');
+            return;
+        }
 
     Swal.fire({
         title: 'Withdraw Quotation',
@@ -699,5 +696,6 @@ function withdrawQuotation(id_quotation) {
             xhr.send();
         }
     });
-}
+    };
+});
 </script>

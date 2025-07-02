@@ -7,9 +7,39 @@ if (!isset($tender) || empty($tender)) {
 // Determine PR data source (keekonomian for investment, direct for non-investment)
 $pr_data = $tender->pr_keekonomian ?: $tender;
 
+
 // Helper functions
 function format_currency($amount) {
     return $amount > 0 ? 'Rp ' . number_format($amount, 0, ',', '.') : 'Tidak ditentukan';
+}
+
+function get_budget_amount($pr_data, $tender) {
+    // Prioritas pengambilan budget:
+    // 1. total_pengajuan dari pr_data (untuk non-investasi)
+    // 2. nilai_investasi dari pr_data (untuk investasi) 
+    // 3. estimated_budget dari tender (fallback)
+    
+    // Skip nilai yang tidak realistis (1 atau 2147483647)
+    $max_int = 2147483647;
+    
+    if (isset($pr_data->total_pengajuan) && $pr_data->total_pengajuan > 1 && $pr_data->total_pengajuan < $max_int) {
+        return $pr_data->total_pengajuan;
+    }
+    
+    if (isset($pr_data->nilai_investasi) && $pr_data->nilai_investasi > 1 && $pr_data->nilai_investasi < $max_int) {
+        return $pr_data->nilai_investasi;
+    }
+    
+    if (isset($tender->estimated_budget) && $tender->estimated_budget > 1 && $tender->estimated_budget < $max_int) {
+        return $tender->estimated_budget;
+    }
+    
+    // Cek langsung dari tender object jika ada data investasi
+    if (isset($tender->nilai_investasi) && $tender->nilai_investasi > 1 && $tender->nilai_investasi < $max_int) {
+        return $tender->nilai_investasi;
+    }
+    
+    return 0;
 }
 
 function format_date($date) {
@@ -102,7 +132,7 @@ if (isset($quotation_data)) {
                             </tr>
                             <tr>
                                 <td><strong>Total Budget:</strong></td>
-                                <td><strong class="text-success"><?= format_currency($pr_data->total_pengajuan ?? 0) ?></strong></td>
+                                <td><strong class="text-success"><?= format_currency(get_budget_amount($pr_data, $tender)) ?></strong></td>
                             </tr>
                             <tr>
                                 <td><strong>Delivery Date:</strong></td>
@@ -1005,3 +1035,5 @@ $(document).ready(function() {
     background-color: #f8f9fa;
 }
 </style>
+
+<?php $this->load->view('templates/includes/footer') ?>

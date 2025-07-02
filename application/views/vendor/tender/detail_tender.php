@@ -636,3 +636,5 @@ function save_draft(id_tender) {
     window.location.href = '<?= base_url('vendors/quotation/create/') ?>' + id_tender + '?mode=draft';
 }
 </script>
+
+<?php $this->load->view('templates/includes/footer') ?>

@@ -233,3 +233,5 @@
     </script>
 </body>
 </html>
+
+<?php $this->load->view('templates/includes/footer') ?>
