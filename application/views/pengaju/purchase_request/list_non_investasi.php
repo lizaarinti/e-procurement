@@ -17,8 +17,8 @@
 </style>
 
 <?php
-    $role       = $this->App->aplikasi()['role_id'];
-    $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // default aktif tergantung role
+$role       = $this->App->aplikasi()['role_id'];
+$active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // default aktif tergantung role
 ?>
 
 <div class="row">
@@ -28,17 +28,17 @@
       <!-- Tombol -->
       <div>
         <?php if (! in_array($role, [4, 6, 7])): ?>
-        <div class="btn-group">
-          <button type="button" class="btn btn-success btn-sm" onclick="add('investasi')">
-            <i class="fe-plus-square"></i> Tambah PR Investasi
-          </button>
-          <button type="button" class="btn btn-info btn-sm" onclick="add('non_investasi')">
-            <i class="fe-plus-square"></i> Tambah PR Non-Investasi
-          </button>
-          <button type="button" class="btn btn-primary btn-sm" onclick="reload_table()">
-            <i class="fe-refresh-cw"></i> Reload
-          </button>
-        </div>
+          <div class="btn-group">
+            <button type="button" class="btn btn-success btn-sm" onclick="add('investasi')">
+              <i class="fe-plus-square"></i> Tambah PR Investasi
+            </button>
+            <button type="button" class="btn btn-info btn-sm" onclick="add('non_investasi')">
+              <i class="fe-plus-square"></i> Tambah PR Non-Investasi
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="reload_table()">
+              <i class="fe-refresh-cw"></i> Reload
+            </button>
+          </div>
         <?php endif; ?>
       </div>
 
@@ -63,68 +63,68 @@
         <!-- Tab Navigasi -->
         <ul class="nav nav-tabs nav-bordered" role="tablist">
           <?php if (in_array($role, [3, 1])): ?>
-          <li class="nav-item">
-            <a class="nav-link <?php echo ($active_tab == 'non-investasi') ? 'active' : ''?>" id="home-tab-b1" data-toggle="tab" href="#non-investasi-b1" role="tab" aria-controls="non-investasi-b1" aria-selected="<?php echo ($active_tab == 'non-investasi') ? 'true' : 'false'?>">
-              <span class="d-block d-sm-none"><i class="fa fa-home"></i></span>
-              <span class="d-none d-sm-block">Non Investasi</span>
-            </a>
-          </li>
+            <li class="nav-item">
+              <a class="nav-link <?php echo ($active_tab == 'non-investasi') ? 'active' : '' ?>" id="home-tab-b1" data-toggle="tab" href="#non-investasi-b1" role="tab" aria-controls="non-investasi-b1" aria-selected="<?php echo ($active_tab == 'non-investasi') ? 'true' : 'false' ?>">
+                <span class="d-block d-sm-none"><i class="fa fa-home"></i></span>
+                <span class="d-none d-sm-block">Non Investasi</span>
+              </a>
+            </li>
           <?php endif; ?>
 
           <?php if (in_array($role, [7, 6, 4, 3, 1])): ?>
-          <li class="nav-item">
-            <a class="nav-link <?php echo ($active_tab == 'investasi') ? 'active' : ''?>" id="investasi-tab-b1" data-toggle="tab" href="#investasi-b1" role="tab" aria-controls="investasi-b1" aria-selected="<?php echo ($active_tab == 'investasi') ? 'true' : 'false'?>">
-              <span class="d-block d-sm-none"><i class="fa fa-user"></i></span>
-              <span class="d-none d-sm-block">Investasi</span>
-            </a>
-          </li>
+            <li class="nav-item">
+              <a class="nav-link <?php echo ($active_tab == 'investasi') ? 'active' : '' ?>" id="investasi-tab-b1" data-toggle="tab" href="#investasi-b1" role="tab" aria-controls="investasi-b1" aria-selected="<?php echo ($active_tab == 'investasi') ? 'true' : 'false' ?>">
+                <span class="d-block d-sm-none"><i class="fa fa-user"></i></span>
+                <span class="d-none d-sm-block">Investasi</span>
+              </a>
+            </li>
           <?php endif; ?>
         </ul>
 
         <!-- Tab Content -->
         <div class="tab-content">
           <?php if (in_array($role, [3, 1])): ?>
-          <div class="tab-pane <?php echo ($active_tab == 'non-investasi') ? 'show active' : ''?>" id="non-investasi-b1" role="tabpanel" aria-labelledby="home-tab-b1">
-            <div class="card-body table-responsive">
-              <table id="table_non_investasi" class="table table-striped table-bordered dt-responsive nowrap" style="width:100%">
-                <thead>
-                  <tr>
-                    <th>No</th>
-                    <th>Aksi</th>
-                    <th>Detail</th>
-                    <th>Status</th>
-                    <th>Lokasi</th>
-                    <th>Alamat</th>
-                    <th>Tanggal Pengiriman</th>
-                    <th>No Order</th>
-                    <th>Order Text</th>
-                    <th>PR Number</th>
-                    <th>Document Date</th>
-                    <th>Recepient</th>
-                    <th>Requisitioner</th>
-                    <th>Pemohon</th>
-                    <th>Jabatan Pemohon</th>
-                    <th>Penyetuju</th>
-                    <th>Jabatan Penyetuju</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
+            <div class="tab-pane <?php echo ($active_tab == 'non-investasi') ? 'show active' : '' ?>" id="non-investasi-b1" role="tabpanel" aria-labelledby="home-tab-b1">
+              <div class="card-body table-responsive">
+                <table id="table_non_investasi" class="table table-striped table-bordered dt-responsive nowrap" style="width:100%">
+                  <thead>
+                    <tr>
+                      <th>No</th>
+                      <th>Aksi</th>
+                      <th>Detail</th>
+                      <th>Status</th>
+                      <th>Lokasi</th>
+                      <th>Alamat</th>
+                      <th>Tanggal Pengiriman</th>
+                      <th>No Order</th>
+                      <th>Order Text</th>
+                      <th>PR Number</th>
+                      <th>Document Date</th>
+                      <th>Recepient</th>
+                      <th>Requisitioner</th>
+                      <th>Pemohon</th>
+                      <th>Jabatan Pemohon</th>
+                      <th>Penyetuju</th>
+                      <th>Jabatan Penyetuju</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
             </div>
-          </div>
           <?php endif; ?>
 
           <?php if (in_array($role, [7, 6, 4, 3, 1])): ?>
-          <div class="tab-pane <?php echo ($active_tab == 'investasi') ? 'show active' : ''?>" id="investasi-b1" role="tabpanel" aria-labelledby="investasi-tab-b1">
-            <div class="card-body table-responsive">
-              <table id="table_investasi" class="table table-striped table-bordered dt-responsive nowrap" style="width:100%">
-                <thead>
-                
-                </thead>
-                <tbody></tbody>
-              </table>
+            <div class="tab-pane <?php echo ($active_tab == 'investasi') ? 'show active' : '' ?>" id="investasi-b1" role="tabpanel" aria-labelledby="investasi-tab-b1">
+              <div class="card-body table-responsive">
+                <table id="table_investasi" class="table table-striped table-bordered dt-responsive nowrap" style="width:100%">
+                  <thead>
+
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
             </div>
-          </div>
           <?php endif; ?>
         </div>
 
@@ -142,7 +142,7 @@
 
 </div>
 </div>
-<?php $this->load->view('templates/includes/footer')?>
+<?php $this->load->view('templates/includes/footer') ?>
 <?php $this->load->view('pengaju/purchase_request/list_investasi'); ?>
 <script type="text/javascript">
   var $type;
@@ -214,9 +214,23 @@
   }
 
   function reload_table() {
-    table.ajax.reload(null, false);
-    table_investasi.ajax.reload(null, false);
-    table_list_investasi.ajax.reload(null, false);
+    try {
+      if (typeof table !== 'undefined' && table) {
+        table.ajax.reload(null, false);
+      }
+    } catch (e) {}
+
+    try {
+      if (typeof table_investasi !== 'undefined' && table_investasi) {
+        table_investasi.ajax.reload(null, false);
+      }
+    } catch (e) {}
+
+    try {
+      if (typeof table_list_investasi !== 'undefined' && table_list_investasi) {
+        table_list_investasi.ajax.reload(null, false);
+      }
+    } catch (e) {}
   }
 
   function save_non_investasi() {
@@ -459,7 +473,7 @@
   // FUNGSI BARU UNTUK SUBMIT STATUS APPROVAL KE CONTROLLER
   function submit_approval_status() {
     $url = $type == "investasi" ? 'Purchase_request_investasi/update_status' : 'Purchase_request/update_status'
-    
+
     let id_pengajuan_encrypted = $('#id_pengajuan_approval').val(); // Ambil ID dari hidden input
     let status_val = $('#approval_status option:selected').val();
     let status_text = $('#approval_status option:selected').val();
@@ -578,6 +592,4 @@
       }
     });
   }
-
-
 </script>

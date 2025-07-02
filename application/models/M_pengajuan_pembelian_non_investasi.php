@@ -262,6 +262,66 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
     {
         return $this->db->get_where($this->table, $where)->result();
     }
+
+    public function get_datatables_by_investasi($id_investasi)
+{
+    $this->_get_datatables_query_by_investasi($id_investasi);
+    if ($_POST['length'] != -1) {
+        $this->db->limit($_POST['length'], $_POST['start']);
+    }
+    $query = $this->db->get();
+    return $query->result();
+}
+
+/**
+ * Count all records dengan filter investasi
+ */
+public function count_all_by_investasi($id_investasi)
+{
+    $this->db->from($this->table);
+    $this->db->where('id_pengajuan_pembelian_investasi', $id_investasi);
+    return $this->db->count_all_results();
+}
+
+/**
+ * Count filtered records dengan filter investasi
+ */
+public function count_filtered_by_investasi($id_investasi)
+{
+    $this->_get_datatables_query_by_investasi($id_investasi);
+    $query = $this->db->get();
+    return $query->num_rows();
+}
+
+/**
+ * Private method untuk query datatables dengan filter investasi
+ */
+private function _get_datatables_query_by_investasi($id_investasi)
+{
+    $this->db->select('*');
+    $this->db->from($this->table);
+    $this->db->where('id_pengajuan_pembelian_investasi', $id_investasi);
+
+    // Search functionality
+    if (isset($_POST['search']['value']) && $_POST['search']['value'] != '') {
+        $search_value = $_POST['search']['value'];
+        $this->db->group_start();
+        $this->db->like('pr_number', $search_value);
+        $this->db->or_like('location', $search_value);
+        $this->db->or_like('address', $search_value);
+        $this->db->or_like('recepient', $search_value);
+        $this->db->or_like('requisitioner', $search_value);
+        $this->db->group_end();
+    }
+
+    // Order functionality
+    if (isset($_POST['order'])) {
+        $column_order = ['pr_number', 'location', 'status', 'delivery_date']; // Sesuaikan dengan kolom
+        $this->db->order_by($column_order[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
+    } else {
+        $this->db->order_by('id_pengajuan_pembelian_non_investasi', 'DESC');
+    }
+}
 }
 /* End of file M_pengajuan_pembelian_non_investasi.php */
 /* Location: ./application/models/M_pengajuan_pembelian_non_investasi.php */

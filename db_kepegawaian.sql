@@ -3983,6 +3983,7 @@ CREATE TABLE `_user_menu` (
 -- Dumping data for table `_user_menu`
 --
 
+
 INSERT INTO `_user_menu` (`id`, `title`, `url`, `ket`, `icon`, `is_main_menu`, `is_aktif`, `no_urut`) VALUES
 (1, 'Dashboard', 'dashboard', 'Dashboard', 'fe-home', 0, 1, 1),
 (2, 'System', '#', 'Pengaturan', 'fe-settings', 0, 1, 2),
@@ -4006,7 +4007,8 @@ INSERT INTO `_user_menu` (`id`, `title`, `url`, `ket`, `icon`, `is_main_menu`, `
 (22, 'Profile', 'profile', 'Profile User', 'fe-plus', 0, 0, 22),
 (23, 'Data Cuti', 'data_cuti', 'Data Cuti HC Policy', 'fe-plus', 15, 1, 0),
 (25, 'Berkas Pendukung', 'berkas_pendukung', 'Berkas Pendukung', 'fe-plus', 0, 1, 23),
-(27, 'Purchase Request', 'purchase_request', 'Parent', 'fe-home', 0, 1, 0);
+(27, 'Purchase Request', 'purchase_request', 'Parent', 'fe-home', 0, 1, 0),
+(28, 'Daftar Vendor', 'daftar_vendor', 'Manajemen Vendor', 'fe-users', 0, 1, 5.5);
 
 -- --------------------------------------------------------
 

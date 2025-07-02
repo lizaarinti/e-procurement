@@ -1,0 +1,431 @@
+<?php
+defined('BASEPATH') or exit('No direct script access allowed');
+
+class Admin_tender extends CI_Controller
+{
+    public $data = [];
+
+    public function __construct()
+    {
+        parent::__construct();
+        is_logged_in();
+
+        // Only allow admin (role_id = 1)
+        if ($this->session->userdata('role_id') != 1) {
+            show_404();
+        }
+
+        $this->load->model('M_tender');
+        $this->load->model('M_vendor');
+        $this->load->model('App');
+    }
+
+    /**
+     * Admin tender list page
+     */
+    public function index()
+    {
+        $data['title'] = 'Daftar Tender - Admin';
+        $data['app'] = $this->App->aplikasi();
+        $data['m'] = 'Tender Management';
+        $data['ml'] = 'Daftar Tender';
+
+        // Get tender statistics for dashboard cards
+        $data['tender_stats'] = $this->M_tender->get_tender_statistics();
+
+        $this->template->load('templates/master', 'admin/tender/list_tender_admin', $data);
+    }
+
+    /**
+     * AJAX: Get tender list for DataTables (Admin view - all tenders) - FIXED VERSION
+     */
+    public function ajax_list()
+    {
+        // Set default POST values jika tidak ada
+        if (!isset($_POST['start'])) $_POST['start'] = 0;
+        if (!isset($_POST['length'])) $_POST['length'] = 10;
+        if (!isset($_POST['draw'])) $_POST['draw'] = 1;
+        if (!isset($_POST['search'])) $_POST['search'] = array('value' => '');
+
+        // Set proper content type dan encoding
+        header('Content-Type: application/json; charset=utf-8');
+
+        try {
+            // Check if method exists
+            if (!method_exists($this->M_tender, 'get_datatables_admin')) {
+                throw new Exception('Method get_datatables_admin() tidak ditemukan di M_tender');
+            }
+
+            $list = $this->M_tender->get_datatables_admin();
+            $data = array();
+            $no = $_POST['start'];
+
+            foreach ($list as $tender) {
+                $no++;
+                $row = array();
+
+                // No
+                $row[] = $no;
+
+                // Tender Number & Title - RAW HTML
+                $tender_display = '<strong>' . html_escape($tender->tender_number ?? 'N/A') . '</strong><br>';
+                $tender_display .= '<small class="text-muted">' . html_escape($tender->title ?? 'No Title') . '</small>';
+                $row[] = $tender_display;
+
+                // PR Number & Date - RAW HTML
+                if (!empty($tender->pr_number)) {
+                    $pr_display = '<strong>' . html_escape($tender->pr_number) . '</strong><br>';
+                    $pr_display .= '<small class="text-muted">' . date('d/m/Y', strtotime($tender->pr_date)) . '</small>';
+                    $row[] = $pr_display;
+                } else {
+                    $pr_display = '<span class="text-muted">No PR</span><br>';
+                    $pr_display .= '<small class="text-muted">' . date('d/m/Y', strtotime($tender->created_at)) . '</small>';
+                    $row[] = $pr_display;
+                }
+
+                // Jenis Pengadaan - RAW HTML
+                $category = ucfirst(str_replace('_', ' ', $tender->jenis_pengadaan ?? 'N/A'));
+                $row[] = '<span class="badge badge-info">' . html_escape($category) . '</span>';
+
+                // Budget
+                if (isset($tender->estimated_budget) && $tender->estimated_budget > 0) {
+                    $budget = 'Rp ' . number_format($tender->estimated_budget, 0, ',', '.');
+                } else {
+                    $budget = '<span class="text-muted">Belum diset</span>';
+                }
+                $row[] = $budget;
+
+                // Submission Deadline - RAW HTML
+                if (!empty($tender->submission_deadline)) {
+                    $deadline_class = '';
+                    if (strtotime($tender->submission_deadline) < time()) {
+                        $deadline_class = 'text-danger';
+                    } elseif (strtotime($tender->submission_deadline) < strtotime('+3 days')) {
+                        $deadline_class = 'text-warning';
+                    } else {
+                        $deadline_class = 'text-primary';
+                    }
+                    $deadline_display = '<span class="' . $deadline_class . '">';
+                    $deadline_display .= date('d/m/Y H:i', strtotime($tender->submission_deadline));
+                    $deadline_display .= '</span>';
+                    $row[] = $deadline_display;
+                } else {
+                    $row[] = '<span class="text-muted">Belum diset</span>';
+                }
+
+                // Quotations Count
+                try {
+                    $quotation_count = $this->M_tender->count_quotations($tender->id_tender);
+                    if ($quotation_count > 0) {
+                        $row[] = '<span class="badge badge-success">' . $quotation_count . ' Penawaran</span>';
+                    } else {
+                        $row[] = '<span class="text-muted">Belum ada</span>';
+                    }
+                } catch (Exception $e) {
+                    $row[] = '<span class="text-muted">-</span>';
+                }
+
+                // Status - RAW HTML
+                $row[] = $this->_get_status_badge($tender->status);
+
+                // Created Date - RAW HTML
+                $created_date = date('d/m/Y H:i', strtotime($tender->created_at));
+                $created_by = html_escape($tender->created_by_name ?? 'Unknown');
+                $created_display = $created_date . '<br><small class="text-muted">oleh ' . $created_by . '</small>';
+                $row[] = $created_display;
+
+                // Actions - RAW HTML
+                $row[] = $this->_get_admin_actions($tender);
+
+                $data[] = $row;
+            }
+
+            // Check if count methods exist
+            $recordsTotal = method_exists($this->M_tender, 'count_all_admin') ?
+                $this->M_tender->count_all_admin() : 0;
+
+            $recordsFiltered = method_exists($this->M_tender, 'count_filtered_admin') ?
+                $this->M_tender->count_filtered_admin() : count($data);
+
+            $output = array(
+                "draw" => intval($_POST['draw']),
+                "recordsTotal" => $recordsTotal,
+                "recordsFiltered" => $recordsFiltered,
+                "data" => $data,
+            );
+
+            // Output tanpa encoding tambahan
+            echo json_encode($output, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        } catch (Exception $e) {
+            $output = array(
+                "draw" => intval($_POST['draw']),
+                "recordsTotal" => 0,
+                "recordsFiltered" => 0,
+                "data" => array(),
+                "error" => $e->getMessage()
+            );
+
+            // Log error untuk debugging
+            log_message('error', 'Admin_tender ajax_list error: ' . $e->getMessage());
+            echo json_encode($output, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        }
+    }
+
+    /**
+     * View tender detail
+     */
+    public function detail($id_tender)
+    {
+        // Get basic tender info
+        $tender = $this->M_tender->get_by_id($id_tender);
+
+        if (!$tender) {
+            show_404();
+        }
+
+        $data['title'] = 'Detail Tender - ' . $tender->tender_number;
+        $data['app'] = $this->App->aplikasi();
+        $data['m'] = 'Tender Management';
+        $data['ml'] = 'Detail Tender';
+        $data['tender'] = $tender;
+
+        // Get PR items berdasarkan sumber tender
+        if (!empty($tender->id_pengajuan_pembelian_non_investasi)) {
+            // Untuk tender dari PR Non-Investasi langsung
+            $data['pr_items'] = $this->M_tender->get_pr_non_investasi_items($tender->id_pengajuan_pembelian_non_investasi);
+        } elseif (!empty($tender->id_pengajuan_pembelian_investasi)) {
+            // Untuk tender dari PR Investasi - ambil data PR Keekonomian
+            $pr_keekonomian = $this->M_tender->get_pr_keekonomian_by_investasi_id($tender->id_pengajuan_pembelian_investasi);
+
+            if ($pr_keekonomian) {
+                $data['pr_keekonomian'] = $pr_keekonomian;
+                // Ambil items dari PR Keekonomian
+                $data['pr_items'] = $this->M_tender->get_pr_non_investasi_items($pr_keekonomian->id_pengajuan_pembelian_non_investasi);
+                // Ambil rekanan jika ada
+                $data['pr_rekanan'] = $this->M_tender->get_pr_rekanan($pr_keekonomian->id_pengajuan_pembelian_non_investasi);
+            } else {
+                $data['pr_items'] = array();
+                $data['pr_keekonomian'] = null;
+            }
+        } else {
+            $data['pr_items'] = array();
+        }
+
+        // Get quotations for this tender
+        try {
+            $data['quotations'] = $this->M_tender->get_tender_quotations($id_tender);
+        } catch (Exception $e) {
+            $data['quotations'] = array();
+        }
+
+        // Get tender documents
+        try {
+            $data['tender_documents'] = $this->M_tender->get_tender_documents($id_tender);
+        } catch (Exception $e) {
+            $data['tender_documents'] = array();
+        }
+
+        // Get keekonomian data if tender from PR Investasi
+        if (!empty($tender->id_pengajuan_pembelian_investasi)) {
+            try {
+                $this->load->model('M_keekonomian');
+                $data['keekonomian_data'] = $this->M_tender->get_keekonomian_by_investasi_id($tender->id_pengajuan_pembelian_investasi);
+            } catch (Exception $e) {
+                $data['keekonomian_data'] = null;
+            }
+        } else {
+            $data['keekonomian_data'] = null;
+        }
+
+        $this->template->load('templates/master', 'admin/tender/detail_tender', $data);
+    }
+
+    /**
+     * Publish tender
+     */
+    public function publish($id_tender)
+    {
+        $tender = $this->M_tender->get_by_id($id_tender);
+
+        if (!$tender) {
+            $response = ['status' => 'error', 'message' => 'Tender tidak ditemukan'];
+        } elseif ($tender->status !== 'draft') {
+            $response = ['status' => 'error', 'message' => 'Tender sudah dipublish sebelumnya'];
+        } else {
+            $data = [
+                'status' => 'published',
+                'publish_date' => date('Y-m-d H:i:s'),
+                'updated_at' => date('Y-m-d H:i:s')
+            ];
+
+            $updated = $this->M_tender->update($id_tender, $data);
+
+            if ($updated) {
+                $response = ['status' => 'success', 'message' => 'Tender berhasil dipublish'];
+            } else {
+                $response = ['status' => 'error', 'message' => 'Gagal mempublish tender'];
+            }
+        }
+
+        echo json_encode($response);
+    }
+
+    /**
+     * Cancel tender
+     */
+    public function cancel($id_tender)
+    {
+        $tender = $this->M_tender->get_by_id($id_tender);
+
+        if (!$tender) {
+            $response = ['status' => 'error', 'message' => 'Tender tidak ditemukan'];
+        } elseif (in_array($tender->status, ['awarded', 'cancelled'])) {
+            $response = ['status' => 'error', 'message' => 'Tender tidak dapat dibatalkan'];
+        } else {
+            $data = [
+                'status' => 'cancelled',
+                'updated_at' => date('Y-m-d H:i:s')
+            ];
+
+            $updated = $this->M_tender->update($id_tender, $data);
+
+            if ($updated) {
+                $response = ['status' => 'success', 'message' => 'Tender berhasil dibatalkan'];
+            } else {
+                $response = ['status' => 'error', 'message' => 'Gagal membatalkan tender'];
+            }
+        }
+
+        echo json_encode($response);
+    }
+
+    /**
+     * Get status badge
+     */
+    private function _get_status_badge($status)
+    {
+        $badges = [
+            'draft' => '<span class="badge badge-secondary">Draft</span>',
+            'published' => '<span class="badge badge-primary">Published</span>',
+            'submission_open' => '<span class="badge badge-success">Open</span>',
+            'evaluation' => '<span class="badge badge-warning">Evaluasi</span>',
+            'awarded' => '<span class="badge badge-info">Awarded</span>',
+            'cancelled' => '<span class="badge badge-danger">Cancelled</span>'
+        ];
+
+        return isset($badges[$status]) ? $badges[$status] : '<span class="badge badge-info">' . ucfirst($status) . '</span>';
+    }
+
+    /**
+     * Get admin action buttons
+     */
+    private function _get_admin_actions($tender)
+    {
+        $actions = '<div class="btn-group btn-group-sm">';
+
+        // View Detail
+        $actions .= '<a href="' . base_url('admin_tender/detail/' . $tender->id_tender) . '" 
+                        class="btn btn-info btn-sm" title="Detail">
+                        <i class="fa fa-eye"></i>
+                     </a>';
+
+        // Edit (only for draft status)
+        if ($tender->status === 'draft') {
+            $actions .= '<a href="' . base_url('admin_tender/edit/' . $tender->id_tender) . '" 
+                            class="btn btn-warning btn-sm" title="Edit">
+                            <i class="fa fa-edit"></i>
+                         </a>';
+        }
+
+        // Publish (only for draft status)
+        if ($tender->status === 'draft') {
+            $actions .= '<button type="button" class="btn btn-success btn-sm btn-publish" 
+                            data-id="' . $tender->id_tender . '" title="Publish">
+                            <i class="fa fa-paper-plane"></i>
+                         </button>';
+        }
+
+        // Cancel (except for awarded and cancelled)
+        if (!in_array($tender->status, ['awarded', 'cancelled'])) {
+            $actions .= '<button type="button" class="btn btn-danger btn-sm btn-cancel" 
+                            data-id="' . $tender->id_tender . '" title="Cancel">
+                            <i class="fa fa-times"></i>
+                         </button>';
+        }
+
+        $actions .= '</div>';
+
+        return $actions;
+    }
+
+
+    /**
+     * Debug method untuk test AJAX endpoint
+     */
+    public function debug_ajax()
+    {
+        header('Content-Type: application/json');
+
+        echo json_encode([
+            'status' => 'success',
+            'message' => 'AJAX endpoint berjalan',
+            'controller' => 'Admin_tender',
+            'method' => 'debug_ajax',
+            'timestamp' => date('Y-m-d H:i:s'),
+            'base_url' => base_url(),
+            'post_data' => $_POST,
+            'session_data' => [
+                'user_id' => $this->session->userdata('user_id'),
+                'role_id' => $this->session->userdata('role_id')
+            ]
+        ]);
+    }
+
+    /**
+     * Test method model M_tender
+     */
+    public function test_model()
+    {
+        header('Content-Type: application/json');
+
+        try {
+            // Test basic connection
+            $count = $this->db->count_all('tender');
+
+            // Test if method exists
+            $method_exists = method_exists($this->M_tender, 'get_datatables_admin');
+
+            $result = [
+                'status' => 'success',
+                'message' => 'Model test berhasil',
+                'data' => [
+                    'tender_count' => $count,
+                    'method_exists' => $method_exists,
+                    'available_methods' => get_class_methods($this->M_tender)
+                ]
+            ];
+
+            // Test method jika ada
+            if ($method_exists) {
+                // Set minimal POST data
+                $_POST['start'] = 0;
+                $_POST['length'] = 5;
+                $_POST['draw'] = 1;
+                $_POST['search'] = ['value' => ''];
+
+                $tenders = $this->M_tender->get_datatables_admin();
+                $result['data']['test_data'] = $tenders;
+                $result['data']['test_count'] = count($tenders);
+                $result['data']['last_query'] = $this->db->last_query();
+            }
+        } catch (Exception $e) {
+            $result = [
+                'status' => 'error',
+                'message' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ];
+        }
+
+        echo json_encode($result);
+    }
+}

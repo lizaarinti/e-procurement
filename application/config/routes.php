@@ -1,5 +1,14 @@
 <?php
-defined('BASEPATH') OR exit('No direct script access allowed');
+defined('BASEPATH') or exit('No direct script access allowed');
+
+// Direct vendor_quotation routes (high priority)
+$route['vendor_quotation'] = 'vendor_quotation/index';
+$route['vendor_quotation/ajax_list'] = 'vendor_quotation/ajax_list';
+$route['vendor_quotation/ajax_list_items'] = 'vendor_quotation/ajax_list_items';
+$route['vendor_quotation/update/(:num)'] = 'vendor_quotation/update/$1';
+$route['vendor_quotation/create/(:num)'] = 'vendor_quotation/create/$1';
+$route['vendor_quotation/store/(:num)'] = 'vendor_quotation/store/$1';
+$route['vendor_quotation/submit/(:num)'] = 'vendor_quotation/submit/$1';
 
 /*
 | -------------------------------------------------------------------------
@@ -54,12 +63,91 @@ $route['404_override'] = '';
 $route['translate_uri_dashes'] = FALSE;
 
 // Member shop
-$route['setting-app']					= 'settingApp';
-$route['setting-app/insert']			= 'settingApp/insert';
-$route['setting-app/update']			= 'settingApp/ajax_update';
-$route['setting-app/delete']			= 'settingApp/delete';
-$route['setting-app/id']				= 'settingApp/get_by_id';
-$route['setting-app/get-id/(:any)']		= 'settingApp/get_by_id/$1';
+$route['setting-app']                    = 'settingApp';
+$route['setting-app/insert']            = 'settingApp/insert';
+$route['setting-app/update']            = 'settingApp/ajax_update';
+$route['setting-app/delete']            = 'settingApp/delete';
+$route['setting-app/id']                = 'settingApp/get_by_id';
+$route['setting-app/get-id/(:any)']        = 'settingApp/get_by_id/$1';
+
+// Public Tender Routes
+$route['tender'] = 'public_tender/index';
+$route['tender-portal'] = 'public_tender/index';
+$route['public-tender'] = 'public_tender/index';
+
+
+// Vendors Tender Routes
+$route['vendors/tender'] = 'vendor_tender/index';
+$route['vendors/tender/list'] = 'vendor_tender/index';
+$route['vendors/tender/ajax_list'] = 'vendor_tender/ajax_list';
+$route['vendors/tender/detail/(:num)'] = 'vendor_tender/detail/$1';
+
+// Direct Vendor Tender Controller Routes (for cases where vendors/tender URL structure conflicts)
+$route['vendor_tender'] = 'vendor_tender/index';
+$route['vendor_tender/index'] = 'vendor_tender/index';
+$route['vendor_tender/ajax_list'] = 'vendor_tender/ajax_list';
+$route['vendor_tender/detail/(:num)'] = 'vendor_tender/detail/$1';
+
+// Vendors Quotation Routes (untuk masa depan)
+$route['vendors/quotation'] = 'vendor_quotation/index';
+$route['vendors/quotation/create/(:num)'] = 'vendor_quotation/create/$1';
+$route['vendors/quotation/edit/(:num)'] = 'vendor_quotation/edit/$1';
+$route['vendors/quotation/submit/(:num)'] = 'vendor_quotation/submit/$1';
+
+
+// Vendors Dashboard Routes
+$route['vendors'] = 'Vendor/dashboard';
+$route['vendors/dashboard'] = 'Vendor/dashboard';
+$route['vendors/profile'] = 'Vendor/profile';
+$route['vendors/register'] = 'Vendor/register';
+$route['vendors/complete_profile'] = 'Vendor/complete_profile';
+$route['vendors/process_registration'] = 'Vendor/process_registration';
+$route['vendors/submit_quotation/(:num)'] = 'vendor_tender/submit_quotation/$1';
+
+// Vendors Quotation Routes - Updated and Complete
+$route['vendors/quotation'] = 'vendor_quotation/index';
+$route['vendors/quotation/ajax_list'] = 'vendor_quotation/ajax_list';
+$route['vendors/quotation/ajax_stats'] = 'vendor_quotation/ajax_stats';
+$route['vendors/quotation/create/(:num)'] = 'vendor_quotation/create/$1';
+$route['vendors/quotation/store/(:num)'] = 'vendor_quotation/store/$1';
+$route['vendors/quotation/edit/(:num)'] = 'vendor_quotation/edit/$1';
+$route['vendors/quotation/submit/(:num)'] = 'vendor_quotation/submit/$1';
+$route['vendors/quotation/withdraw/(:num)'] = 'vendor_quotation/withdraw/$1';
+$route['vendors/quotation/detail/(:num)'] = 'vendor_quotation/detail/$1';
+
+// Routes moved to top for priority
+
+// Update existing vendors tender routes untuk redirect ke quotation
+$route['vendors/tender/submit_quotation/(:num)'] = 'vendor_tender/submit_quotation/$1';
+
+
+
+// Admin Quotation Management Routes
+$route['quotation'] = 'quotation/index';
+$route['quotation/list'] = 'quotation/index';
+$route['quotation/ajax_list'] = 'quotation/ajax_list';
+$route['quotation/detail/(:num)'] = 'quotation/detail/$1';
+$route['quotation/evaluate'] = 'quotation/evaluate';
+$route['quotation/set_winner'] = 'quotation/set_winner';
+$route['quotation/export'] = 'quotation/export_excel';
+
+// Admin Quotation Management (with admin prefix)
+$route['admin/quotation'] = 'quotation/index';
+$route['admin/quotation/list'] = 'quotation/index';
+$route['admin/quotation/ajax_list'] = 'quotation/ajax_list';
+$route['admin/quotation/detail/(:num)'] = 'quotation/detail/$1';
+$route['admin/quotation/evaluate'] = 'quotation/evaluate';
+$route['admin/quotation/set_winner'] = 'quotation/set_winner';
+$route['admin/quotation/export'] = 'quotation/export_excel';
+
+// Tender Evaluation Routes
+$route['tender_evaluation'] = 'tender_evaluation/index';
+$route['tender_evaluation/dashboard/(:num)'] = 'tender_evaluation/dashboard/$1';
+$route['tender_evaluation/detail/(:num)'] = 'tender_evaluation/detail/$1';
+$route['tender_evaluation/comparison/(:num)'] = 'tender_evaluation/comparison/$1';
+$route['tender_evaluation/export_excel/(:num)'] = 'tender_evaluation/export_excel/$1';
+$route['tender_evaluation/ajax_recalculate/(:num)'] = 'tender_evaluation/ajax_recalculate/$1';
+$route['tender_evaluation/save_decision'] = 'tender_evaluation/save_decision';
 
 // Member shop
 // $route['rekening-toko']						= 'admin/rekening_toko';

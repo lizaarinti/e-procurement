@@ -75,10 +75,10 @@ $query_builder = TRUE;
 
 $db['default'] = array(
 	'dsn'	=> '',
-	'hostname' => 'localhost',
-	'username' => 'root',
-	'password' => '',
-	'database' => 'db_eprocurement',
+	'hostname' => '172.28.1.12',
+	'username' => 'bahari',
+	'password' => 'Seniati12345',
+	'database' => 'eproc',
 	'dbdriver' => 'mysqli',
 	'dbprefix' => '',
 	'pconnect' => FALSE,

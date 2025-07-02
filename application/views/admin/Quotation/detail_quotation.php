@@ -1,0 +1,830 @@
+<?php
+// Pastikan quotation data ada
+if (!isset($quotation) || empty($quotation)) {
+    show_error('Data quotation tidak ditemukan');
+}
+
+// Helper functions untuk format data
+function format_currency($amount) {
+    return $amount > 0 ? 'Rp ' . number_format($amount, 0, ',', '.') : 'Tidak ditentukan';
+}
+
+function format_date($date) {
+    return $date ? date('d/m/Y H:i', strtotime($date)) : '-';
+}
+
+function get_status_badge($status) {
+    $badges = [
+        'draft' => 'secondary',
+        'submitted' => 'primary', 
+        'evaluated' => 'info',
+        'winner' => 'success',
+        'rejected' => 'danger'
+    ];
+    $class = isset($badges[$status]) ? $badges[$status] : 'secondary';
+    return '<span class="badge badge-' . $class . '">' . ucfirst($status) . '</span>';
+}
+
+function get_score_badge($score) {
+    if ($score >= 85) return 'success';
+    if ($score >= 70) return 'warning'; 
+    if ($score >= 50) return 'info';
+    return 'danger';
+}
+?>
+
+<!-- Page Header -->
+<div class="row">
+    <div class="col-12">
+        <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+            <h4 class="mb-sm-0 font-size-18">Detail Quotation</h4>
+            <div class="page-title-right">
+                <ol class="breadcrumb m-0">
+                    <li class="breadcrumb-item">
+                        <a href="<?= base_url('quotation') ?>">Quotation Management</a>
+                    </li>
+                    <li class="breadcrumb-item active">Detail Quotation</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quotation Header Info -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h4 class="card-title mb-0">
+                            <?= html_escape($quotation->quotation_number ?? 'QUO-' . str_pad($quotation->id_quotation ?? 0, 6, '0', STR_PAD_LEFT)) ?>
+                        </h4>
+                        <p class="card-title-desc mb-0">
+                            <?= html_escape($quotation->company_name ?? 'Unknown Vendor') ?>
+                        </p>
+                    </div>
+                    <div class="text-end">
+                        <?= get_status_badge($quotation->submission_status ?? 'draft') ?>
+                        <?php if ($quotation->is_winner ?? false): ?>
+                            <span class="badge badge-success badge-lg ml-2">
+                                <i class="fe-award"></i> PEMENANG
+                            </span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <!-- Action Buttons -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="btn-group" role="group">
+                            <a href="<?= base_url('quotation') ?>" class="btn btn-secondary">
+                                <i class="fa fa-arrow-left"></i> Kembali
+                            </a>
+                            
+                            <?php if (empty($quotation->technical_score) || empty($quotation->financial_score)): ?>
+                                <button type="button" class="btn btn-warning" onclick="evaluateQuotation(<?= $quotation->id_quotation ?>)">
+                                    <i class="fa fa-edit"></i> Evaluasi
+                                </button>
+                            <?php endif; ?>
+                            
+                            <?php if (!empty($quotation->technical_score) && !empty($quotation->financial_score) && !($quotation->is_winner ?? false)): ?>
+                                <button type="button" class="btn btn-success" onclick="setWinner(<?= $quotation->id_quotation ?>)">
+                                    <i class="fa fa-award"></i> Tetapkan Pemenang
+                                </button>
+                            <?php endif; ?>
+                            
+                            <button type="button" class="btn btn-info" onclick="printQuotation()">
+                                <i class="fa fa-print"></i> Print
+                            </button>
+                            
+                            <button type="button" class="btn btn-primary" onclick="exportQuotation(<?= $quotation->id_quotation ?>)">
+                                <i class="fa fa-download"></i> Export PDF
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Basic Information -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-primary mb-3">Informasi Quotation</h6>
+                        <table class="table table-borderless">
+                            <tr>
+                                <td class="fw-bold" width="150">No. Quotation:</td>
+                                <td><?= html_escape($quotation->quotation_number ?? 'QUO-' . str_pad($quotation->id_quotation ?? 0, 6, '0', STR_PAD_LEFT)) ?></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Status:</td>
+                                <td><?= get_status_badge($quotation->submission_status ?? 'draft') ?></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Tanggal Dibuat:</td>
+                                <td><?= format_date($quotation->created_at ?? null) ?></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Tanggal Submit:</td>
+                                <td><?= format_date($quotation->submitted_at ?? null) ?></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Total Harga:</td>
+                                <td>
+                                    <strong class="text-success h5">
+                                        <?= format_currency($quotation->total_price ?? 0) ?>
+                                    </strong>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-primary mb-3">Informasi Vendor</h6>
+                        <table class="table table-borderless">
+                            <tr>
+                                <td class="fw-bold" width="150">Nama Perusahaan:</td>
+                                <td><?= html_escape($quotation->company_name ?? '-') ?></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Contact Person:</td>
+                                <td><?= html_escape($quotation->contact_person ?? '-') ?></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Email:</td>
+                                <td><?= html_escape($quotation->email ?? '-') ?></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Telepon:</td>
+                                <td><?= html_escape($quotation->phone ?? '-') ?></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Alamat:</td>
+                                <td><?= html_escape($quotation->address ?? '-') ?></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tender Information -->
+<?php if (isset($tender_info) && !empty($tender_info)): ?>
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title">Informasi Tender/RFQ</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td class="fw-bold" width="150">No. Tender:</td>
+                                <td>
+                                    <a href="<?= base_url('admin_tender/detail/' . ($tender_info->id_tender ?? '')) ?>" 
+                                       class="text-primary">
+                                        <?= html_escape($tender_info->tender_number ?? 'N/A') ?>
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Judul:</td>
+                                <td><?= html_escape($tender_info->title ?? 'No Title') ?></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Status Tender:</td>
+                                <td><?= get_status_badge($tender_info->status ?? 'draft') ?></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Estimasi Budget:</td>
+                                <td>
+                                    <strong class="text-info">
+                                        <?= format_currency($tender_info->estimated_budget ?? 0) ?>
+                                    </strong>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td class="fw-bold" width="150">Deadline Submisi:</td>
+                                <td>
+                                    <span class="<?= (strtotime($tender_info->submission_deadline ?? '') < time()) ? 'text-danger' : 'text-success' ?>">
+                                        <?= format_date($tender_info->submission_deadline ?? null) ?>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Tanggal Pembukaan:</td>
+                                <td><?= format_date($tender_info->opening_date ?? null) ?></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Metode Pengadaan:</td>
+                                <td><?= html_escape($tender_info->procurement_method ?? 'Tidak ditentukan') ?></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">Created by:</td>
+                                <td><?= html_escape($tender_info->created_by_name ?? 'System') ?></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- Evaluation Section -->
+<?php if (!empty($quotation->technical_score) || !empty($quotation->financial_score)): ?>
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title"><i class="fa fa-star"></i> Hasil Evaluasi</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h6 class="card-title">Skor Teknis</h6>
+                                <h3 class="text-<?= get_score_badge($quotation->technical_score ?? 0) ?>">
+                                    <?= number_format($quotation->technical_score ?? 0, 1) ?>
+                                </h3>
+                                <div class="progress mt-2">
+                                    <div class="progress-bar bg-<?= get_score_badge($quotation->technical_score ?? 0) ?>" 
+                                         style="width: <?= ($quotation->technical_score ?? 0) ?>%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h6 class="card-title">Skor Finansial</h6>
+                                <h3 class="text-<?= get_score_badge($quotation->financial_score ?? 0) ?>">
+                                    <?= number_format($quotation->financial_score ?? 0, 1) ?>
+                                </h3>
+                                <div class="progress mt-2">
+                                    <div class="progress-bar bg-<?= get_score_badge($quotation->financial_score ?? 0) ?>" 
+                                         style="width: <?= ($quotation->financial_score ?? 0) ?>%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <?php if (!empty($quotation->technical_score) && !empty($quotation->financial_score)): ?>
+                    <?php $total_score = ($quotation->technical_score + $quotation->financial_score) / 2; ?>
+                    <div class="row mt-3">
+                        <div class="col-md-6 mx-auto">
+                            <div class="card border-primary">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title">Total Skor</h6>
+                                    <h2 class="text-<?= get_score_badge($total_score) ?>">
+                                        <?= number_format($total_score, 1) ?>%
+                                    </h2>
+                                    <div class="progress mt-2" style="height: 10px;">
+                                        <div class="progress-bar bg-<?= get_score_badge($total_score) ?>" 
+                                             style="width: <?= $total_score ?>%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <?php endif; ?>
+                
+                <?php if (!empty($quotation->evaluation_notes)): ?>
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <h6 class="text-primary">Catatan Evaluasi</h6>
+                        <div class="alert alert-info">
+                            <?= nl2br(html_escape($quotation->evaluation_notes)) ?>
+                        </div>
+                    </div>
+                </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- Quotation Items -->
+<?php if (isset($quotation_items) && !empty($quotation_items)): ?>
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title">Detail Item Penawaran</h4>
+                <div class="card-header-action">
+                    <span class="badge badge-info">
+                        Total: <?= count($quotation_items) ?> item
+                    </span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped">
+                        <thead class="thead-light">
+                            <tr>
+                                <th width="5%">No</th>
+                                <th width="20%">Item</th>
+                                <th width="25%">Description</th>
+                                <th width="8%">Qty</th>
+                                <th width="8%">Unit</th>
+                                <th width="12%">Unit Price</th>
+                                <th width="12%">Total Price</th>
+                                <th width="10%">Note</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php 
+                            $grand_total = 0;
+                            foreach ($quotation_items as $index => $item): 
+                                $item_total = ($item->qty ?? 0) * ($item->unit_price ?? 0);
+                                $grand_total += $item_total;
+                            ?>
+                            <tr>
+                                <td class="text-center"><?= $index + 1 ?></td>
+                                <td>
+                                    <strong><?= html_escape($item->item_name ?? 'No Item Name') ?></strong>
+                                    <?php if (!empty($item->material_number)): ?>
+                                        <br><code class="text-muted"><?= html_escape($item->material_number) ?></code>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if (!empty($item->description)): ?>
+                                        <?= nl2br(html_escape($item->description)) ?>
+                                    <?php else: ?>
+                                        <span class="text-muted">No Description</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-center">
+                                    <strong><?= number_format($item->qty ?? 0, 0, ',', '.') ?></strong>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge badge-outline-secondary">
+                                        <?= html_escape($item->unit ?? 'pcs') ?>
+                                    </span>
+                                </td>
+                                <td class="text-right">
+                                    <?php if (isset($item->unit_price) && $item->unit_price > 0): ?>
+                                        <?= number_format($item->unit_price, 0, ',', '.') ?>
+                                    <?php else: ?>
+                                        <span class="text-muted">-</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-right">
+                                    <?php if ($item_total > 0): ?>
+                                        <strong class="text-success">
+                                            <?= number_format($item_total, 0, ',', '.') ?>
+                                        </strong>
+                                    <?php else: ?>
+                                        <span class="text-muted">-</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-center">
+                                    <?php if (!empty($item->notes)): ?>
+                                        <span class="badge badge-info" 
+                                              title="<?= html_escape($item->notes) ?>"
+                                              data-toggle="tooltip">
+                                            <i class="fa fa-info-circle"></i>
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="text-muted">-</span>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                        <tfoot class="thead-light">
+                            <tr>
+                                <td colspan="6" class="text-right"><strong>Grand Total:</strong></td>
+                                <td class="text-right">
+                                    <strong class="text-primary h5">
+                                        Rp <?= number_format($grand_total, 0, ',', '.') ?>
+                                    </strong>
+                                </td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- Documents/Attachments -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title">Dokumen Pendukung</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <!-- Technical Proposal -->
+                    <?php if (!empty($quotation->technical_proposal)): ?>
+                    <div class="col-md-6 mb-3">
+                        <div class="border rounded p-3">
+                            <h6 class="text-primary"><i class="fa fa-file-text-o"></i> Technical Proposal</h6>
+                            <div class="d-flex align-items-center">
+                                <i class="fa fa-file-pdf-o fa-2x text-danger mr-3"></i>
+                                <div>
+                                    <strong><?= html_escape($quotation->technical_proposal) ?></strong><br>
+                                    <small class="text-muted">Technical specification document</small>
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <a href="<?= base_url('uploads/quotations/' . $quotation->technical_proposal) ?>" 
+                                   target="_blank" class="btn btn-sm btn-primary">
+                                    <i class="fa fa-download"></i> Download
+                                </a>
+                                <a href="<?= base_url('uploads/quotations/' . $quotation->technical_proposal) ?>" 
+                                   target="_blank" class="btn btn-sm btn-info">
+                                    <i class="fa fa-eye"></i> View
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                    
+                    <!-- Financial Proposal -->
+                    <?php if (!empty($quotation->financial_proposal)): ?>
+                    <div class="col-md-6 mb-3">
+                        <div class="border rounded p-3">
+                            <h6 class="text-success"><i class="fa fa-calculator"></i> Financial Proposal</h6>
+                            <div class="d-flex align-items-center">
+                                <i class="fa fa-file-excel-o fa-2x text-success mr-3"></i>
+                                <div>
+                                    <strong><?= html_escape($quotation->financial_proposal) ?></strong><br>
+                                    <small class="text-muted">Price breakdown and costing</small>
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <a href="<?= base_url('uploads/quotations/' . $quotation->financial_proposal) ?>" 
+                                   target="_blank" class="btn btn-sm btn-primary">
+                                    <i class="fa fa-download"></i> Download
+                                </a>
+                                <a href="<?= base_url('uploads/quotations/' . $quotation->financial_proposal) ?>" 
+                                   target="_blank" class="btn btn-sm btn-info">
+                                    <i class="fa fa-eye"></i> View
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                    
+                    <!-- Company Profile -->
+                    <?php if (!empty($quotation->company_profile)): ?>
+                    <div class="col-md-6 mb-3">
+                        <div class="border rounded p-3">
+                            <h6 class="text-info"><i class="fa fa-building-o"></i> Company Profile</h6>
+                            <div class="d-flex align-items-center">
+                                <i class="fa fa-file-text fa-2x text-info mr-3"></i>
+                                <div>
+                                    <strong><?= html_escape($quotation->company_profile) ?></strong><br>
+                                    <small class="text-muted">Vendor company profile</small>
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <a href="<?= base_url('uploads/quotations/' . $quotation->company_profile) ?>" 
+                                   target="_blank" class="btn btn-sm btn-primary">
+                                    <i class="fa fa-download"></i> Download
+                                </a>
+                                <a href="<?= base_url('uploads/quotations/' . $quotation->company_profile) ?>" 
+                                   target="_blank" class="btn btn-sm btn-info">
+                                    <i class="fa fa-eye"></i> View
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                    
+                    <!-- Supporting Documents -->
+                    <?php if (!empty($quotation->supporting_docs)): ?>
+                    <div class="col-md-6 mb-3">
+                        <div class="border rounded p-3">
+                            <h6 class="text-warning"><i class="fa fa-files-o"></i> Supporting Documents</h6>
+                            <div class="d-flex align-items-center">
+                                <i class="fa fa-file-archive-o fa-2x text-warning mr-3"></i>
+                                <div>
+                                    <strong><?= html_escape($quotation->supporting_docs) ?></strong><br>
+                                    <small class="text-muted">Additional supporting files</small>
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <a href="<?= base_url('uploads/quotations/' . $quotation->supporting_docs) ?>" 
+                                   target="_blank" class="btn btn-sm btn-primary">
+                                    <i class="fa fa-download"></i> Download
+                                </a>
+                                <a href="<?= base_url('uploads/quotations/' . $quotation->supporting_docs) ?>" 
+                                   target="_blank" class="btn btn-sm btn-info">
+                                    <i class="fa fa-eye"></i> View
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                </div>
+                
+                <?php if (empty($quotation->technical_proposal) && empty($quotation->financial_proposal) && empty($quotation->company_profile) && empty($quotation->supporting_docs)): ?>
+                    <div class="text-center py-4">
+                        <i class="fa fa-file-o fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">Tidak ada dokumen pendukung yang diupload</p>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Activity Log -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title">Log Aktivitas</h4>
+            </div>
+            <div class="card-body">
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="timeline-marker bg-primary"></div>
+                        <div class="timeline-content">
+                            <h6 class="timeline-title">Quotation Dibuat</h6>
+                            <p class="timeline-text">
+                                Quotation dibuat oleh <?= html_escape($quotation->company_name ?? 'Vendor') ?>
+                            </p>
+                            <span class="timeline-date"><?= format_date($quotation->created_at) ?></span>
+                        </div>
+                    </div>
+                    
+                    <?php if (!empty($quotation->submitted_at)): ?>
+                    <div class="timeline-item">
+                        <div class="timeline-marker bg-success"></div>
+                        <div class="timeline-content">
+                            <h6 class="timeline-title">Quotation Disubmit</h6>
+                            <p class="timeline-text">Quotation telah disubmit untuk evaluasi</p>
+                            <span class="timeline-date"><?= format_date($quotation->submitted_at) ?></span>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                    
+                    <?php if (!empty($quotation->technical_score) || !empty($quotation->financial_score)): ?>
+                    <div class="timeline-item">
+                        <div class="timeline-marker bg-warning"></div>
+                        <div class="timeline-content">
+                            <h6 class="timeline-title">Evaluasi Selesai</h6>
+                            <p class="timeline-text">
+                                Quotation telah dievaluasi dengan skor teknis: <?= $quotation->technical_score ?? 0 ?> 
+                                dan skor finansial: <?= $quotation->financial_score ?? 0 ?>
+                            </p>
+                            <span class="timeline-date"><?= format_date($quotation->updated_at) ?></span>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                    
+                    <?php if ($quotation->is_winner ?? false): ?>
+                    <div class="timeline-item">
+                        <div class="timeline-marker bg-success"></div>
+                        <div class="timeline-content">
+                            <h6 class="timeline-title">Ditetapkan Sebagai Pemenang</h6>
+                            <p class="timeline-text">Quotation ini telah ditetapkan sebagai pemenang tender</p>
+                            <span class="timeline-date"><?= format_date($quotation->updated_at) ?></span>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Evaluasi -->
+<div class="modal fade" id="modal_evaluation" role="dialog">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-white">
+                <h4 class="modal-title">Evaluasi Quotation</h4>
+                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <form id="form_evaluation">
+                <div class="modal-body">
+                    <input type="hidden" name="id_quotation" value="<?= $quotation->id_quotation ?>">
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Skor Teknis (0-100)</label>
+                                <input type="number" name="technical_score" class="form-control" 
+                                       min="0" max="100" step="0.1" 
+                                       value="<?= $quotation->technical_score ?? '' ?>" required>
+                                <small class="form-text text-muted">Penilaian aspek teknis seperti spesifikasi, kualitas, dll.</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Skor Finansial (0-100)</label>
+                                <input type="number" name="financial_score" class="form-control" 
+                                       min="0" max="100" step="0.1" 
+                                       value="<?= $quotation->financial_score ?? '' ?>" required>
+                                <small class="form-text text-muted">Penilaian aspek harga dan finansial</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Catatan Evaluasi</label>
+                        <textarea name="evaluation_notes" class="form-control" rows="4" 
+                                  placeholder="Berikan catatan atau feedback untuk evaluasi ini..."><?= $quotation->evaluation_notes ?? '' ?></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fa fa-save"></i> Simpan Evaluasi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript untuk handling actions -->
+<script>
+// Initialize tooltips
+$(document).ready(function() {
+    $('[data-toggle="tooltip"]').tooltip();
+    
+    // Check if URL contains #evaluation and auto-open evaluation modal
+    if (window.location.hash === '#evaluation') {
+        evaluateQuotation(<?= $quotation->id_quotation ?>);
+    }
+});
+
+function evaluateQuotation(id) {
+    $('#modal_evaluation').modal('show');
+}
+
+function setWinner(id) {
+    if (confirm('Apakah Anda yakin ingin menetapkan quotation ini sebagai pemenang?')) {
+        $.ajax({
+            url: '<?= base_url("quotation/set_winner") ?>',
+            type: 'POST',
+            data: { id_quotation: id },
+            dataType: 'json',
+            success: function(response) {
+                if (response.status === 'success') {
+                    alert('Quotation berhasil ditetapkan sebagai pemenang');
+                    location.reload();
+                } else {
+                    alert('Error: ' + response.message);
+                }
+            },
+            error: function() {
+                alert('Terjadi kesalahan saat menetapkan pemenang');
+            }
+        });
+    }
+}
+
+function printQuotation() {
+    window.print();
+}
+
+function exportQuotation(id) {
+    window.location.href = '<?= base_url("quotation/export_pdf/") ?>' + id;
+}
+
+// Handle form evaluation
+$('#form_evaluation').on('submit', function(e) {
+    e.preventDefault();
+    
+    $.ajax({
+        url: '<?= base_url("quotation/evaluate") ?>',
+        type: 'POST',
+        data: $(this).serialize(),
+        dataType: 'json',
+        success: function(response) {
+            if (response.status === 'success') {
+                alert('Evaluasi berhasil disimpan');
+                $('#modal_evaluation').modal('hide');
+                location.reload();
+            } else {
+                alert('Error: ' + response.message);
+            }
+        },
+        error: function() {
+            alert('Terjadi kesalahan saat menyimpan evaluasi');
+        }
+    });
+});
+</script>
+
+<!-- CSS untuk timeline dan styling tambahan -->
+<style>
+/* Print styles */
+@media print {
+    .btn, .card-header-action, .timeline, .modal {
+        display: none !important;
+    }
+    
+    .card {
+        border: none !important;
+        box-shadow: none !important;
+    }
+}
+
+.timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 15px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #dee2e6;
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 20px;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: -23px;
+    top: 5px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+}
+
+.timeline-content {
+    padding-left: 10px;
+}
+
+.timeline-title {
+    margin-bottom: 5px;
+    font-weight: 600;
+}
+
+.timeline-text {
+    margin-bottom: 5px;
+    color: #6c757d;
+}
+
+.timeline-date {
+    font-size: 0.875rem;
+    color: #adb5bd;
+}
+
+.badge-outline-secondary {
+    color: #6c757d;
+    background-color: transparent;
+    border: 1px solid #6c757d;
+}
+
+.badge-lg {
+    font-size: 1em;
+    padding: 6px 10px;
+}
+
+.fw-bold {
+    font-weight: 600 !important;
+}
+
+.card-header-action {
+    margin-left: auto;
+}
+
+.progress {
+    height: 8px;
+}
+
+.card.border-primary {
+    border-color: #007bff !important;
+}
+
+.btn-group .btn {
+    margin-right: 5px;
+}
+
+.border.rounded {
+    border: 1px solid #dee2e6 !important;
+    border-radius: 0.375rem !important;
+}
+</style>
