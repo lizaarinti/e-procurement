@@ -871,7 +871,7 @@ function printTender() {
 }
 
 function viewQuotation(id) {
-    window.open('<?= base_url("admin_tender/quotation_detail/") ?>' + id, '_blank');
+    window.open('<?= base_url("quotation/detail/") ?>' + id, '_blank');
 }
 
 function acceptQuotation(id) {

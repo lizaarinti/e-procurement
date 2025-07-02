@@ -237,6 +237,20 @@ class Admin_tender extends CI_Controller
             $data['keekonomian_data'] = null;
         }
 
+        // Load negotiation integration if available
+        if (file_exists(APPPATH . 'models/M_negotiation.php')) {
+            $this->load->model('M_negotiation');
+            
+            // Check if negotiation can be started
+            $data['can_start_negotiation'] = $this->M_negotiation->can_start_negotiation($id_tender);
+            
+            // Get existing negotiations for this tender
+            $data['existing_negotiations'] = $this->M_negotiation->get_by_tender($id_tender);
+        } else {
+            $data['can_start_negotiation'] = ['can_start' => false, 'reason' => 'Negotiation module not available'];
+            $data['existing_negotiations'] = [];
+        }
+
         $this->template->load('templates/master', 'admin/tender/detail_tender', $data);
     }
 

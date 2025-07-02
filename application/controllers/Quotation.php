@@ -13,6 +13,7 @@ class Quotation extends CI_Controller
         $this->load->model('M_Quotation');
         $this->load->model('M_tender');
         $this->load->model('M_vendor');
+        $this->load->model('M_evaluation');
         $this->load->model('App');
     }
 
@@ -165,7 +166,77 @@ class Quotation extends CI_Controller
     }
 
     /**
-     * Evaluate Quotation - Set scores
+     * Auto-Evaluate Quotation - Calculate scores automatically
+     */
+    public function auto_evaluate()
+    {
+        if (!$this->input->is_ajax_request()) {
+            show_404();
+            return;
+        }
+
+        $id_quotation = $this->input->post('id_quotation');
+        
+        if (!$id_quotation) {
+            echo json_encode(array(
+                'status' => 'error',
+                'message' => 'ID Quotation tidak valid'
+            ));
+            return;
+        }
+
+        try {
+            // Get quotation with complete info
+            $quotation = $this->M_Quotation->get_quotation_detail($id_quotation);
+            if (!$quotation) {
+                throw new Exception('Quotation tidak ditemukan');
+            }
+
+            // Get all quotations for comparison (needed for financial scoring)
+            $all_quotations = $this->M_Quotation->get_quotations_for_evaluation($quotation->id_tender);
+
+            // Calculate scores automatically
+            $technical_score = $this->M_evaluation->calculate_technical_score($quotation);
+            $financial_score = $this->M_evaluation->calculate_financial_score($quotation, $all_quotations);
+            $vendor_score = $this->M_evaluation->calculate_vendor_score($quotation);
+            $total_score = $this->M_evaluation->calculate_total_score($quotation, $all_quotations);
+
+            // Update quotation with calculated scores
+            $update_data = array(
+                'technical_score' => round($technical_score, 2),
+                'financial_score' => round($financial_score, 2),
+                'total_score' => round($total_score, 2),
+                'evaluation_notes' => 'Auto-generated evaluation based on system criteria',
+                'evaluated_at' => date('Y-m-d H:i:s')
+            );
+
+            $result = $this->M_Quotation->update_quotation($id_quotation, $update_data);
+
+            if ($result) {
+                echo json_encode(array(
+                    'status' => 'success',
+                    'message' => 'Evaluasi otomatis berhasil dilakukan',
+                    'data' => array(
+                        'technical_score' => round($technical_score, 2),
+                        'financial_score' => round($financial_score, 2),
+                        'vendor_score' => round($vendor_score, 2),
+                        'total_score' => round($total_score, 2)
+                    )
+                ));
+            } else {
+                throw new Exception('Gagal menyimpan hasil evaluasi');
+            }
+
+        } catch (Exception $e) {
+            echo json_encode(array(
+                'status' => 'error',
+                'message' => 'Error: ' . $e->getMessage()
+            ));
+        }
+    }
+
+    /**
+     * Evaluate Quotation - Set scores manually (kept for backward compatibility)
      */
     public function evaluate()
     {
@@ -239,9 +310,17 @@ class Quotation extends CI_Controller
         $result = $this->M_Quotation->set_as_winner($id_quotation);
 
         if ($result) {
+            // Get quotation info to update tender status
+            $quotation = $this->M_Quotation->get_quotation_detail($id_quotation);
+            if ($quotation) {
+                // Update tender status to 'evaluation' to enable negotiation
+                $this->db->where('id_tender', $quotation->id_tender);
+                $this->db->update('tender', array('status' => 'evaluation'));
+            }
+
             echo json_encode(array(
                 'status' => 'success',
-                'message' => 'Quotation berhasil ditetapkan sebagai pemenang'
+                'message' => 'Quotation berhasil ditetapkan sebagai pemenang. Tender status diubah ke "evaluated".'
             ));
         } else {
             echo json_encode(array(

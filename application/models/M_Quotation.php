@@ -747,6 +747,15 @@ class M_quotation extends CI_Model
         
         return $quotation;
     }
+
+    /**
+     * Update quotation data
+     */
+    public function update_quotation($id_quotation, $data)
+    {
+        $this->db->where('id_quotation', $id_quotation);
+        return $this->db->update($this->table, $data);
+    }
 }
 
 /* End of file M_quotation.php */

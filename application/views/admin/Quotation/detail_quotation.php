@@ -84,9 +84,12 @@ function get_score_badge($score) {
                                 <i class="fa fa-arrow-left"></i> Kembali
                             </a>
                             
-                            <?php if (empty($quotation->technical_score) || empty($quotation->financial_score)): ?>
-                                <button type="button" class="btn btn-warning" onclick="evaluateQuotation(<?= $quotation->id_quotation ?>)">
-                                    <i class="fa fa-edit"></i> Evaluasi
+                            <?php if (empty($quotation->technical_score) || $quotation->technical_score == 0): ?>
+                                <button type="button" class="btn btn-warning" onclick="autoEvaluateQuotation(<?= $quotation->id_quotation ?>)">
+                                    <i class="fa fa-calculator"></i> Evaluasi Otomatis
+                                </button>
+                                <button type="button" class="btn btn-outline-warning" onclick="evaluateQuotation(<?= $quotation->id_quotation ?>)">
+                                    <i class="fa fa-edit"></i> Evaluasi Manual
                                 </button>
                             <?php endif; ?>
                             
@@ -547,6 +550,122 @@ function get_score_badge($score) {
     </div>
 </div>
 
+<!-- Negotiation Integration -->
+<?php if (isset($quotation->id_tender)): ?>
+    <?php 
+    // Load negotiation integration if available
+    if (file_exists(APPPATH . 'models/M_negotiation.php')) {
+        $CI =& get_instance();
+        $CI->load->model('M_negotiation');
+        
+        // Check if negotiation can be started for this tender
+        $can_start_negotiation = $CI->M_negotiation->can_start_negotiation($quotation->id_tender);
+        
+        // Get existing negotiations for this tender
+        $existing_negotiations = $CI->M_negotiation->get_by_tender($quotation->id_tender);
+    } else {
+        $can_start_negotiation = ['can_start' => false, 'reason' => 'Negotiation module not available'];
+        $existing_negotiations = [];
+    }
+    ?>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-info">
+                <div class="card-header bg-light">
+                    <h4 class="card-title text-info">
+                        <i class="fas fa-handshake"></i> Negotiation Status
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <?php if (!empty($existing_negotiations)): ?>
+                        <!-- Existing Negotiations -->
+                        <div class="alert alert-info">
+                            <h6><i class="fas fa-info-circle"></i> Active Negotiations Found</h6>
+                            <p class="mb-0">This tender already has negotiation processes in progress.</p>
+                        </div>
+                        
+                        <?php foreach ($existing_negotiations as $negotiation): ?>
+                            <div class="card mb-2">
+                                <div class="card-body p-3">
+                                    <div class="row align-items-center">
+                                        <div class="col-md-6">
+                                            <h6 class="mb-1">
+                                                <a href="<?= base_url('tender_negotiation/detail/' . $negotiation->id_negotiation) ?>" class="text-decoration-none">
+                                                    <?= $negotiation->negotiation_title ?>
+                                                </a>
+                                            </h6>
+                                            <small class="text-muted"><?= $negotiation->id_negotiation ?></small>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <span class="badge badge-<?= $negotiation->status === 'active' ? 'success' : ($negotiation->status === 'completed' ? 'info' : 'secondary') ?>">
+                                                <?= ucfirst($negotiation->status) ?>
+                                            </span>
+                                        </div>
+                                        <div class="col-md-3 text-right">
+                                            <small class="text-muted">
+                                                <?= $negotiation->total_participants ?> participants
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                        
+                    <?php elseif ($can_start_negotiation['can_start']): ?>
+                        <!-- Can Start Negotiation -->
+                        <div class="alert alert-success">
+                            <h6><i class="fas fa-check-circle"></i> Ready for Negotiation</h6>
+                            <p class="mb-0">This quotation's tender has completed evaluation and is ready to start the negotiation process with top-performing vendors.</p>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-8">
+                                <h6>What happens when you start negotiation:</h6>
+                                <ul class="mb-0">
+                                    <li>Select top performing vendors from evaluation results</li>
+                                    <li>Send negotiation invitations to selected vendors</li>
+                                    <li>Facilitate multi-round price and terms negotiation</li>
+                                    <li>Track and analyze vendor responses</li>
+                                    <li>Achieve better pricing and contract terms</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-4 text-center">
+                                <a href="<?= base_url('tender_negotiation/create/' . $quotation->id_tender) ?>" 
+                                   class="btn btn-success btn-lg">
+                                    <i class="fas fa-handshake"></i><br>
+                                    Start Negotiation
+                                </a>
+                            </div>
+                        </div>
+                        
+                    <?php else: ?>
+                        <!-- Cannot Start Negotiation -->
+                        <div class="alert alert-warning">
+                            <h6><i class="fas fa-exclamation-triangle"></i> Negotiation Not Available</h6>
+                            <p class="mb-0"><strong>Reason:</strong> <?= $can_start_negotiation['reason'] ?></p>
+                        </div>
+                        
+                        <?php if (strpos($can_start_negotiation['reason'], 'evaluation') !== false): ?>
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6>To enable negotiation:</h6>
+                                    <ol class="mb-0">
+                                        <li>Complete quotation evaluation for all vendors</li>
+                                        <li>Update tender status to "evaluation_completed"</li>
+                                        <li>Ensure at least 2 qualified vendors participated</li>
+                                        <li>Return to this page to start negotiation process</li>
+                                    </ol>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
+
 <!-- Activity Log -->
 <div class="row">
     <div class="col-12">
@@ -669,6 +788,41 @@ $(document).ready(function() {
         evaluateQuotation(<?= $quotation->id_quotation ?>);
     }
 });
+
+function autoEvaluateQuotation(id) {
+    if (confirm('Apakah Anda yakin ingin melakukan evaluasi otomatis berdasarkan algoritma sistem?')) {
+        // Show loading
+        $('button').prop('disabled', true);
+        $('body').append('<div id="loading" class="text-center"><i class="fa fa-spinner fa-spin fa-2x"></i> Menghitung evaluasi...</div>');
+        
+        $.ajax({
+            url: '<?= base_url("quotation/auto_evaluate") ?>',
+            type: 'POST',
+            data: { id_quotation: id },
+            dataType: 'json',
+            success: function(response) {
+                $('#loading').remove();
+                $('button').prop('disabled', false);
+                
+                if (response.status === 'success') {
+                    alert('Evaluasi otomatis berhasil!\n\n' +
+                          'Technical Score: ' + response.data.technical_score + '\n' +
+                          'Financial Score: ' + response.data.financial_score + '\n' +
+                          'Vendor Score: ' + response.data.vendor_score + '\n' +
+                          'Total Score: ' + response.data.total_score);
+                    location.reload();
+                } else {
+                    alert('Error: ' + response.message);
+                }
+            },
+            error: function() {
+                $('#loading').remove();
+                $('button').prop('disabled', false);
+                alert('Terjadi kesalahan saat melakukan evaluasi otomatis');
+            }
+        });
+    }
+}
 
 function evaluateQuotation(id) {
     $('#modal_evaluation').modal('show');
