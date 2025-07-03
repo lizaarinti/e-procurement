@@ -795,24 +795,82 @@
         });
     }
 
-    function generateTenderFromInvestasi(idEncrypted) {
-        if (confirm('Apakah Anda yakin ingin generate Public Tender dari PR Investasi ini?')) {
-            $.ajax({
-                url: base_url + 'Purchase_request/generate_tender_from_investasi/' + idEncrypted,
-                type: 'POST',
-                dataType: 'json',
-                success: function(response) {
-                    if (response.status === 'success') {
-                        alert(response.message + '\\nTender Number: ' + response.data.tender_number);
-                        location.reload();
-                    } else {
-                        alert('Error: ' + response.message);
-                    }
-                },
-                error: function() {
-                    alert('Terjadi kesalahan sistem');
-                }
-            });
-        }
+    // Global variable to store current PR ID
+    var currentPrInvestasiId = null;
+
+    // Function to show the modal instead of confirm()
+    function showGenerateTenderModal(idEncrypted) {
+        currentPrInvestasiId = idEncrypted;
+        $('#generateTenderModal').modal('show');
     }
+
+    // Legacy function for backward compatibility (if still called somewhere)
+    function generateTenderFromInvestasi(idEncrypted) {
+        showGenerateTenderModal(idEncrypted);
+    }
+
+    // Modal confirmation handler
+    $(document).ready(function() {
+        $('#confirmGenerateTender').click(function() {
+            if (currentPrInvestasiId) {
+                var $button = $(this);
+                $button.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Generating...');
+                
+                $.ajax({
+                    url: base_url + 'Purchase_request_investasi/generate_tender_from_investasi',
+                    type: 'POST',
+                    data: {
+                        id_pengajuan_pembelian_investasi: currentPrInvestasiId
+                    },
+                    dataType: 'json',
+                    success: function(response) {
+                        $('#generateTenderModal').modal('hide');
+                        
+                        if (response.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Public Tender Berhasil Dibuat!',
+                                html: '<p>' + response.message + '</p>' +
+                                      '<div class="alert alert-info mt-3">' +
+                                      '<strong>Tender Number:</strong> ' + response.tender_number + '<br>' +
+                                      '<strong>Submission Deadline:</strong> ' + response.submission_deadline +
+                                      '</div>',
+                                showConfirmButton: true,
+                                confirmButtonText: 'OK'
+                            }).then(() => {
+                                // Reload table to show updated status
+                                if (typeof table_investasi !== 'undefined' && table_investasi) {
+                                    table_investasi.ajax.reload(null, false);
+                                }
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error!',
+                                text: response.message || 'Terjadi kesalahan saat generate tender'
+                            });
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        $('#generateTenderModal').modal('hide');
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Kesalahan Sistem!',
+                            text: 'Terjadi kesalahan saat menghubungi server: ' + error
+                        });
+                    },
+                    complete: function() {
+                        $button.prop('disabled', false).html('<i class="fa fa-bullhorn"></i> Generate Public Tender');
+                        currentPrInvestasiId = null;
+                    }
+                });
+            }
+        });
+
+        // Reset modal when closed
+        $('#generateTenderModal').on('hidden.bs.modal', function() {
+            currentPrInvestasiId = null;
+            $('#confirmGenerateTender').prop('disabled', false).html('<i class="fa fa-bullhorn"></i> Generate Public Tender');
+        });
+    });
 </script>

@@ -1,10 +1,32 @@
+<!-- Page Header -->
+<div class="row">
+    <div class="col-12">
+        <div class="page-title-box">
+            <div class="page-title-right">
+                <ol class="breadcrumb m-0">
+                    <li class="breadcrumb-item">
+                        <a href="<?= base_url('vendor_negotiation') ?>">My Negotiations</a>
+                    </li>
+                    <li class="breadcrumb-item">
+                        <a href="<?= base_url('vendor_negotiation/detail/' . $round->id_negotiation) ?>">Negotiation Detail</a>
+                    </li>
+                    <li class="breadcrumb-item active">Round <?= $round->round_number ?></li>
+                </ol>
+            </div>
+            <h4 class="page-title">
+                <i class="fe-rotate-cw mr-1"></i> Round <?= $round->round_number ?>: <?= $round->title ?>
+            </h4>
+        </div>
+    </div>
+</div>
+
 <div class="row">
     <div class="col-md-8">
         <!-- Round Information -->
         <div class="card">
             <div class="card-header">
                 <h3 class="card-title">
-                    <i class="fas fa-circle-notch"></i> Round <?= $round->round_number ?>: <?= $round->title ?>
+                    <i class="fe-rotate-cw"></i> Round <?= $round->round_number ?>: <?= $round->title ?>
                 </h3>
                 <div class="card-tools">
                     <span class="badge badge-<?= $round->status === 'active' ? 'success' : ($round->status === 'completed' ? 'info' : 'secondary') ?>">
@@ -29,7 +51,7 @@
                                 <td class="<?= strtotime($round->deadline) < time() ? 'text-danger' : '' ?>">
                                     <?= date('d/m/Y H:i', strtotime($round->deadline)) ?>
                                     <?php if (strtotime($round->deadline) < time()): ?>
-                                        <i class="fas fa-exclamation-triangle text-danger"></i>
+                                        <i class="fe-alert-triangle text-danger"></i>
                                     <?php endif; ?>
                                 </td>
                             </tr>
@@ -71,7 +93,7 @@
         <div class="card">
             <div class="card-header">
                 <h3 class="card-title">
-                    <i class="fas fa-edit"></i> Your Response
+                    <i class="fe-edit"></i> Your Response
                     <?php if ($vendor_response): ?>
                         <span class="badge badge-<?= $vendor_response->status === 'submitted' ? 'success' : ($vendor_response->status === 'draft' ? 'warning' : 'info') ?>">
                             <?= ucfirst($vendor_response->status) ?>

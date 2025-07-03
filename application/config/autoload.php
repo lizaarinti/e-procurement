@@ -90,7 +90,7 @@ $autoload['drivers'] = array();
 |	$autoload['helper'] = array('url', 'file');
 */
 // $autoload['helper'] = array('url', 'form', 'file', 'security', 'jms', 'date', 'tgl_indo','rupiah_helper');
-$autoload['helper'] = array('url', 'form', 'file', 'security', 'jms', 'date', 'tgl_indo','rupiah_helper','terbilang_helper','log_helper');
+$autoload['helper'] = array('url', 'form', 'file', 'security', 'jms', 'date', 'tgl_indo','rupiah_helper','terbilang_helper','log_helper','vendor_helper');
 
 /*
 | -------------------------------------------------------------------

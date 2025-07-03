@@ -1,10 +1,29 @@
+<!-- Page Header -->
+<div class="row">
+    <div class="col-12">
+        <div class="page-title-box">
+            <div class="page-title-right">
+                <ol class="breadcrumb m-0">
+                    <li class="breadcrumb-item">
+                        <a href="<?= base_url('vendor_negotiation') ?>">My Negotiations</a>
+                    </li>
+                    <li class="breadcrumb-item active">Negotiation Detail</li>
+                </ol>
+            </div>
+            <h4 class="page-title">
+                <i class="fe-handshake mr-1"></i> <?= $negotiation->negotiation_title ?>
+            </h4>
+        </div>
+    </div>
+</div>
+
 <div class="row">
     <div class="col-md-8">
         <!-- Negotiation Overview -->
         <div class="card">
             <div class="card-header">
                 <h3 class="card-title">
-                    <i class="fas fa-handshake"></i> <?= $negotiation->negotiation_title ?>
+                    <i class="fe-handshake"></i> <?= $negotiation->negotiation_title ?>
                 </h3>
                 <div class="card-tools">
                     <span class="badge badge-<?= $negotiation->status === 'active' ? 'success' : ($negotiation->status === 'completed' ? 'info' : 'secondary') ?>">
@@ -77,27 +96,27 @@
                 <?php if ($participant->participation_status === 'invited'): ?>
                     <div class="mt-4">
                         <div class="alert alert-warning">
-                            <i class="fas fa-exclamation-triangle"></i>
+                            <i class="fe-alert-triangle"></i>
                             You have been invited to participate in this negotiation. Please respond to the invitation.
                         </div>
                         <button class="btn btn-success" onclick="respondInvitation('accept')">
-                            <i class="fas fa-check"></i> Accept Invitation
+                            <i class="fe-check"></i> Accept Invitation
                         </button>
                         <button class="btn btn-danger" onclick="respondInvitation('decline')">
-                            <i class="fas fa-times"></i> Decline Invitation
+                            <i class="fe-x"></i> Decline Invitation
                         </button>
                     </div>
                 <?php elseif ($participant->participation_status === 'accepted'): ?>
                     <div class="mt-4">
                         <button class="btn btn-primary" onclick="sendMessage()">
-                            <i class="fas fa-envelope"></i> Send Message
+                            <i class="fe-mail"></i> Send Message
                         </button>
                         <button class="btn btn-warning" onclick="sendClarification()">
-                            <i class="fas fa-question-circle"></i> Request Clarification
+                            <i class="fe-help-circle"></i> Request Clarification
                         </button>
                         <?php if ($unread_count > 0): ?>
                             <button class="btn btn-info" onclick="markMessagesRead()">
-                                <i class="fas fa-eye"></i> Mark Messages as Read
+                                <i class="fe-eye"></i> Mark Messages as Read
                             </button>
                         <?php endif; ?>
                     </div>
@@ -109,7 +128,7 @@
         <div class="card">
             <div class="card-header">
                 <h3 class="card-title">
-                    <i class="fas fa-list"></i> Negotiation Rounds
+                    <i class="fe-list"></i> Negotiation Rounds
                 </h3>
             </div>
             <div class="card-body">
@@ -148,18 +167,18 @@
                                 <div class="btn-group btn-group-sm">
                                     <a href="<?= base_url('vendor_negotiation/round_detail/' . $round->id_round) ?>" 
                                        class="btn btn-outline-primary">
-                                        <i class="fas fa-eye"></i> View Round
+                                        <i class="fe-eye"></i> View Round
                                     </a>
                                     
                                     <?php if ($round->status === 'active' && $participant->participation_status === 'accepted'): ?>
                                         <?php if (!$round->response_status || $round->response_status === 'draft'): ?>
                                             <a href="<?= base_url('vendor_negotiation/round_detail/' . $round->id_round) ?>" 
                                                class="btn btn-outline-success">
-                                                <i class="fas fa-edit"></i> Submit Response
+                                                <i class="fe-edit"></i> Submit Response
                                             </a>
                                         <?php elseif ($round->response_status === 'submitted'): ?>
                                             <span class="btn btn-outline-info disabled">
-                                                <i class="fas fa-check"></i> Response Submitted
+                                                <i class="fe-check"></i> Response Submitted
                                             </span>
                                         <?php endif; ?>
                                     <?php endif; ?>
@@ -168,7 +187,7 @@
                                 <?php if ($round->response_submitted_at): ?>
                                     <div class="mt-2">
                                         <small class="text-muted">
-                                            <i class="fas fa-clock"></i> Response submitted: 
+                                            <i class="fe-clock"></i> Response submitted: 
                                             <?= date('d/m/Y H:i', strtotime($round->response_submitted_at)) ?>
                                         </small>
                                     </div>
@@ -178,7 +197,7 @@
                     <?php endforeach; ?>
                 <?php else: ?>
                     <div class="alert alert-info">
-                        <i class="fas fa-info-circle"></i>
+                        <i class="fe-info"></i>
                         No rounds have been created yet.
                     </div>
                 <?php endif; ?>
@@ -191,7 +210,7 @@
         <div class="card">
             <div class="card-header">
                 <h3 class="card-title">
-                    <i class="fas fa-comments"></i> Messages
+                    <i class="fe-message-circle"></i> Messages
                     <?php if ($unread_count > 0): ?>
                         <span class="badge badge-danger"><?= $unread_count ?></span>
                     <?php endif; ?>
@@ -202,7 +221,7 @@
             </div>
             <div class="card-footer">
                 <button class="btn btn-sm btn-primary btn-block" onclick="showAllMessages()">
-                    <i class="fas fa-envelope"></i> View All Messages
+                    <i class="fe-mail"></i> View All Messages
                 </button>
             </div>
         </div>
@@ -211,7 +230,7 @@
         <div class="card">
             <div class="card-header">
                 <h3 class="card-title">
-                    <i class="fas fa-chart-bar"></i> Your Performance
+                    <i class="fe-bar-chart-2"></i> Your Performance
                 </h3>
             </div>
             <div class="card-body">
@@ -240,15 +259,15 @@
         <div class="card">
             <div class="card-header">
                 <h3 class="card-title">
-                    <i class="fas fa-info-circle"></i> Important Notes
+                    <i class="fe-info"></i> Important Notes
                 </h3>
             </div>
             <div class="card-body">
                 <ul class="list-unstyled">
-                    <li><i class="fas fa-clock text-warning"></i> Always submit responses before deadline</li>
-                    <li><i class="fas fa-envelope text-info"></i> Check messages regularly for updates</li>
-                    <li><i class="fas fa-question-circle text-primary"></i> Use clarification requests when needed</li>
-                    <li><i class="fas fa-file-alt text-success"></i> Provide complete documentation</li>
+                    <li><i class="fe-clock text-warning"></i> Always submit responses before deadline</li>
+                    <li><i class="fe-mail text-info"></i> Check messages regularly for updates</li>
+                    <li><i class="fe-help-circle text-primary"></i> Use clarification requests when needed</li>
+                    <li><i class="fe-file-text text-success"></i> Provide complete documentation</li>
                 </ul>
             </div>
         </div>
@@ -328,7 +347,7 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary">
-                        <i class="fas fa-paper-plane"></i> Send Message
+                        <i class="fe-send"></i> Send Message
                     </button>
                 </div>
             </form>
@@ -378,14 +397,14 @@ function respondInvitation(response) {
     
     if (response === 'accept') {
         $('#invitation_alert').removeClass('alert-danger').addClass('alert-success');
-        $('#invitation_alert').html('<i class="fas fa-check-circle"></i> You are accepting this negotiation invitation.');
+        $('#invitation_alert').html('<i class="fe-check-circle"></i> You are accepting this negotiation invitation.');
         $('#invitation_confirm_btn').removeClass('btn-danger').addClass('btn-success');
-        $('#invitation_confirm_btn').html('<i class="fas fa-check"></i> Accept Invitation');
+        $('#invitation_confirm_btn').html('<i class="fe-check"></i> Accept Invitation');
     } else {
         $('#invitation_alert').removeClass('alert-success').addClass('alert-danger');
-        $('#invitation_alert').html('<i class="fas fa-times-circle"></i> You are declining this negotiation invitation.');
+        $('#invitation_alert').html('<i class="fe-x-circle"></i> You are declining this negotiation invitation.');
         $('#invitation_confirm_btn').removeClass('btn-success').addClass('btn-danger');
-        $('#invitation_confirm_btn').html('<i class="fas fa-times"></i> Decline Invitation');
+        $('#invitation_confirm_btn').html('<i class="fe-x"></i> Decline Invitation');
     }
     
     $('#respondInvitationModal').modal('show');

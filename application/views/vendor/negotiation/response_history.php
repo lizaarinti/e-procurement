@@ -1,14 +1,36 @@
+<!-- Page Header -->
+<div class="row">
+    <div class="col-12">
+        <div class="page-title-box">
+            <div class="page-title-right">
+                <ol class="breadcrumb m-0">
+                    <li class="breadcrumb-item">
+                        <a href="<?= base_url('vendor_negotiation') ?>">My Negotiations</a>
+                    </li>
+                    <li class="breadcrumb-item">
+                        <a href="<?= base_url('vendor_negotiation/detail/' . $negotiation->id_negotiation) ?>">Negotiation Detail</a>
+                    </li>
+                    <li class="breadcrumb-item active">Response History</li>
+                </ol>
+            </div>
+            <h4 class="page-title">
+                <i class="fe-clock mr-1"></i> Response History
+            </h4>
+        </div>
+    </div>
+</div>
+
 <div class="row">
     <div class="col-md-12">
         <div class="card">
             <div class="card-header">
                 <h3 class="card-title">
-                    <i class="fas fa-history"></i> Response History - <?= $negotiation->negotiation_title ?>
+                    <i class="fe-clock"></i> Response History - <?= $negotiation->negotiation_title ?>
                 </h3>
                 <div class="card-tools">
                     <a href="<?= base_url('vendor_negotiation/detail/' . $negotiation->id_negotiation) ?>" 
                        class="btn btn-secondary btn-sm">
-                        <i class="fas fa-arrow-left"></i> Back to Negotiation
+                        <i class="fe-arrow-left"></i> Back to Negotiation
                     </a>
                 </div>
             </div>
@@ -23,10 +45,10 @@
                             </div>
                             
                             <div>
-                                <i class="fas fa-reply bg-<?= $response->status === 'accepted' ? 'success' : ($response->status === 'rejected' ? 'danger' : 'info') ?>"></i>
+                                <i class="fe-message-circle bg-<?= $response->status === 'accepted' ? 'success' : ($response->status === 'rejected' ? 'danger' : 'info') ?>"></i>
                                 <div class="timeline-item">
                                     <span class="time">
-                                        <i class="fas fa-clock"></i> <?= date('H:i', strtotime($response->submitted_at)) ?>
+                                        <i class="fe-clock"></i> <?= date('H:i', strtotime($response->submitted_at)) ?>
                                     </span>
                                     
                                     <h3 class="timeline-header">
@@ -90,20 +112,20 @@
                                     
                                     <div class="timeline-footer">
                                         <button class="btn btn-sm btn-outline-primary" onclick="viewResponseDetail('<?= $response->id_response ?>')">
-                                            <i class="fas fa-eye"></i> View Details
+                                            <i class="fe-eye"></i> View Details
                                         </button>
                                         
                                         <?php if ($response->revised_financial_proposal): ?>
                                             <a href="<?= base_url('uploads/negotiation/responses/' . $response->revised_financial_proposal) ?>" 
                                                target="_blank" class="btn btn-sm btn-outline-info">
-                                                <i class="fas fa-file-pdf"></i> Financial Proposal
+                                                <i class="fe-file-text"></i> Financial Proposal
                                             </a>
                                         <?php endif; ?>
                                         
                                         <?php if ($response->revised_technical_proposal): ?>
                                             <a href="<?= base_url('uploads/negotiation/responses/' . $response->revised_technical_proposal) ?>" 
                                                target="_blank" class="btn btn-sm btn-outline-success">
-                                                <i class="fas fa-file-alt"></i> Technical Proposal
+                                                <i class="fe-file-text"></i> Technical Proposal
                                             </a>
                                         <?php endif; ?>
                                         
@@ -112,12 +134,12 @@
                                             <?php if ($docs && is_array($docs)): ?>
                                                 <div class="btn-group">
                                                     <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-toggle="dropdown">
-                                                        <i class="fas fa-paperclip"></i> Documents (<?= count($docs) ?>)
+                                                        <i class="fe-paperclip"></i> Documents (<?= count($docs) ?>)
                                                     </button>
                                                     <div class="dropdown-menu">
                                                         <?php foreach ($docs as $doc): ?>
                                                             <a class="dropdown-item" href="<?= base_url('uploads/negotiation/responses/' . $doc) ?>" target="_blank">
-                                                                <i class="fas fa-file"></i> <?= $doc ?>
+                                                                <i class="fe-file"></i> <?= $doc ?>
                                                             </a>
                                                         <?php endforeach; ?>
                                                     </div>
@@ -130,11 +152,11 @@
                         <?php endforeach; ?>
                         
                         <div>
-                            <i class="fas fa-flag bg-gray"></i>
+                            <i class="fe-flag bg-gray"></i>
                         </div>
                     <?php else: ?>
                         <div class="alert alert-info">
-                            <i class="fas fa-info-circle"></i>
+                            <i class="fe-info"></i>
                             You haven't submitted any responses yet.
                         </div>
                     <?php endif; ?>
@@ -149,7 +171,7 @@
     <div class="col-md-3">
         <div class="info-box bg-info">
             <span class="info-box-icon">
-                <i class="fas fa-reply"></i>
+                <i class="fe-message-circle"></i>
             </span>
             <div class="info-box-content">
                 <span class="info-box-text">Total Responses</span>
@@ -161,7 +183,7 @@
     <div class="col-md-3">
         <div class="info-box bg-success">
             <span class="info-box-icon">
-                <i class="fas fa-check"></i>
+                <i class="fe-check"></i>
             </span>
             <div class="info-box-content">
                 <span class="info-box-text">Accepted</span>
@@ -173,7 +195,7 @@
     <div class="col-md-3">
         <div class="info-box bg-warning">
             <span class="info-box-icon">
-                <i class="fas fa-dollar-sign"></i>
+                <i class="fe-dollar-sign"></i>
             </span>
             <div class="info-box-content">
                 <span class="info-box-text">Best Price</span>
@@ -191,7 +213,7 @@
     <div class="col-md-3">
         <div class="info-box bg-danger">
             <span class="info-box-icon">
-                <i class="fas fa-percentage"></i>
+                <i class="fe-percent"></i>
             </span>
             <div class="info-box-content">
                 <span class="info-box-text">Best Discount</span>
@@ -229,7 +251,7 @@
 <script>
 function viewResponseDetail(responseId) {
     $('#responseDetailModal').modal('show');
-    $('#responseDetailContent').html('<div class="text-center"><i class="fas fa-spinner fa-spin"></i> Loading...</div>');
+    $('#responseDetailContent').html('<div class="text-center"><i class="fe-loader"></i> Loading...</div>');
     
     // Simulate loading response details
     setTimeout(() => {

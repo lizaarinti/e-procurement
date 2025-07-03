@@ -10,6 +10,18 @@ $route['vendor_quotation/create/(:num)'] = 'vendor_quotation/create/$1';
 $route['vendor_quotation/store/(:num)'] = 'vendor_quotation/store/$1';
 $route['vendor_quotation/submit/(:num)'] = 'vendor_quotation/submit/$1';
 
+// Vendor negotiation routes
+$route['vendor_negotiation'] = 'vendor_negotiation/index';
+$route['vendor_negotiation/detail/(:any)'] = 'vendor_negotiation/detail/$1';
+$route['vendor_negotiation/round_detail/(:any)'] = 'vendor_negotiation/round_detail/$1';
+$route['vendor_negotiation/response_history/(:any)'] = 'vendor_negotiation/response_history/$1';
+$route['vendor_negotiation/respond_invitation'] = 'vendor_negotiation/respond_invitation';
+$route['vendor_negotiation/submit_response'] = 'vendor_negotiation/submit_response';
+$route['vendor_negotiation/send_message'] = 'vendor_negotiation/send_message';
+$route['vendor_negotiation/send_clarification'] = 'vendor_negotiation/send_clarification';
+$route['vendor_negotiation/get_messages/(:any)'] = 'vendor_negotiation/get_messages/$1';
+$route['vendor_negotiation/mark_messages_read/(:any)'] = 'vendor_negotiation/mark_messages_read/$1';
+
 /*
 | -------------------------------------------------------------------------
 | URI ROUTING

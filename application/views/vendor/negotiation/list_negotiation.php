@@ -1,49 +1,116 @@
+<!-- Page Header -->
 <div class="row">
+    <div class="col-12">
+        <div class="page-title-box">
+            <div class="page-title-right">
+                <ol class="breadcrumb m-0">
+                    <li class="breadcrumb-item">
+                        <a href="<?= base_url('vendor_tender') ?>">Dashboard</a>
+                    </li>
+                    <li class="breadcrumb-item active">My Negotiations</li>
+                </ol>
+            </div>
+            <h4 class="page-title">
+                <i class="fe-message-square mr-1"></i> My Negotiations
+            </h4>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
     <!-- Statistics Cards -->
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-info">
-            <div class="inner">
-                <h3><?= $statistics->total_negotiations ?? 0 ?></h3>
-                <p>Total Negotiations</p>
-            </div>
-            <div class="icon">
-                <i class="fas fa-handshake"></i>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-success">
-            <div class="inner">
-                <h3><?= $statistics->active_negotiations ?? 0 ?></h3>
-                <p>Active Negotiations</p>
-            </div>
-            <div class="icon">
-                <i class="fas fa-play-circle"></i>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-warning">
-            <div class="inner">
-                <h3><?= $statistics->accepted_invitations ?? 0 ?></h3>
-                <p>Accepted Invitations</p>
-            </div>
-            <div class="icon">
-                <i class="fas fa-check-circle"></i>
+    <div class="col-lg-3 col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-8">
+                        <h5 class="text-muted fw-normal mt-0 text-truncate">Total Negotiations</h5>
+                        <h3 class="my-2 py-1"><?= $statistics->total_negotiations ?? 0 ?></h3>
+                        <p class="mb-0 text-muted">
+                            <span class="text-info me-2"><i class="fe-handshake"></i></span>
+                            All negotiations
+                        </p>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-end">
+                            <div class="bg-info rounded-circle" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fa fa-handshake text-white" style="font-size: 24px;"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
     
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-danger">
-            <div class="inner">
-                <h3><?= $statistics->total_responses ?? 0 ?></h3>
-                <p>Total Responses</p>
+    <div class="col-lg-3 col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-8">
+                        <h5 class="text-muted fw-normal mt-0 text-truncate">Active Negotiations</h5>
+                        <h3 class="my-2 py-1"><?= $statistics->active_negotiations ?? 0 ?></h3>
+                        <p class="mb-0 text-muted">
+                            <span class="text-success me-2"><i class="fe-play-circle"></i></span>
+                            Currently active
+                        </p>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-end">
+                            <div class="bg-success rounded-circle" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fe-play-circle text-white" style="font-size: 24px;"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div class="icon">
-                <i class="fas fa-reply"></i>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-8">
+                        <h5 class="text-muted fw-normal mt-0 text-truncate">Accepted Invitations</h5>
+                        <h3 class="my-2 py-1"><?= $statistics->accepted_invitations ?? 0 ?></h3>
+                        <p class="mb-0 text-muted">
+                            <span class="text-warning me-2"><i class="fe-check-circle"></i></span>
+                            Invitations accepted
+                        </p>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-end">
+                            <div class="bg-warning rounded-circle" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fe-check-circle text-white" style="font-size: 24px;"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-8">
+                        <h5 class="text-muted fw-normal mt-0 text-truncate">Total Responses</h5>
+                        <h3 class="my-2 py-1"><?= $statistics->total_responses ?? 0 ?></h3>
+                        <p class="mb-0 text-muted">
+                            <span class="text-danger me-2"><i class="fe-message-circle"></i></span>
+                            Responses submitted
+                        </p>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-end">
+                            <div class="bg-danger rounded-circle" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fe-message-circle text-white" style="font-size: 24px;"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -55,7 +122,7 @@
         <div class="card">
             <div class="card-header">
                 <h3 class="card-title">
-                    <i class="fas fa-list"></i> My Negotiations
+                    <i class="fe-list"></i> My Negotiations
                 </h3>
             </div>
             <div class="card-body">
@@ -89,16 +156,16 @@
                                 <div class="row">
                                     <div class="col-md-6">
                                         <small class="text-muted">
-                                            <i class="fas fa-calendar"></i> 
+                                            <i class="fe-calendar"></i> 
                                             <?= date('d/m/Y H:i', strtotime($negotiation->start_date)) ?> - 
                                             <?= date('d/m/Y H:i', strtotime($negotiation->deadline)) ?>
                                         </small>
                                     </div>
                                     <div class="col-md-6 text-right">
                                         <small class="text-muted">
-                                            <i class="fas fa-reply"></i> <?= $negotiation->total_responses ?> responses
+                                            <i class="fe-message-circle"></i> <?= $negotiation->total_responses ?> responses
                                             <?php if ($negotiation->initial_rank): ?>
-                                                | <i class="fas fa-trophy"></i> Rank #<?= $negotiation->initial_rank ?>
+                                                | <i class="fe-award"></i> Rank #<?= $negotiation->initial_rank ?>
                                             <?php endif; ?>
                                         </small>
                                     </div>
@@ -108,24 +175,24 @@
                                     <div class="btn-group btn-group-sm">
                                         <a href="<?= base_url('vendor_negotiation/detail/' . $negotiation->id_negotiation) ?>" 
                                            class="btn btn-outline-primary">
-                                            <i class="fas fa-eye"></i> View Details
+                                            <i class="fe-eye"></i> View Details
                                         </a>
                                         
                                         <?php if ($negotiation->participation_status === 'invited'): ?>
                                             <button class="btn btn-outline-success" 
                                                     onclick="respondInvitation('<?= $negotiation->id_negotiation ?>', 'accept')">
-                                                <i class="fas fa-check"></i> Accept
+                                                <i class="fe-check"></i> Accept
                                             </button>
                                             <button class="btn btn-outline-danger" 
                                                     onclick="respondInvitation('<?= $negotiation->id_negotiation ?>', 'decline')">
-                                                <i class="fas fa-times"></i> Decline
+                                                <i class="fe-x"></i> Decline
                                             </button>
                                         <?php endif; ?>
                                         
                                         <?php if ($negotiation->participation_status === 'accepted' && $negotiation->status === 'active'): ?>
                                             <a href="<?= base_url('vendor_negotiation/response_history/' . $negotiation->id_negotiation) ?>" 
                                                class="btn btn-outline-info">
-                                                <i class="fas fa-history"></i> Response History
+                                                <i class="fe-clock"></i> Response History
                                             </a>
                                         <?php endif; ?>
                                     </div>
@@ -135,7 +202,7 @@
                     <?php endforeach; ?>
                 <?php else: ?>
                     <div class="alert alert-info">
-                        <i class="fas fa-info-circle"></i>
+                        <i class="fe-info"></i>
                         You haven't been invited to any negotiations yet.
                     </div>
                 <?php endif; ?>
@@ -148,7 +215,7 @@
         <div class="card">
             <div class="card-header">
                 <h3 class="card-title">
-                    <i class="fas fa-envelope"></i> Recent Messages
+                    <i class="fe-mail"></i> Recent Messages
                 </h3>
             </div>
             <div class="card-body" style="max-height: 300px; overflow-y: auto;">
@@ -180,19 +247,19 @@
         <div class="card">
             <div class="card-header">
                 <h3 class="card-title">
-                    <i class="fas fa-bolt"></i> Quick Actions
+                    <i class="fe-zap"></i> Quick Actions
                 </h3>
             </div>
             <div class="card-body">
                 <div class="d-grid gap-2">
                     <button class="btn btn-primary btn-block" onclick="refreshNotifications()">
-                        <i class="fas fa-bell"></i> Check Notifications
+                        <i class="fe-bell"></i> Check Notifications
                     </button>
                     <button class="btn btn-info btn-block" onclick="viewActiveNegotiations()">
-                        <i class="fas fa-eye"></i> View Active Negotiations
+                        <i class="fe-eye"></i> View Active Negotiations
                     </button>
                     <a href="<?= base_url('vendor_quotation') ?>" class="btn btn-secondary btn-block">
-                        <i class="fas fa-file-alt"></i> My Quotations
+                        <i class="fe-file-text"></i> My Quotations
                     </a>
                 </div>
             </div>
@@ -246,14 +313,14 @@ function respondInvitation(negotiationId, response) {
     
     if (response === 'accept') {
         $('#invitation_alert').removeClass('alert-danger').addClass('alert-success');
-        $('#invitation_alert').html('<i class="fas fa-check-circle"></i> You are accepting this negotiation invitation.');
+        $('#invitation_alert').html('<i class="fe-check-circle"></i> You are accepting this negotiation invitation.');
         $('#invitation_confirm_btn').removeClass('btn-danger').addClass('btn-success');
-        $('#invitation_confirm_btn').html('<i class="fas fa-check"></i> Accept Invitation');
+        $('#invitation_confirm_btn').html('<i class="fe-check"></i> Accept Invitation');
     } else {
         $('#invitation_alert').removeClass('alert-success').addClass('alert-danger');
-        $('#invitation_alert').html('<i class="fas fa-times-circle"></i> You are declining this negotiation invitation.');
+        $('#invitation_alert').html('<i class="fe-x-circle"></i> You are declining this negotiation invitation.');
         $('#invitation_confirm_btn').removeClass('btn-success').addClass('btn-danger');
-        $('#invitation_confirm_btn').html('<i class="fas fa-times"></i> Decline Invitation');
+        $('#invitation_confirm_btn').html('<i class="fe-x"></i> Decline Invitation');
     }
     
     $('#respondInvitationModal').modal('show');
@@ -311,7 +378,7 @@ function viewActiveNegotiations() {
     if (!$('#resetFilterBtn').length) {
         $('.card-header').first().append(
             '<button id="resetFilterBtn" class="btn btn-sm btn-outline-secondary float-right ml-2" onclick="resetFilter()">' +
-            '<i class="fas fa-undo"></i> Show All' +
+            '<i class="fe-refresh-cw"></i> Show All' +
             '</button>'
         );
     }

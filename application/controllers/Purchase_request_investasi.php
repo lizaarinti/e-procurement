@@ -14,6 +14,7 @@ class Purchase_request_investasi extends CI_Controller
         $this->load->model('M_pengajuan_pembelian_non_investasi', 'purchase_request');
         $this->load->model('M_keekonomian', 'keekonomian');
         $this->load->model('M_pengajuan_pembelian_investasi_file', 'pbif');
+        $this->load->model('M_tender', 'tender');
         $this->load->model('App');
         $this->load->library('upload');
     }
@@ -132,14 +133,23 @@ class Purchase_request_investasi extends CI_Controller
                 $actions = '<a href="javascript:void(0)" onclick="show_approval_direktur(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\')" class="btn-xs btn-success waves-effect waves-light"><i class="fas fa-users"></i>Approve</a>';
             }
 
-            // TAMBAHAN BARU: Generate Tender Logic untuk Admin
+            // TAMBAHAN BARU: Generate Tender Logic untuk Admin dengan Check Existing Tender
             $generateTender = '';
             if ($role === 'Admin' && $item->is_approve_direktur == 1) {
-                $generateTender = '<button type="button" class="btn btn-success btn-xs" 
-                              onclick="generateTenderFromInvestasi(' . $id . ')" 
-                              title="Generate Public Tender">
-                              <i class="fa fa-bullhorn"></i> Generate Public Tender
-                              </button>';
+                // Check if tender already exists for this PR Investasi
+                $existing_tender = $this->tender->get_by_pr_investasi_id($item->id_pengajuan_pembelian_investasi);
+                
+                if ($existing_tender) {
+                    $generateTender = '<span class="badge badge-info" title="Tender telah dibuat">
+                                      <i class="fa fa-check-circle"></i> Tender: ' . $existing_tender->tender_number . '
+                                      </span>';
+                } else {
+                    $generateTender = '<button type="button" class="btn btn-success btn-xs" 
+                                  onclick="showGenerateTenderModal(' . $id . ')" 
+                                  title="Generate Public Tender">
+                                  <i class="fa fa-bullhorn"></i> Generate Public Tender
+                                  </button>';
+                }
             } elseif ($role === 'Admin' && $item->is_approve_direktur != 1) {
                 $generateTender = '<span class="text-muted">Belum Disetujui Direktur</span>';
             }
@@ -986,6 +996,58 @@ class Purchase_request_investasi extends CI_Controller
                     'id_encrypted' => $id,
                     'error_occurred' => true
                 ]
+            ]);
+        }
+    }
+
+    /**
+     * Generate tender from PR Investasi
+     */
+    public function generate_tender_from_investasi()
+    {
+        try {
+            $id_encrypted = $this->input->post('id_pengajuan_pembelian_investasi');
+            
+            if (empty($id_encrypted)) {
+                echo json_encode([
+                    'status' => false,
+                    'message' => 'ID pengajuan pembelian investasi tidak ditemukan'
+                ]);
+                return;
+            }
+
+            $id_pr_investasi = decrypt_url($id_encrypted);
+            
+            if (!$id_pr_investasi) {
+                echo json_encode([
+                    'status' => false,
+                    'message' => 'ID pengajuan pembelian investasi tidak valid'
+                ]);
+                return;
+            }
+
+            // Check if user has permission (Admin role)
+            if ($this->App->aplikasi()['role'] !== 'Admin') {
+                echo json_encode([
+                    'status' => false,
+                    'message' => 'Anda tidak memiliki hak akses untuk melakukan aksi ini'
+                ]);
+                return;
+            }
+
+            // Get current user ID
+            $created_by = $this->App->aplikasi()['user_id'];
+
+            // Call tender model to generate tender
+            $result = $this->tender->generate_from_pr_investasi($id_pr_investasi, $created_by);
+
+            echo json_encode($result);
+
+        } catch (Exception $e) {
+            log_message('error', 'Error in generate_tender_from_investasi: ' . $e->getMessage());
+            echo json_encode([
+                'status' => false,
+                'message' => 'Terjadi kesalahan sistem: ' . $e->getMessage()
             ]);
         }
     }

@@ -21,7 +21,7 @@
     <div class="col-md-12">
         <div class="card">
             <div class="card-header">
-                <h5 class="card-title mb-0">
+                <h5 class="card-title mb-3">
                     <i class="fas fa-list"></i> List of Negotiations
                 </h5>
                 <div class="card-tools">

@@ -267,6 +267,11 @@ class M_negotiation_message extends CI_Model
      */
     public function get_recent_messages($user_type, $user_id, $limit = 10)
     {
+        // Validate parameters
+        if (empty($user_type) || empty($user_id)) {
+            return [];
+        }
+        
         $this->db->select('
             nm.*,
             tn.negotiation_title,
@@ -283,7 +288,8 @@ class M_negotiation_message extends CI_Model
         
         // Messages for this user
         $this->db->group_start();
-        $this->db->where('(nm.recipient_type = "' . $user_type . '" AND nm.recipient_id = ' . $user_id . ')');
+        $this->db->where('nm.recipient_type', $user_type);
+        $this->db->where('nm.recipient_id', $user_id);
         $this->db->or_where('nm.recipient_type', 'all_participants');
         $this->db->group_end();
         
