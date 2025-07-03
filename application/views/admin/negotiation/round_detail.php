@@ -1,11 +1,36 @@
+<!-- Page Header -->
+<div class="row">
+    <div class="col-12">
+        <div class="page-title-box">
+            <div class="page-title-right">
+                <ol class="breadcrumb m-0">
+                    <li class="breadcrumb-item">
+                        <a href="<?= base_url('dashboard') ?>">Dashboard</a>
+                    </li>
+                    <li class="breadcrumb-item">
+                        <a href="<?= base_url('tender_negotiation') ?>">Negotiations</a>
+                    </li>
+                    <li class="breadcrumb-item">
+                        <a href="<?= base_url('tender_negotiation/detail/' . $round->id_negotiation) ?>">Detail</a>
+                    </li>
+                    <li class="breadcrumb-item active">Round <?= $round->round_number ?></li>
+                </ol>
+            </div>
+            <h4 class="page-title">
+                <i class="fe-circle mr-1"></i> Round <?= $round->round_number ?>: <?= $round->title ?>
+            </h4>
+        </div>
+    </div>
+</div>
+
 <div class="row">
     <div class="col-md-8">
         <!-- Round Information -->
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">
-                    <i class="fas fa-circle-notch"></i> Round <?= $round->round_number ?>: <?= $round->title ?>
-                </h3>
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-info-circle"></i> Round Information
+                </h5>
                 <div class="card-tools">
                     <span class="badge badge-<?= $round->status === 'active' ? 'success' : ($round->status === 'completed' ? 'info' : 'secondary') ?>">
                         <?= ucfirst($round->status) ?>
@@ -60,7 +85,7 @@
                             <tr>
                                 <td><strong>Parameters:</strong></td>
                                 <td>
-                                    <?php 
+                                    <?php
                                     $params = json_decode($round->parameters, true);
                                     echo $params ? implode(', ', $params) : 'All parameters';
                                     ?>
@@ -73,7 +98,7 @@
                         </table>
                     </div>
                 </div>
-                
+
                 <?php if ($round->description): ?>
                     <div class="mt-3">
                         <strong>Description:</strong>
@@ -88,7 +113,7 @@
                             <i class="fas fa-play"></i> Start Round
                         </button>
                     <?php endif; ?>
-                    
+
                     <?php if ($round->status === 'active'): ?>
                         <button class="btn btn-warning" onclick="completeRound('<?= $round->id_round ?>')">
                             <i class="fas fa-check"></i> Complete Round
@@ -97,7 +122,7 @@
                             <i class="fas fa-calendar-plus"></i> Extend Deadline
                         </button>
                     <?php endif; ?>
-                    
+
                     <button class="btn btn-primary" onclick="sendRoundMessage()">
                         <i class="fas fa-envelope"></i> Send Message
                     </button>
@@ -334,15 +359,15 @@
                 <div class="modal-body">
                     <input type="hidden" name="id_response" id="review_response_id">
                     <input type="hidden" name="status" id="review_status">
-                    
+
                     <div class="alert" id="review_alert">
                         <!-- Alert content will be set by JavaScript -->
                     </div>
-                    
+
                     <div class="form-group">
                         <label>Review Notes</label>
-                        <textarea class="form-control" name="review_notes" rows="4" 
-                                  placeholder="Add your review comments..."></textarea>
+                        <textarea class="form-control" name="review_notes" rows="4"
+                            placeholder="Add your review comments..."></textarea>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -356,213 +381,217 @@
     </div>
 </div>
 
+<?php $this->load->view('templates/includes/footer') ?>
+
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
-$(document).ready(function() {
-    // Initialize DataTable
-    $('#responsesTable').DataTable({
-        responsive: true,
-        pageLength: 10,
-        order: [[7, 'desc']], // Sort by submitted date
-        language: {
-            emptyTable: "No responses submitted yet"
-        }
-    });
-
-    loadRoundMessages();
-    <?php if (!empty($comparison)): ?>
-        loadPriceComparisonChart();
-    <?php endif; ?>
-    
-    // Refresh messages every 30 seconds
-    setInterval(loadRoundMessages, 30000);
-});
-
-function loadRoundMessages() {
-    // Load round-specific messages
-    $.get('<?= base_url('tender_negotiation/get_round_messages/' . $round->id_round) ?>', function(response) {
-        // Handle response
-        $('#roundMessagesContainer').html('<p class="text-muted">Loading messages...</p>');
-    });
-}
-
-function loadPriceComparisonChart() {
-    var comparisonData = <?= json_encode($comparison) ?>;
-    
-    var ctx = document.getElementById('priceComparisonChart').getContext('2d');
-    var chart = new Chart(ctx, {
-        type: 'bar',
-        data: {
-            labels: comparisonData.map(item => item.company_name),
-            datasets: [{
-                label: 'Original Price',
-                data: comparisonData.map(item => item.original_price),
-                backgroundColor: 'rgba(255, 99, 132, 0.5)',
-                borderColor: 'rgba(255, 99, 132, 1)',
-                borderWidth: 1
-            }, {
-                label: 'Revised Price',
-                data: comparisonData.map(item => item.revised_total_price),
-                backgroundColor: 'rgba(54, 162, 235, 0.5)',
-                borderColor: 'rgba(54, 162, 235, 1)',
-                borderWidth: 1
-            }]
-        },
-        options: {
+    $(document).ready(function() {
+        // Initialize DataTable
+        $('#responsesTable').DataTable({
             responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: {
-                        callback: function(value) {
-                            return 'Rp ' + value.toLocaleString();
+            pageLength: 10,
+            order: [
+                [7, 'desc']
+            ], // Sort by submitted date
+            language: {
+                emptyTable: "No responses submitted yet"
+            }
+        });
+
+        loadRoundMessages();
+        <?php if (!empty($comparison)): ?>
+            loadPriceComparisonChart();
+        <?php endif; ?>
+
+        // Refresh messages every 30 seconds
+        setInterval(loadRoundMessages, 30000);
+    });
+
+    function loadRoundMessages() {
+        // Load round-specific messages
+        $.get('<?= base_url('tender_negotiation/get_round_messages/' . $round->id_round) ?>', function(response) {
+            // Handle response
+            $('#roundMessagesContainer').html('<p class="text-muted">Loading messages...</p>');
+        });
+    }
+
+    function loadPriceComparisonChart() {
+        var comparisonData = <?= json_encode($comparison) ?>;
+
+        var ctx = document.getElementById('priceComparisonChart').getContext('2d');
+        var chart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: comparisonData.map(item => item.company_name),
+                datasets: [{
+                    label: 'Original Price',
+                    data: comparisonData.map(item => item.original_price),
+                    backgroundColor: 'rgba(255, 99, 132, 0.5)',
+                    borderColor: 'rgba(255, 99, 132, 1)',
+                    borderWidth: 1
+                }, {
+                    label: 'Revised Price',
+                    data: comparisonData.map(item => item.revised_total_price),
+                    backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return 'Rp ' + value.toLocaleString();
+                            }
                         }
                     }
-                }
-            },
-            plugins: {
-                title: {
-                    display: true,
-                    text: 'Price Comparison by Vendor'
                 },
-                legend: {
-                    position: 'top'
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Price Comparison by Vendor'
+                    },
+                    legend: {
+                        position: 'top'
+                    }
                 }
             }
-        }
-    });
-}
-
-function startRound(id) {
-    Swal.fire({
-        title: 'Start Round?',
-        text: 'This will notify participants and activate the round.',
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonText: 'Yes, start it!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.post('<?= base_url('tender_negotiation/start_round/') ?>' + id, function(response) {
-                var result = JSON.parse(response);
-                if (result.status) {
-                    Swal.fire('Success', result.message, 'success').then(() => {
-                        location.reload();
-                    });
-                } else {
-                    Swal.fire('Error', result.message, 'error');
-                }
-            });
-        }
-    });
-}
-
-function completeRound(id) {
-    Swal.fire({
-        title: 'Complete Round?',
-        text: 'This will mark the round as completed and move to the next phase.',
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonText: 'Yes, complete it!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.post('<?= base_url('tender_negotiation/complete_round/') ?>' + id, function(response) {
-                var result = JSON.parse(response);
-                if (result.status) {
-                    Swal.fire('Success', result.message, 'success').then(() => {
-                        location.reload();
-                    });
-                } else {
-                    Swal.fire('Error', result.message, 'error');
-                }
-            });
-        }
-    });
-}
-
-function extendDeadline(id) {
-    Swal.fire({
-        title: 'Extend Deadline',
-        html: '<input type="datetime-local" id="new_deadline" class="swal2-input" value="<?= date('Y-m-d\TH:i', strtotime($round->deadline . ' +7 days')) ?>">',
-        focusConfirm: false,
-        preConfirm: () => {
-            return document.getElementById('new_deadline').value;
-        }
-    }).then((result) => {
-        if (result.isConfirmed && result.value) {
-            $.post('<?= base_url('tender_negotiation/extend_deadline/') ?>' + id, {
-                new_deadline: result.value
-            }, function(response) {
-                var result = JSON.parse(response);
-                if (result.status) {
-                    Swal.fire('Success', result.message, 'success').then(() => {
-                        location.reload();
-                    });
-                } else {
-                    Swal.fire('Error', result.message, 'error');
-                }
-            });
-        }
-    });
-}
-
-function viewResponse(id) {
-    $('#responseDetailModal').modal('show');
-    $('#responseDetailContent').html('<div class="text-center"><i class="fas fa-spinner fa-spin"></i> Loading...</div>');
-    
-    // Load response details
-    $.get('<?= base_url('tender_negotiation/get_response_detail/') ?>' + id, function(response) {
-        var result = JSON.parse(response);
-        if (result.status) {
-            $('#responseDetailContent').html(result.html);
-        } else {
-            $('#responseDetailContent').html('<div class="alert alert-danger">Failed to load response details.</div>');
-        }
-    });
-}
-
-function reviewResponse(id, status) {
-    $('#review_response_id').val(id);
-    $('#review_status').val(status);
-    
-    if (status === 'accepted') {
-        $('#review_alert').removeClass('alert-danger').addClass('alert-success');
-        $('#review_alert').html('<i class="fas fa-check-circle"></i> You are accepting this response.');
-        $('#review_confirm_btn').removeClass('btn-danger').addClass('btn-success');
-        $('#review_confirm_btn').html('<i class="fas fa-check"></i> Accept Response');
-    } else {
-        $('#review_alert').removeClass('alert-success').addClass('alert-danger');
-        $('#review_alert').html('<i class="fas fa-times-circle"></i> You are rejecting this response.');
-        $('#review_confirm_btn').removeClass('btn-success').addClass('btn-danger');
-        $('#review_confirm_btn').html('<i class="fas fa-times"></i> Reject Response');
+        });
     }
-    
-    $('#reviewResponseModal').modal('show');
-}
 
-$('#reviewResponseForm').submit(function(e) {
-    e.preventDefault();
-    
-    var formData = $(this).serialize();
-    
-    $.post('<?= base_url('tender_negotiation/review_response') ?>', formData, function(response) {
-        var result = JSON.parse(response);
-        if (result.status) {
-            Swal.fire('Success', result.message, 'success').then(() => {
-                $('#reviewResponseModal').modal('hide');
-                location.reload();
-            });
+    function startRound(id) {
+        Swal.fire({
+            title: 'Start Round?',
+            text: 'This will notify participants and activate the round.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, start it!'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.post('<?= base_url('tender_negotiation/start_round/') ?>' + id, function(response) {
+                    var result = JSON.parse(response);
+                    if (result.status) {
+                        Swal.fire('Success', result.message, 'success').then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire('Error', result.message, 'error');
+                    }
+                });
+            }
+        });
+    }
+
+    function completeRound(id) {
+        Swal.fire({
+            title: 'Complete Round?',
+            text: 'This will mark the round as completed and move to the next phase.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, complete it!'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.post('<?= base_url('tender_negotiation/complete_round/') ?>' + id, function(response) {
+                    var result = JSON.parse(response);
+                    if (result.status) {
+                        Swal.fire('Success', result.message, 'success').then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire('Error', result.message, 'error');
+                    }
+                });
+            }
+        });
+    }
+
+    function extendDeadline(id) {
+        Swal.fire({
+            title: 'Extend Deadline',
+            html: '<input type="datetime-local" id="new_deadline" class="swal2-input" value="<?= date('Y-m-d\TH:i', strtotime($round->deadline . ' +7 days')) ?>">',
+            focusConfirm: false,
+            preConfirm: () => {
+                return document.getElementById('new_deadline').value;
+            }
+        }).then((result) => {
+            if (result.isConfirmed && result.value) {
+                $.post('<?= base_url('tender_negotiation/extend_deadline/') ?>' + id, {
+                    new_deadline: result.value
+                }, function(response) {
+                    var result = JSON.parse(response);
+                    if (result.status) {
+                        Swal.fire('Success', result.message, 'success').then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire('Error', result.message, 'error');
+                    }
+                });
+            }
+        });
+    }
+
+    function viewResponse(id) {
+        $('#responseDetailModal').modal('show');
+        $('#responseDetailContent').html('<div class="text-center"><i class="fas fa-spinner fa-spin"></i> Loading...</div>');
+
+        // Load response details
+        $.get('<?= base_url('tender_negotiation/get_response_detail/') ?>' + id, function(response) {
+            var result = JSON.parse(response);
+            if (result.status) {
+                $('#responseDetailContent').html(result.html);
+            } else {
+                $('#responseDetailContent').html('<div class="alert alert-danger">Failed to load response details.</div>');
+            }
+        });
+    }
+
+    function reviewResponse(id, status) {
+        $('#review_response_id').val(id);
+        $('#review_status').val(status);
+
+        if (status === 'accepted') {
+            $('#review_alert').removeClass('alert-danger').addClass('alert-success');
+            $('#review_alert').html('<i class="fas fa-check-circle"></i> You are accepting this response.');
+            $('#review_confirm_btn').removeClass('btn-danger').addClass('btn-success');
+            $('#review_confirm_btn').html('<i class="fas fa-check"></i> Accept Response');
         } else {
-            Swal.fire('Error', result.message, 'error');
+            $('#review_alert').removeClass('alert-success').addClass('alert-danger');
+            $('#review_alert').html('<i class="fas fa-times-circle"></i> You are rejecting this response.');
+            $('#review_confirm_btn').removeClass('btn-success').addClass('btn-danger');
+            $('#review_confirm_btn').html('<i class="fas fa-times"></i> Reject Response');
         }
-    });
-});
 
-function sendRoundMessage() {
-    Swal.fire({
-        title: 'Send Round Message',
-        html: `
+        $('#reviewResponseModal').modal('show');
+    }
+
+    $('#reviewResponseForm').submit(function(e) {
+        e.preventDefault();
+
+        var formData = $(this).serialize();
+
+        $.post('<?= base_url('tender_negotiation/review_response') ?>', formData, function(response) {
+            var result = JSON.parse(response);
+            if (result.status) {
+                Swal.fire('Success', result.message, 'success').then(() => {
+                    $('#reviewResponseModal').modal('hide');
+                    location.reload();
+                });
+            } else {
+                Swal.fire('Error', result.message, 'error');
+            }
+        });
+    });
+
+    function sendRoundMessage() {
+        Swal.fire({
+            title: 'Send Round Message',
+            html: `
             <select id="swal-recipient" class="swal2-select">
                 <option value="all_participants">All Participants</option>
                 <?php foreach ($responses as $response): ?>
@@ -572,44 +601,44 @@ function sendRoundMessage() {
             <input type="text" id="swal-subject" class="swal2-input" placeholder="Subject">
             <textarea id="swal-message" class="swal2-textarea" placeholder="Message"></textarea>
         `,
-        focusConfirm: false,
-        preConfirm: () => {
-            return {
-                recipient: document.getElementById('swal-recipient').value,
-                subject: document.getElementById('swal-subject').value,
-                message: document.getElementById('swal-message').value
-            }
-        }
-    }).then((result) => {
-        if (result.isConfirmed && result.value.subject && result.value.message) {
-            var formData = {
-                id_negotiation: '<?= $round->id_negotiation ?>',
-                id_round: '<?= $round->id_round ?>',
-                recipient_type: result.value.recipient === 'all_participants' ? 'all_participants' : 'vendor',
-                recipient_id: result.value.recipient === 'all_participants' ? null : result.value.recipient,
-                subject: result.value.subject,
-                message: result.value.message,
-                message_type: 'general'
-            };
-            
-            $.post('<?= base_url('tender_negotiation/send_message') ?>', formData, function(response) {
-                var result = JSON.parse(response);
-                if (result.status) {
-                    Swal.fire('Success', 'Message sent successfully', 'success');
-                    loadRoundMessages();
-                } else {
-                    Swal.fire('Error', result.message, 'error');
+            focusConfirm: false,
+            preConfirm: () => {
+                return {
+                    recipient: document.getElementById('swal-recipient').value,
+                    subject: document.getElementById('swal-subject').value,
+                    message: document.getElementById('swal-message').value
                 }
-            });
-        }
-    });
-}
+            }
+        }).then((result) => {
+            if (result.isConfirmed && result.value.subject && result.value.message) {
+                var formData = {
+                    id_negotiation: '<?= $round->id_negotiation ?>',
+                    id_round: '<?= $round->id_round ?>',
+                    recipient_type: result.value.recipient === 'all_participants' ? 'all_participants' : 'vendor',
+                    recipient_id: result.value.recipient === 'all_participants' ? null : result.value.recipient,
+                    subject: result.value.subject,
+                    message: result.value.message,
+                    message_type: 'general'
+                };
 
-function refreshResponses() {
-    location.reload();
-}
+                $.post('<?= base_url('tender_negotiation/send_message') ?>', formData, function(response) {
+                    var result = JSON.parse(response);
+                    if (result.status) {
+                        Swal.fire('Success', 'Message sent successfully', 'success');
+                        loadRoundMessages();
+                    } else {
+                        Swal.fire('Error', result.message, 'error');
+                    }
+                });
+            }
+        });
+    }
 
-function exportRoundData() {
-    window.location.href = '<?= base_url('tender_negotiation/export_round_data/' . $round->id_round) ?>';
-}
+    function refreshResponses() {
+        location.reload();
+    }
+
+    function exportRoundData() {
+        window.location.href = '<?= base_url('tender_negotiation/export_round_data/' . $round->id_round) ?>';
+    }
 </script>

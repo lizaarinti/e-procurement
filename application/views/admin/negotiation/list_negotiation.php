@@ -1,10 +1,29 @@
+<!-- Page Header -->
+<div class="row">
+    <div class="col-12">
+        <div class="page-title-box">
+            <div class="page-title-right">
+                <ol class="breadcrumb m-0">
+                    <li class="breadcrumb-item">
+                        <a href="<?= base_url('dashboard') ?>">Dashboard</a>
+                    </li>
+                    <li class="breadcrumb-item active">Negotiations</li>
+                </ol>
+            </div>
+            <h4 class="page-title">
+                <i class="fe-handshake mr-1"></i> Negotiation Management
+            </h4>
+        </div>
+    </div>
+</div>
+
 <div class="row">
     <div class="col-md-12">
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">
-                    <i class="fas fa-handshake"></i> Negotiation Management
-                </h3>
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list"></i> List of Negotiations
+                </h5>
                 <div class="card-tools">
                     <button type="button" class="btn btn-primary btn-sm" onclick="refreshTable()">
                         <i class="fas fa-sync"></i> Refresh
@@ -101,111 +120,138 @@
     </div>
 </div>
 
+<?php $this->load->view('templates/includes/footer') ?>
+
 <script>
-$(document).ready(function() {
-    // Initialize DataTable
-    var table = $('#negotiationTable').DataTable({
-        processing: true,
-        serverSide: true,
-        ajax: {
-            url: '<?= base_url('tender_negotiation/ajax_list') ?>',
-            type: 'POST'
-        },
-        columns: [
-            { data: 1, orderable: false, searchable: false }, // Actions
-            { data: 2 }, // Negotiation ID
-            { data: 3 }, // Title
-            { data: 4 }, // Tender Number
-            { data: 5 }, // Tender Title
-            { data: 6 }, // Status
-            { data: 7 }, // Round Progress
-            { data: 8 }, // Participants
-            { data: 9 }, // Start Date
-            { data: 10 }, // Deadline
-            { data: 11 }  // Initiated By
-        ],
-        order: [[9, 'desc']],
-        pageLength: 25,
-        responsive: true,
-        language: {
-            processing: "Loading negotiations...",
-            emptyTable: "No negotiations found"
-        }
+    $(document).ready(function() {
+        // Initialize DataTable
+        var table = $('#negotiationTable').DataTable({
+            processing: true,
+            serverSide: true,
+            ajax: {
+                url: '<?= base_url('tender_negotiation/ajax_list') ?>',
+                type: 'POST'
+            },
+            columns: [{
+                    data: 1,
+                    orderable: false,
+                    searchable: false
+                }, // Actions
+                {
+                    data: 2
+                }, // Negotiation ID
+                {
+                    data: 3
+                }, // Title
+                {
+                    data: 4
+                }, // Tender Number
+                {
+                    data: 5
+                }, // Tender Title
+                {
+                    data: 6
+                }, // Status
+                {
+                    data: 7
+                }, // Round Progress
+                {
+                    data: 8
+                }, // Participants
+                {
+                    data: 9
+                }, // Start Date
+                {
+                    data: 10
+                }, // Deadline
+                {
+                    data: 11
+                } // Initiated By
+            ],
+            order: [
+                [9, 'desc']
+            ],
+            pageLength: 25,
+            responsive: true,
+            language: {
+                processing: "Loading negotiations...",
+                emptyTable: "No negotiations found"
+            }
+        });
+
+        window.refreshTable = function() {
+            table.ajax.reload();
+        };
+
+        // Global variables for modals
+        var currentNegotiationId = null;
+
+        // Start negotiation
+        window.startNegotiation = function(id) {
+            currentNegotiationId = id;
+            $('#startNegotiationModal').modal('show');
+        };
+
+        $('#confirmStartBtn').click(function() {
+            if (currentNegotiationId) {
+                $.post('<?= base_url('tender_negotiation/start/') ?>' + currentNegotiationId, function(response) {
+                    var result = JSON.parse(response);
+                    if (result.status) {
+                        Swal.fire('Success', result.message, 'success');
+                        table.ajax.reload();
+                    } else {
+                        Swal.fire('Error', result.message, 'error');
+                    }
+                    $('#startNegotiationModal').modal('hide');
+                });
+            }
+        });
+
+        // Pause negotiation
+        window.pauseNegotiation = function(id) {
+            currentNegotiationId = id;
+            $('#pauseNegotiationModal').modal('show');
+        };
+
+        $('#confirmPauseBtn').click(function() {
+            if (currentNegotiationId) {
+                $.post('<?= base_url('tender_negotiation/pause/') ?>' + currentNegotiationId, function(response) {
+                    var result = JSON.parse(response);
+                    if (result.status) {
+                        Swal.fire('Success', result.message, 'success');
+                        table.ajax.reload();
+                    } else {
+                        Swal.fire('Error', result.message, 'error');
+                    }
+                    $('#pauseNegotiationModal').modal('hide');
+                });
+            }
+        });
+
+        // Complete negotiation
+        window.completeNegotiation = function(id) {
+            currentNegotiationId = id;
+            $('#completeNegotiationModal').modal('show');
+        };
+
+        $('#completeNegotiationForm').submit(function(e) {
+            e.preventDefault();
+
+            if (currentNegotiationId) {
+                var formData = $(this).serialize();
+
+                $.post('<?= base_url('tender_negotiation/complete/') ?>' + currentNegotiationId, formData, function(response) {
+                    var result = JSON.parse(response);
+                    if (result.status) {
+                        Swal.fire('Success', result.message, 'success');
+                        table.ajax.reload();
+                        $('#completeNegotiationModal').modal('hide');
+                        $('#completeNegotiationForm')[0].reset();
+                    } else {
+                        Swal.fire('Error', result.message, 'error');
+                    }
+                });
+            }
+        });
     });
-
-    window.refreshTable = function() {
-        table.ajax.reload();
-    };
-
-    // Global variables for modals
-    var currentNegotiationId = null;
-
-    // Start negotiation
-    window.startNegotiation = function(id) {
-        currentNegotiationId = id;
-        $('#startNegotiationModal').modal('show');
-    };
-
-    $('#confirmStartBtn').click(function() {
-        if (currentNegotiationId) {
-            $.post('<?= base_url('tender_negotiation/start/') ?>' + currentNegotiationId, function(response) {
-                var result = JSON.parse(response);
-                if (result.status) {
-                    Swal.fire('Success', result.message, 'success');
-                    table.ajax.reload();
-                } else {
-                    Swal.fire('Error', result.message, 'error');
-                }
-                $('#startNegotiationModal').modal('hide');
-            });
-        }
-    });
-
-    // Pause negotiation
-    window.pauseNegotiation = function(id) {
-        currentNegotiationId = id;
-        $('#pauseNegotiationModal').modal('show');
-    };
-
-    $('#confirmPauseBtn').click(function() {
-        if (currentNegotiationId) {
-            $.post('<?= base_url('tender_negotiation/pause/') ?>' + currentNegotiationId, function(response) {
-                var result = JSON.parse(response);
-                if (result.status) {
-                    Swal.fire('Success', result.message, 'success');
-                    table.ajax.reload();
-                } else {
-                    Swal.fire('Error', result.message, 'error');
-                }
-                $('#pauseNegotiationModal').modal('hide');
-            });
-        }
-    });
-
-    // Complete negotiation
-    window.completeNegotiation = function(id) {
-        currentNegotiationId = id;
-        $('#completeNegotiationModal').modal('show');
-    };
-
-    $('#completeNegotiationForm').submit(function(e) {
-        e.preventDefault();
-        
-        if (currentNegotiationId) {
-            var formData = $(this).serialize();
-            
-            $.post('<?= base_url('tender_negotiation/complete/') ?>' + currentNegotiationId, formData, function(response) {
-                var result = JSON.parse(response);
-                if (result.status) {
-                    Swal.fire('Success', result.message, 'success');
-                    table.ajax.reload();
-                    $('#completeNegotiationModal').modal('hide');
-                    $('#completeNegotiationForm')[0].reset();
-                } else {
-                    Swal.fire('Error', result.message, 'error');
-                }
-            });
-        }
-    });
-});
 </script>

@@ -12,7 +12,7 @@
                 <div class="alert alert-info">
                     <strong>Existing Negotiations Found</strong>
                 </div>
-                
+
                 <?php foreach ($existing_negotiations as $negotiation): ?>
                     <div class="card mb-3">
                         <div class="card-body">
@@ -25,8 +25,8 @@
                                     </h5>
                                     <p class="text-muted mb-2"><?= $negotiation->id_negotiation ?></p>
                                     <small class="text-muted">
-                                        <i class="fas fa-calendar"></i> 
-                                        <?= date('d/m/Y H:i', strtotime($negotiation->start_date)) ?> - 
+                                        <i class="fas fa-calendar"></i>
+                                        <?= date('d/m/Y H:i', strtotime($negotiation->start_date)) ?> -
                                         <?= date('d/m/Y H:i', strtotime($negotiation->deadline)) ?>
                                     </small>
                                 </div>
@@ -43,23 +43,23 @@
                         </div>
                     </div>
                 <?php endforeach; ?>
-                
+
             <?php elseif ($can_start_negotiation['can_start']): ?>
                 <!-- Can Start Negotiation -->
                 <div class="alert alert-success">
                     <h5><i class="fas fa-check-circle"></i> Ready for Negotiation</h5>
                     <p>This tender has completed evaluation and is ready to start the negotiation process.</p>
                 </div>
-                
+
                 <div class="text-center">
-                    <a href="<?= base_url('tender_negotiation/create/' . $tender->id_tender) ?>" 
-                       class="btn btn-success btn-lg">
+                    <a href="<?= base_url('tender_negotiation/create/' . $tender->id_tender) ?>"
+                        class="btn btn-success btn-lg">
                         <i class="fas fa-handshake"></i> Start Negotiation
                     </a>
                 </div>
-                
+
                 <hr>
-                
+
                 <div class="row">
                     <div class="col-md-6">
                         <h6>What happens next?</h6>
@@ -80,14 +80,14 @@
                         </ul>
                     </div>
                 </div>
-                
+
             <?php else: ?>
                 <!-- Cannot Start Negotiation -->
                 <div class="alert alert-warning">
                     <h5><i class="fas fa-exclamation-triangle"></i> Negotiation Not Available</h5>
                     <p><strong>Reason:</strong> <?= $can_start_negotiation['reason'] ?></p>
                 </div>
-                
+
                 <?php if (strpos($can_start_negotiation['reason'], 'evaluation') !== false): ?>
                     <div class="card bg-light">
                         <div class="card-body">
@@ -104,4 +104,5 @@
             <?php endif; ?>
         </div>
     </div>
+    <?php $this->load->view('templates/includes/footer') ?>
 <?php endif; ?>

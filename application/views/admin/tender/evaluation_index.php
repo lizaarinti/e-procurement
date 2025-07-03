@@ -1,4 +1,5 @@
 <?php
+
 /**
  * View: Index Evaluasi Tender
  */
@@ -57,7 +58,7 @@
                     <div class="col-8">
                         <h5 class="text-muted fw-normal mt-0 text-truncate">Total Quotations</h5>
                         <h3 class="my-2 py-1">
-                            <?php 
+                            <?php
                             $total_quotations = 0;
                             foreach ($tenders as $tender) {
                                 $total_quotations += $tender->total_quotations;
@@ -89,8 +90,8 @@
                     <div class="col-8">
                         <h5 class="text-muted fw-normal mt-0 text-truncate">Pending</h5>
                         <h3 class="my-2 py-1">
-                            <?php 
-                            $pending = array_filter($tenders, function($tender) {
+                            <?php
+                            $pending = array_filter($tenders, function ($tender) {
                                 return $tender->status === 'active';
                             });
                             echo count($pending);
@@ -120,8 +121,8 @@
                     <div class="col-8">
                         <h5 class="text-muted fw-normal mt-0 text-truncate">Completed</h5>
                         <h3 class="my-2 py-1">
-                            <?php 
-                            $completed = array_filter($tenders, function($tender) {
+                            <?php
+                            $completed = array_filter($tenders, function ($tender) {
                                 return $tender->status === 'evaluated';
                             });
                             echo count($completed);
@@ -178,66 +179,66 @@
                             </thead>
                             <tbody>
                                 <?php foreach ($tenders as $tender): ?>
-                                <tr>
-                                    <td>
-                                        <strong class="text-primary"><?= $tender->tender_number ?></strong>
-                                    </td>
-                                    <td>
-                                        <div>
-                                            <strong><?= html_escape($tender->title) ?></strong><br>
-                                            <small class="text-muted"><?= character_limiter($tender->description ?? '', 50) ?></small>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span class="badge badge-info"><?= $tender->jenis_pengadaan ?></span>
-                                    </td>
-                                    <td class="text-right">
-                                        <strong class="text-success">
-                                            Rp <?= number_format($tender->estimated_budget ?? 0, 0, ',', '.') ?>
-                                        </strong>
-                                    </td>
-                                    <td class="text-center">
-                                        <span class="badge badge-secondary badge-lg">
-                                            <?= $tender->total_quotations ?> quotations
-                                        </span>
-                                    </td>
-                                    <td class="text-center">
-                                        <?php 
-                                        $deadline = strtotime($tender->submission_deadline);
-                                        $now = time();
-                                        $is_expired = $deadline < $now;
-                                        ?>
-                                        <span class="<?= $is_expired ? 'text-danger' : 'text-warning' ?>">
-                                            <?= date('d/m/Y H:i', $deadline) ?>
-                                        </span>
-                                        <?php if ($is_expired): ?>
-                                            <br><small class="text-danger">Expired</small>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td class="text-center">
-                                        <?php if ($tender->status === 'evaluated'): ?>
-                                            <span class="badge badge-success">Evaluated</span>
-                                        <?php elseif ($tender->status === 'active'): ?>
-                                            <span class="badge badge-warning">Pending</span>
-                                        <?php else: ?>
-                                            <span class="badge badge-secondary"><?= ucfirst($tender->status) ?></span>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td class="text-center">
-                                        <div class="btn-group btn-group-sm">
-                                            <a href="<?= base_url('tender_evaluation/dashboard/' . $tender->id_tender) ?>" 
-                                               class="btn btn-primary" title="Evaluate">
-                                                <i class="fe-bar-chart"></i> Evaluate
-                                            </a>
-                                            <?php if ($tender->total_quotations >= 2): ?>
-                                            <a href="<?= base_url('tender_evaluation/comparison/' . $tender->id_tender) ?>" 
-                                               class="btn btn-info" title="Compare">
-                                                <i class="fe-shuffle"></i>
-                                            </a>
+                                    <tr>
+                                        <td>
+                                            <strong class="text-primary"><?= $tender->tender_number ?></strong>
+                                        </td>
+                                        <td>
+                                            <div>
+                                                <strong><?= html_escape($tender->title) ?></strong><br>
+                                                <small class="text-muted"><?= character_limiter($tender->description ?? '', 50) ?></small>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge badge-info"><?= $tender->jenis_pengadaan ?></span>
+                                        </td>
+                                        <td class="text-right">
+                                            <strong class="text-success">
+                                                Rp <?= number_format($tender->estimated_budget ?? 0, 0, ',', '.') ?>
+                                            </strong>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge badge-secondary badge-lg">
+                                                <?= $tender->total_quotations ?> quotations
+                                            </span>
+                                        </td>
+                                        <td class="text-center">
+                                            <?php
+                                            $deadline = strtotime($tender->submission_deadline);
+                                            $now = time();
+                                            $is_expired = $deadline < $now;
+                                            ?>
+                                            <span class="<?= $is_expired ? 'text-danger' : 'text-warning' ?>">
+                                                <?= date('d/m/Y H:i', $deadline) ?>
+                                            </span>
+                                            <?php if ($is_expired): ?>
+                                                <br><small class="text-danger">Expired</small>
                                             <?php endif; ?>
-                                        </div>
-                                    </td>
-                                </tr>
+                                        </td>
+                                        <td class="text-center">
+                                            <?php if ($tender->status === 'evaluated'): ?>
+                                                <span class="badge badge-success">Evaluated</span>
+                                            <?php elseif ($tender->status === 'active'): ?>
+                                                <span class="badge badge-warning">Pending</span>
+                                            <?php else: ?>
+                                                <span class="badge badge-secondary"><?= ucfirst($tender->status) ?></span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="btn-group btn-group-sm">
+                                                <a href="<?= base_url('tender_evaluation/dashboard/' . $tender->id_tender) ?>"
+                                                    class="btn btn-primary" title="Evaluate">
+                                                    <i class="fe-bar-chart"></i> Evaluate
+                                                </a>
+                                                <?php if ($tender->total_quotations >= 2): ?>
+                                                    <a href="<?= base_url('tender_evaluation/comparison/' . $tender->id_tender) ?>"
+                                                        class="btn btn-info" title="Compare">
+                                                        <i class="fe-shuffle"></i>
+                                                    </a>
+                                                <?php endif; ?>
+                                            </div>
+                                        </td>
+                                    </tr>
                                 <?php endforeach; ?>
                             </tbody>
                         </table>
@@ -248,17 +249,20 @@
     </div>
 </div>
 
+<?php $this->load->view('templates/includes/footer') ?>
 
 <script>
-// Initialize DataTable
-$(document).ready(function() {
-    $('#tendersTable').DataTable({
-        "pageLength": 25,
-        "order": [[5, "asc"]], // Sort by deadline
-        "columnDefs": [
-            { "orderable": false, "targets": [7] }
-        ]
+    // Initialize DataTable
+    $(document).ready(function() {
+        $('#tendersTable').DataTable({
+            "pageLength": 25,
+            "order": [
+                [5, "asc"]
+            ], // Sort by deadline
+            "columnDefs": [{
+                "orderable": false,
+                "targets": [7]
+            }]
+        });
     });
-});
-
 </script>

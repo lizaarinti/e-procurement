@@ -427,6 +427,7 @@ class M_evaluation extends CI_Model
             
             $report[] = [
                 'id_quotation' => $quotation->id_quotation,
+                'quotation_number' => $quotation->quotation_number ?? ('QUO-' . str_pad($quotation->id_quotation, 6, '0', STR_PAD_LEFT)),
                 'vendor_name' => $quotation->vendor_name,
                 'company_name' => $quotation->company_name,
                 'total_price' => $quotation->total_price,

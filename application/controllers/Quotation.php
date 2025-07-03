@@ -160,6 +160,21 @@ class Quotation extends CI_Controller
             $data['quotation'] = $quotation;
             $data['quotation_items'] = $this->M_Quotation->get_quotation_items($id_quotation);
             $data['tender_info'] = $this->M_tender->get_by_id($quotation->id_tender);
+            
+            // Calculate dynamic scores like tender evaluation
+            $this->load->model('M_evaluation');
+            $all_quotations = $this->M_Quotation->get_quotations_for_evaluation($quotation->id_tender);
+            $data['dynamic_vendor_score'] = $this->M_evaluation->calculate_vendor_score($quotation);
+            $data['dynamic_technical_score'] = $this->M_evaluation->calculate_technical_score($quotation);
+            $data['dynamic_financial_score'] = $this->M_evaluation->calculate_financial_score($quotation, $all_quotations);
+            
+            // Save calculated scores to database if they don't exist
+            if (empty($quotation->technical_score) || $quotation->technical_score == 0) {
+                $this->save_calculated_scores($quotation->id_quotation, 
+                    $data['dynamic_technical_score'], 
+                    $data['dynamic_financial_score'], 
+                    $data['dynamic_vendor_score']);
+            }
 
             $this->template->load('templates/master', 'admin/Quotation/detail_quotation', $data);
         }
@@ -438,5 +453,24 @@ class Quotation extends CI_Controller
             default:
                 return '<span class="badge badge-light">Unknown</span>';
         }
+    }
+
+    /**
+     * Save calculated scores to database
+     */
+    private function save_calculated_scores($id_quotation, $technical_score, $financial_score, $vendor_score)
+    {
+        $data = array(
+            'technical_score' => round($technical_score, 2),
+            'financial_score' => round($financial_score, 2),
+            'vendor_score' => round($vendor_score, 2),
+            'total_score' => round(($technical_score * 0.45) + ($financial_score * 0.35) + ($vendor_score * 0.20), 2),
+            'evaluation_date' => date('Y-m-d H:i:s')
+        );
+
+        $this->db->where('id_quotation', $id_quotation);
+        $this->db->update('vendor_quotation', $data);
+        
+        return $this->db->affected_rows() > 0;
     }
 }

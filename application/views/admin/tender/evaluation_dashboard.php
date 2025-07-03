@@ -213,8 +213,9 @@
                         <thead class="thead-light">
                             <tr>
                                 <th width="5%">Rank</th>
-                                <th width="15%">Vendor</th>
-                                <th width="15%">Company</th>
+                                <th width="12%">No. Quotation</th>
+                                <th width="13%">Vendor</th>
+                                <th width="13%">Company</th>
                                 <th width="12%">Total Price</th>
                                 <th width="8%">Technical</th>
                                 <th width="8%">Financial</th>
@@ -237,6 +238,9 @@
                                             <span class="badge badge-secondary">#<?= $item['ranking'] ?></span>
                                         <?php endif; ?>
                                     </h5>
+                                </td>
+                                <td>
+                                    <strong><?= html_escape($item['quotation_number']) ?></strong>
                                 </td>
                                 <td>
                                     <strong><?= html_escape($item['vendor_name']) ?></strong>
@@ -378,14 +382,16 @@
     </div>
 </div>
 
+<?php $this->load->view('templates/includes/footer') ?>
+
 <script>
 // Initialize DataTable
 $(document).ready(function() {
     $('#evaluationTable').DataTable({
         "pageLength": 25,
-        "order": [[7, "desc"]], // Sort by total score
+        "order": [[0, "asc"]], // Sort by rank (ascending)
         "columnDefs": [
-            { "orderable": false, "targets": [9] }
+            { "orderable": false, "targets": [10] }
         ]
     });
 });

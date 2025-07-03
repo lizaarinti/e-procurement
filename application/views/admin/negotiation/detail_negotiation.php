@@ -1,11 +1,33 @@
+<!-- Page Header -->
+<div class="row">
+    <div class="col-12">
+        <div class="page-title-box">
+            <div class="page-title-right">
+                <ol class="breadcrumb m-0">
+                    <li class="breadcrumb-item">
+                        <a href="<?= base_url('dashboard') ?>">Dashboard</a>
+                    </li>
+                    <li class="breadcrumb-item">
+                        <a href="<?= base_url('tender_negotiation') ?>">Negotiations</a>
+                    </li>
+                    <li class="breadcrumb-item active">Detail</li>
+                </ol>
+            </div>
+            <h4 class="page-title">
+                <i class="fe-handshake mr-1"></i> <?= $negotiation->negotiation_title ?>
+            </h4>
+        </div>
+    </div>
+</div>
+
 <div class="row">
     <div class="col-md-8">
         <!-- Negotiation Overview -->
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">
-                    <i class="fas fa-handshake"></i> <?= $negotiation->negotiation_title ?>
-                </h3>
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-info-circle"></i> Negotiation Overview
+                </h5>
                 <div class="card-tools">
                     <span class="badge badge-<?= $negotiation->status === 'active' ? 'success' : ($negotiation->status === 'completed' ? 'info' : 'secondary') ?>">
                         <?= ucfirst($negotiation->status) ?>
@@ -55,7 +77,7 @@
                             <tr>
                                 <td><strong>Parameters:</strong></td>
                                 <td>
-                                    <?php 
+                                    <?php
                                     $params = json_decode($negotiation->negotiation_parameters, true);
                                     echo $params ? implode(', ', $params) : 'All';
                                     ?>
@@ -64,7 +86,7 @@
                         </table>
                     </div>
                 </div>
-                
+
                 <?php if ($negotiation->description): ?>
                     <div class="mt-3">
                         <strong>Description:</strong>
@@ -79,7 +101,7 @@
                             <i class="fas fa-play"></i> Start Negotiation
                         </button>
                     <?php endif; ?>
-                    
+
                     <?php if (in_array($negotiation->status, ['active', 'paused'])): ?>
                         <button class="btn btn-warning" onclick="pauseNegotiation('<?= $negotiation->id_negotiation ?>')">
                             <i class="fas fa-pause"></i> Pause
@@ -88,7 +110,7 @@
                             <i class="fas fa-check"></i> Complete
                         </button>
                     <?php endif; ?>
-                    
+
                     <button class="btn btn-primary" onclick="createNewRound()">
                         <i class="fas fa-plus"></i> New Round
                     </button>
@@ -119,7 +141,7 @@
                                             </a>
                                         </h5>
                                         <small class="text-muted">
-                                            <?= date('d/m/Y H:i', strtotime($round->start_date)) ?> - 
+                                            <?= date('d/m/Y H:i', strtotime($round->start_date)) ?> -
                                             <?= date('d/m/Y H:i', strtotime($round->deadline)) ?>
                                         </small>
                                     </div>
@@ -137,8 +159,8 @@
                             <div class="card-body">
                                 <p><?= $round->description ?></p>
                                 <div class="btn-group btn-group-sm">
-                                    <a href="<?= base_url('tender_negotiation/round_detail/' . $round->id_round) ?>" 
-                                       class="btn btn-outline-primary">
+                                    <a href="<?= base_url('tender_negotiation/round_detail/' . $round->id_round) ?>"
+                                        class="btn btn-outline-primary">
                                         <i class="fas fa-eye"></i> View Details
                                     </a>
                                     <?php if ($round->status === 'draft'): ?>
@@ -204,7 +226,7 @@
                             <div class="media-body">
                                 <h6 class="mt-0"><?= $participant->company_name ?></h6>
                                 <small class="text-muted">
-                                    Status: 
+                                    Status:
                                     <span class="badge badge-<?= $participant->participation_status === 'accepted' ? 'success' : ($participant->participation_status === 'declined' ? 'danger' : 'warning') ?>">
                                         <?= ucfirst($participant->participation_status) ?>
                                     </span>
@@ -248,137 +270,137 @@
 <?php $this->load->view('admin/negotiation/modals/messaging_modal') ?>
 
 <script>
-$(document).ready(function() {
-    loadMessages();
-    
-    // Refresh messages every 30 seconds
-    setInterval(loadMessages, 30000);
-});
+    $(document).ready(function() {
+        loadMessages();
 
-function loadMessages() {
-    $.get('<?= base_url('tender_negotiation/get_messages/' . $negotiation->id_negotiation) ?>', function(response) {
-        var result = JSON.parse(response);
-        if (result.status) {
-            var html = '';
-            if (result.messages.length > 0) {
-                result.messages.slice(-5).forEach(function(msg) {
-                    html += '<div class="media mb-2">';
-                    html += '<div class="media-body">';
-                    html += '<h6 class="mt-0 mb-1">' + msg.sender_name + '</h6>';
-                    html += '<p class="mb-1">' + msg.subject + '</p>';
-                    html += '<small class="text-muted">' + msg.created_at + '</small>';
-                    html += '</div></div>';
-                });
-            } else {
-                html = '<p class="text-muted">No messages yet.</p>';
+        // Refresh messages every 30 seconds
+        setInterval(loadMessages, 30000);
+    });
+
+    function loadMessages() {
+        $.get('<?= base_url('tender_negotiation/get_messages/' . $negotiation->id_negotiation) ?>', function(response) {
+            var result = JSON.parse(response);
+            if (result.status) {
+                var html = '';
+                if (result.messages.length > 0) {
+                    result.messages.slice(-5).forEach(function(msg) {
+                        html += '<div class="media mb-2">';
+                        html += '<div class="media-body">';
+                        html += '<h6 class="mt-0 mb-1">' + msg.sender_name + '</h6>';
+                        html += '<p class="mb-1">' + msg.subject + '</p>';
+                        html += '<small class="text-muted">' + msg.created_at + '</small>';
+                        html += '</div></div>';
+                    });
+                } else {
+                    html = '<p class="text-muted">No messages yet.</p>';
+                }
+                $('#messagesContainer').html(html);
             }
-            $('#messagesContainer').html(html);
-        }
-    });
-}
+        });
+    }
 
-function startNegotiation(id) {
-    Swal.fire({
-        title: 'Start Negotiation?',
-        text: 'This will notify all participants and activate the first round.',
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonText: 'Yes, start it!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.post('<?= base_url('tender_negotiation/start/') ?>' + id, function(response) {
-                var result = JSON.parse(response);
-                if (result.status) {
-                    Swal.fire('Success', result.message, 'success').then(() => {
-                        location.reload();
-                    });
-                } else {
-                    Swal.fire('Error', result.message, 'error');
-                }
-            });
-        }
-    });
-}
+    function startNegotiation(id) {
+        Swal.fire({
+            title: 'Start Negotiation?',
+            text: 'This will notify all participants and activate the first round.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, start it!'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.post('<?= base_url('tender_negotiation/start/') ?>' + id, function(response) {
+                    var result = JSON.parse(response);
+                    if (result.status) {
+                        Swal.fire('Success', result.message, 'success').then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire('Error', result.message, 'error');
+                    }
+                });
+            }
+        });
+    }
 
-function pauseNegotiation(id) {
-    Swal.fire({
-        title: 'Pause Negotiation?',
-        text: 'This will temporarily halt the negotiation process.',
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonText: 'Yes, pause it!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.post('<?= base_url('tender_negotiation/pause/') ?>' + id, function(response) {
-                var result = JSON.parse(response);
-                if (result.status) {
-                    Swal.fire('Success', result.message, 'success').then(() => {
-                        location.reload();
-                    });
-                } else {
-                    Swal.fire('Error', result.message, 'error');
-                }
-            });
-        }
-    });
-}
+    function pauseNegotiation(id) {
+        Swal.fire({
+            title: 'Pause Negotiation?',
+            text: 'This will temporarily halt the negotiation process.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, pause it!'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.post('<?= base_url('tender_negotiation/pause/') ?>' + id, function(response) {
+                    var result = JSON.parse(response);
+                    if (result.status) {
+                        Swal.fire('Success', result.message, 'success').then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire('Error', result.message, 'error');
+                    }
+                });
+            }
+        });
+    }
 
-function completeNegotiation(id) {
-    Swal.fire({
-        title: 'Complete Negotiation?',
-        text: 'This will mark the negotiation as completed.',
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonText: 'Yes, complete it!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.post('<?= base_url('tender_negotiation/complete/') ?>' + id, function(response) {
-                var result = JSON.parse(response);
-                if (result.status) {
-                    Swal.fire('Success', result.message, 'success').then(() => {
-                        location.reload();
-                    });
-                } else {
-                    Swal.fire('Error', result.message, 'error');
-                }
-            });
-        }
-    });
-}
+    function completeNegotiation(id) {
+        Swal.fire({
+            title: 'Complete Negotiation?',
+            text: 'This will mark the negotiation as completed.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, complete it!'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.post('<?= base_url('tender_negotiation/complete/') ?>' + id, function(response) {
+                    var result = JSON.parse(response);
+                    if (result.status) {
+                        Swal.fire('Success', result.message, 'success').then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire('Error', result.message, 'error');
+                    }
+                });
+            }
+        });
+    }
 
-function createNewRound() {
-    $('#createRoundModal').modal('show');
-}
+    function createNewRound() {
+        $('#createRoundModal').modal('show');
+    }
 
-function sendMessage() {
-    $('#sendMessageModal').modal('show');
-}
+    function sendMessage() {
+        $('#sendMessageModal').modal('show');
+    }
 
-function showMessaging() {
-    $('#messagingModal').modal('show');
-    loadAllMessages();
-}
+    function showMessaging() {
+        $('#messagingModal').modal('show');
+        loadAllMessages();
+    }
 
-function startRound(id) {
-    Swal.fire({
-        title: 'Start Round?',
-        text: 'This will notify participants and activate the round.',
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonText: 'Yes, start it!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.post('<?= base_url('tender_negotiation/start_round/') ?>' + id, function(response) {
-                var result = JSON.parse(response);
-                if (result.status) {
-                    Swal.fire('Success', result.message, 'success').then(() => {
-                        location.reload();
-                    });
-                } else {
-                    Swal.fire('Error', result.message, 'error');
-                }
-            });
-        }
-    });
-}
+    function startRound(id) {
+        Swal.fire({
+            title: 'Start Round?',
+            text: 'This will notify participants and activate the round.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, start it!'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.post('<?= base_url('tender_negotiation/start_round/') ?>' + id, function(response) {
+                    var result = JSON.parse(response);
+                    if (result.status) {
+                        Swal.fire('Success', result.message, 'success').then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire('Error', result.message, 'error');
+                    }
+                });
+            }
+        });
+    }
 </script>

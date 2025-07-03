@@ -771,11 +771,11 @@ class Tender_negotiation extends CI_Controller
             SUM(CASE WHEN nr.status = 'accepted' THEN 1 ELSE 0 END) as accepted_responses
         ");
         $this->db->from('vendor v');
-        $this->db->join('negotiation_participants np', 'np.id_vendor = v.vendor_id');
+        $this->db->join('negotiation_participants np', 'np.id_vendor = v.id_vendor');
         $this->db->join('tender_negotiations tn', 'tn.id_negotiation = np.id_negotiation');
         $this->db->join('negotiation_responses nr', 'nr.id_participant = np.id_participant', 'left');
         $this->db->where('tn.status', 'completed');
-        $this->db->group_by('v.vendor_id');
+        $this->db->group_by('v.id_vendor');
         $this->db->order_by('negotiations_participated', 'DESC');
         $this->db->limit(10);
         
@@ -790,10 +790,10 @@ class Tender_negotiation extends CI_Controller
         $this->db->select("
             tn.id_negotiation,
             tn.negotiation_title,
-            vq.total_price as original_price,
+            MAX(vq.total_price) as original_price,
             MIN(nr.revised_total_price) as best_price,
-            (vq.total_price - MIN(nr.revised_total_price)) as savings_amount,
-            ((vq.total_price - MIN(nr.revised_total_price)) / vq.total_price * 100) as savings_percentage
+            (MAX(vq.total_price) - MIN(nr.revised_total_price)) as savings_amount,
+            ((MAX(vq.total_price) - MIN(nr.revised_total_price)) / MAX(vq.total_price) * 100) as savings_percentage
         ");
         $this->db->from('tender_negotiations tn');
         $this->db->join('negotiation_participants np', 'np.id_negotiation = tn.id_negotiation');
@@ -801,7 +801,7 @@ class Tender_negotiation extends CI_Controller
         $this->db->join('negotiation_responses nr', 'nr.id_participant = np.id_participant');
         $this->db->where('tn.status', 'completed');
         $this->db->where('nr.status', 'submitted');
-        $this->db->group_by('tn.id_negotiation');
+        $this->db->group_by('tn.id_negotiation, tn.negotiation_title');
         $this->db->order_by('savings_percentage', 'DESC');
         $this->db->limit(10);
         

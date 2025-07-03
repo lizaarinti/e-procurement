@@ -284,6 +284,8 @@
     </div>
 </div>
 
+<?php $this->load->view('templates/includes/footer') ?>
+
 <!-- Chart.js Library -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 

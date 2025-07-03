@@ -83,7 +83,10 @@ class M_negotiation extends CI_Model
         }
 
         if (isset($_POST['order'])) {
-            $this->db->order_by($this->column_order[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
+            $column_index = $_POST['order']['0']['column'];
+            if (isset($this->column_order[$column_index])) {
+                $this->db->order_by($this->column_order[$column_index], $_POST['order']['0']['dir']);
+            }
         } else if (isset($this->order)) {
             $order = $this->order;
             $this->db->order_by(key($order), $order[key($order)]);
@@ -316,13 +319,21 @@ class M_negotiation extends CI_Model
      */
     public function can_start_negotiation($id_tender)
     {
-        // Check if tender has completed evaluation
+        // Check if tender exists
         $this->db->select('status');
         $this->db->from('tender');
         $this->db->where('id_tender', $id_tender);
         $tender = $this->db->get()->row();
 
-        if (!$tender || !in_array($tender->status, ['evaluation', 'awarded'])) {
+        if (!$tender) {
+            return ['can_start' => false, 'reason' => 'Tender not found'];
+        }
+
+        // Check if tender status allows negotiation OR if evaluation is practically complete
+        $allowed_statuses = ['evaluation', 'awarded', 'evaluation_completed'];
+        $evaluation_complete = $this->check_evaluation_completion($id_tender);
+        
+        if (!in_array($tender->status, $allowed_statuses) && !$evaluation_complete) {
             return ['can_start' => false, 'reason' => 'Tender evaluation not completed'];
         }
 
@@ -336,6 +347,34 @@ class M_negotiation extends CI_Model
         }
 
         return ['can_start' => true];
+    }
+
+    /**
+     * Check if evaluation is complete based on quotation scores
+     */
+    private function check_evaluation_completion($id_tender)
+    {
+        // Count total submitted quotations
+        $this->db->where('id_tender', $id_tender);
+        $this->db->where('submission_status', 'submitted');
+        $total_quotations = $this->db->count_all_results('vendor_quotation');
+
+        if ($total_quotations < 2) {
+            return false; // Need at least 2 quotations for negotiation
+        }
+
+        // Check if all submitted quotations have been evaluated (have scores)
+        $this->db->select('COUNT(*) as evaluated_count');
+        $this->db->where('id_tender', $id_tender);
+        $this->db->where('submission_status', 'submitted');
+        $this->db->group_start();
+        $this->db->where('technical_score IS NOT NULL');
+        $this->db->where('technical_score >', 0);
+        $this->db->group_end();
+        $evaluated = $this->db->get('vendor_quotation')->row();
+
+        // Consider evaluation complete if we have at least 2 evaluated quotations
+        return ($evaluated && $evaluated->evaluated_count >= 2);
     }
 
     /**

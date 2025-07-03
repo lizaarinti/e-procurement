@@ -1,62 +1,132 @@
+<!-- Page Header -->
 <div class="row">
+    <div class="col-12">
+        <div class="page-title-box">
+            <div class="page-title-right">
+                <ol class="breadcrumb m-0">
+                    <li class="breadcrumb-item">
+                        <a href="<?= base_url('dashboard') ?>">Dashboard</a>
+                    </li>
+                    <li class="breadcrumb-item">
+                        <a href="<?= base_url('tender_negotiation') ?>">Negotiations</a>
+                    </li>
+                    <li class="breadcrumb-item active">Analytics</li>
+                </ol>
+            </div>
+            <h4 class="page-title">
+                <i class="fe-bar-chart mr-1"></i> Negotiation Analytics
+            </h4>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
     <!-- Overall Statistics Cards -->
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-info">
-            <div class="inner">
-                <h3><?= $overall_stats['total_negotiations'] ?? 0 ?></h3>
-                <p>Total Negotiations</p>
-            </div>
-            <div class="icon">
-                <i class="fas fa-handshake"></i>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-success">
-            <div class="inner">
-                <h3><?= $overall_stats['active_negotiations'] ?? 0 ?></h3>
-                <p>Active Negotiations</p>
-            </div>
-            <div class="icon">
-                <i class="fas fa-play-circle"></i>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-warning">
-            <div class="inner">
-                <h3><?= $overall_stats['completed_negotiations'] ?? 0 ?></h3>
-                <p>Completed Negotiations</p>
-            </div>
-            <div class="icon">
-                <i class="fas fa-check-circle"></i>
+    <div class="col-lg-3 col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-8">
+                        <h5 class="text-muted fw-normal mt-0 text-truncate">Total Negotiations</h5>
+                        <h3 class="my-2 py-1"><?= $overall_stats['total_negotiations'] ?? 0 ?></h3>
+                        <p class="mb-0 text-muted">
+                            <span class="text-info me-2"><i class="fe-handshake"></i></span>
+                            All negotiations
+                        </p>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-end">
+                            <div class="bg-info rounded-circle" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fe-handshake text-white" style="font-size: 24px;"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
     
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-danger">
-            <div class="inner">
-                <h3><?= number_format($overall_stats['avg_duration_days'] ?? 0, 1) ?></h3>
-                <p>Avg Duration (Days)</p>
+    <div class="col-lg-3 col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-8">
+                        <h5 class="text-muted fw-normal mt-0 text-truncate">Active Negotiations</h5>
+                        <h3 class="my-2 py-1"><?= $overall_stats['active_negotiations'] ?? 0 ?></h3>
+                        <p class="mb-0 text-muted">
+                            <span class="text-success me-2"><i class="fe-play-circle"></i></span>
+                            Currently active
+                        </p>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-end">
+                            <div class="bg-success rounded-circle" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fe-play-circle text-white" style="font-size: 24px;"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div class="icon">
-                <i class="fas fa-clock"></i>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-8">
+                        <h5 class="text-muted fw-normal mt-0 text-truncate">Completed</h5>
+                        <h3 class="my-2 py-1"><?= $overall_stats['completed_negotiations'] ?? 0 ?></h3>
+                        <p class="mb-0 text-muted">
+                            <span class="text-warning me-2"><i class="fe-check-circle"></i></span>
+                            Successfully completed
+                        </p>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-end">
+                            <div class="bg-warning rounded-circle" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fe-check-circle text-white" style="font-size: 24px;"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-8">
+                        <h5 class="text-muted fw-normal mt-0 text-truncate">Avg Duration</h5>
+                        <h3 class="my-2 py-1"><?= number_format($overall_stats['avg_duration_days'] ?? 0, 1) ?></h3>
+                        <p class="mb-0 text-muted">
+                            <span class="text-danger me-2"><i class="fe-clock"></i></span>
+                            Days average
+                        </p>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-end">
+                            <div class="bg-danger rounded-circle" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fe-clock text-white" style="font-size: 24px;"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-<div class="row">
+<div class="row g-3 mb-4">
     <!-- Monthly Statistics Chart -->
     <div class="col-md-8">
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">
-                    <i class="fas fa-chart-line"></i> Monthly Negotiation Trends
-                </h3>
+                <h5 class="card-title mb-0">
+                    <i class="fe-trending-up"></i> Monthly Negotiation Trends
+                </h5>
                 <div class="card-tools">
                     <button type="button" class="btn btn-tool" data-card-widget="collapse">
                         <i class="fas fa-minus"></i>
@@ -73,38 +143,48 @@
     <div class="col-md-4">
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">
-                    <i class="fas fa-piggy-bank"></i> Cost Savings Summary
-                </h3>
+                <h5 class="card-title mb-0">
+                    <i class="fe-dollar-sign"></i> Cost Savings Summary
+                </h5>
             </div>
             <div class="card-body">
-                <div class="info-box">
-                    <span class="info-box-icon bg-success">
-                        <i class="fas fa-dollar-sign"></i>
-                    </span>
-                    <div class="info-box-content">
-                        <span class="info-box-text">Total Savings</span>
-                        <span class="info-box-number">
-                            Rp <?= number_format(array_sum(array_column($savings_analysis, 'savings_amount'))) ?>
-                        </span>
+                <div class="mb-4">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-success rounded-circle me-3 flex-shrink-0" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fe-dollar-sign text-white" style="font-size: 20px;"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h6 class="text-muted mb-1 text-uppercase small">Total Savings</h6>
+                            <h3 class="mb-0 text-success fw-bold">
+                                Rp <?= number_format(!empty($savings_analysis) ? array_sum(array_column($savings_analysis, 'savings_amount')) : 0) ?>
+                            </h3>
+                        </div>
                     </div>
                 </div>
                 
-                <div class="info-box">
-                    <span class="info-box-icon bg-info">
-                        <i class="fas fa-percentage"></i>
-                    </span>
-                    <div class="info-box-content">
-                        <span class="info-box-text">Avg Savings Rate</span>
-                        <span class="info-box-number">
-                            <?= number_format(array_sum(array_column($savings_analysis, 'savings_percentage')) / count($savings_analysis), 2) ?>%
-                        </span>
+                <div class="mb-4">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-info rounded-circle me-3 flex-shrink-0" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fe-percent text-white" style="font-size: 20px;"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h6 class="text-muted mb-1 text-uppercase small">Avg Savings Rate</h6>
+                            <h3 class="mb-0 text-info fw-bold">
+                                <?php 
+                                $avg_savings = 0;
+                                if (!empty($savings_analysis) && count($savings_analysis) > 0) {
+                                    $avg_savings = array_sum(array_column($savings_analysis, 'savings_percentage')) / count($savings_analysis);
+                                }
+                                echo number_format($avg_savings, 2);
+                                ?>%
+                            </h3>
+                        </div>
                     </div>
                 </div>
 
-                <div class="mt-3">
-                    <button class="btn btn-success btn-block" onclick="exportData()">
-                        <i class="fas fa-download"></i> Export Data
+                <div class="d-grid gap-2">
+                    <button class="btn btn-success btn-lg" onclick="exportData()">
+                        <i class="fe-download me-2"></i> Export Data
                     </button>
                 </div>
             </div>
@@ -112,14 +192,14 @@
     </div>
 </div>
 
-<div class="row">
+<div class="row g-3 mb-4">
     <!-- Top Cost Savings -->
     <div class="col-md-6">
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">
-                    <i class="fas fa-trophy"></i> Top Cost Savings
-                </h3>
+                <h5 class="card-title mb-0">
+                    <i class="fe-award"></i> Top Cost Savings
+                </h5>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
@@ -164,9 +244,9 @@
     <div class="col-md-6">
         <div class="card">
             <div class="card-header">
-                <h3 class="card-title">
-                    <i class="fas fa-star"></i> Top Performing Vendors
-                </h3>
+                <h5 class="card-title mb-0">
+                    <i class="fe-star"></i> Top Performing Vendors
+                </h5>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
@@ -210,72 +290,88 @@
     </div>
 </div>
 
-<div class="row">
+<div class="row g-3">
     <!-- Performance Metrics -->
     <div class="col-md-12">
         <div class="card">
-            <div class="card-header">
-                <h3 class="card-title">
-                    <i class="fas fa-chart-bar"></i> Performance Metrics
-                </h3>
-                <div class="card-tools">
-                    <button type="button" class="btn btn-sm btn-primary" onclick="refreshMetrics()">
-                        <i class="fas fa-sync"></i> Refresh
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="fe-bar-chart-2"></i> Performance Metrics
+                </h5>
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="refreshMetrics()">
+                        <i class="fe-refresh-cw"></i> Refresh
                     </button>
-                    <button type="button" class="btn btn-sm btn-info" onclick="viewDetailedReport()">
-                        <i class="fas fa-file-alt"></i> Detailed Report
+                    <button type="button" class="btn btn-sm btn-outline-info" onclick="viewDetailedReport()">
+                        <i class="fe-file-text"></i> Detailed Report
                     </button>
                 </div>
             </div>
             <div class="card-body">
-                <div class="row">
-                    <div class="col-md-3">
-                        <div class="info-box bg-gradient-primary">
-                            <span class="info-box-icon">
-                                <i class="fas fa-percentage"></i>
-                            </span>
-                            <div class="info-box-content">
-                                <span class="info-box-text">Success Rate</span>
-                                <span class="info-box-number" id="successRate">Loading...</span>
-                                <div class="progress">
-                                    <div class="progress-bar" id="successRateBar"></div>
+                <div class="row g-3">
+                    <div class="col-md-3 col-sm-6">
+                        <div class="card bg-primary text-white h-100">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="me-3">
+                                        <i class="fe-percent" style="font-size: 24px;"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h6 class="text-white-50 mb-1">Success Rate</h6>
+                                        <h4 class="mb-0" id="successRate">Loading...</h4>
+                                        <div class="progress mt-2" style="height: 4px;">
+                                            <div class="progress-bar bg-white" id="successRateBar"></div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                     
-                    <div class="col-md-3">
-                        <div class="info-box bg-gradient-success">
-                            <span class="info-box-icon">
-                                <i class="fas fa-users"></i>
-                            </span>
-                            <div class="info-box-content">
-                                <span class="info-box-text">Avg Participants</span>
-                                <span class="info-box-number" id="avgParticipants">Loading...</span>
+                    <div class="col-md-3 col-sm-6">
+                        <div class="card bg-success text-white h-100">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="me-3">
+                                        <i class="fe-users" style="font-size: 24px;"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h6 class="text-white-50 mb-1">Avg Participants</h6>
+                                        <h4 class="mb-0" id="avgParticipants">Loading...</h4>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
                     
-                    <div class="col-md-3">
-                        <div class="info-box bg-gradient-warning">
-                            <span class="info-box-icon">
-                                <i class="fas fa-reply"></i>
-                            </span>
-                            <div class="info-box-content">
-                                <span class="info-box-text">Response Rate</span>
-                                <span class="info-box-number" id="responseRate">Loading...</span>
+                    <div class="col-md-3 col-sm-6">
+                        <div class="card bg-warning text-white h-100">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="me-3">
+                                        <i class="fe-message-circle" style="font-size: 24px;"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h6 class="text-white-50 mb-1">Response Rate</h6>
+                                        <h4 class="mb-0" id="responseRate">Loading...</h4>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
                     
-                    <div class="col-md-3">
-                        <div class="info-box bg-gradient-info">
-                            <span class="info-box-icon">
-                                <i class="fas fa-clock"></i>
-                            </span>
-                            <div class="info-box-content">
-                                <span class="info-box-text">Avg Duration</span>
-                                <span class="info-box-number" id="avgDuration">Loading...</span>
+                    <div class="col-md-3 col-sm-6">
+                        <div class="card bg-info text-white h-100">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="me-3">
+                                        <i class="fe-clock" style="font-size: 24px;"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h6 class="text-white-50 mb-1">Avg Duration</h6>
+                                        <h4 class="mb-0" id="avgDuration">Loading...</h4>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -307,6 +403,8 @@
         </div>
     </div>
 </div>
+
+<?php $this->load->view('templates/includes/footer') ?>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
@@ -433,7 +531,7 @@ function viewDetailedReport() {
                         </tr>
                         <tr>
                             <th>Total Cost Savings</th>
-                            <td>Rp <?= number_format(array_sum(array_column($savings_analysis, 'savings_amount'))) ?></td>
+                            <td>Rp <?= number_format(!empty($savings_analysis) ? array_sum(array_column($savings_analysis, 'savings_amount')) : 0) ?></td>
                             <th>Average Duration</th>
                             <td><?= number_format($overall_stats['avg_duration_days'] ?? 0, 1) ?> days</td>
                         </tr>
