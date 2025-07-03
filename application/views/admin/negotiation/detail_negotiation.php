@@ -269,8 +269,14 @@
 <?php $this->load->view('admin/negotiation/modals/send_message_modal') ?>
 <?php $this->load->view('admin/negotiation/modals/messaging_modal') ?>
 
+<!-- Ensure jQuery and SweetAlert are loaded -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
 <script>
     $(document).ready(function() {
+        console.log('Document ready, jQuery loaded:', typeof $);
+        console.log('SweetAlert loaded:', typeof Swal);
         loadMessages();
 
         // Refresh messages every 30 seconds
@@ -300,6 +306,32 @@
     }
 
     function startNegotiation(id) {
+        console.log('startNegotiation called with ID:', id);
+        console.log('Swal available:', typeof Swal);
+        
+        if (typeof Swal === 'undefined') {
+            alert('SweetAlert not loaded. Starting negotiation...');
+            $.post('<?= base_url('tender_negotiation/start/') ?>' + id, function(response) {
+                console.log('Start response:', response);
+                try {
+                    var result = JSON.parse(response);
+                    if (result.status) {
+                        alert('Success: ' + result.message);
+                        location.reload();
+                    } else {
+                        alert('Error: ' + result.message);
+                    }
+                } catch (e) {
+                    console.error('Parse error:', e);
+                    alert('Error: Invalid response');
+                }
+            }).fail(function(xhr, status, error) {
+                console.error('AJAX Error:', error);
+                alert('Request failed: ' + error);
+            });
+            return;
+        }
+        
         Swal.fire({
             title: 'Start Negotiation?',
             text: 'This will notify all participants and activate the first round.',
@@ -309,6 +341,7 @@
         }).then((result) => {
             if (result.isConfirmed) {
                 $.post('<?= base_url('tender_negotiation/start/') ?>' + id, function(response) {
+                    console.log('Start response:', response);
                     var result = JSON.parse(response);
                     if (result.status) {
                         Swal.fire('Success', result.message, 'success').then(() => {

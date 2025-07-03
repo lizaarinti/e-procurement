@@ -252,7 +252,7 @@ function get_score_badge($score)
                             <div class="card bg-light">
                                 <div class="card-body text-center">
                                     <h6 class="card-title">Skor Teknis</h6>
-                                    <?php $tech_score = $dynamic_technical_score ?? $quotation->technical_score ?? 0; ?>
+                                    <?php $tech_score = $technical_score ?? 0; ?>
                                     <h3 class="text-<?= get_score_badge($tech_score) ?>">
                                         <?= number_format($tech_score, 1) ?>
                                     </h3>
@@ -267,13 +267,13 @@ function get_score_badge($score)
                             <div class="card bg-light">
                                 <div class="card-body text-center">
                                     <h6 class="card-title">Skor Finansial</h6>
-                                    <?php $financial_score = $dynamic_financial_score ?? $quotation->financial_score ?? 0; ?>
-                                    <h3 class="text-<?= get_score_badge($financial_score) ?>">
-                                        <?= number_format($financial_score, 1) ?>
+                                    <?php $fin_score = $financial_score ?? 0; ?>
+                                    <h3 class="text-<?= get_score_badge($fin_score) ?>">
+                                        <?= number_format($fin_score, 1) ?>
                                     </h3>
                                     <div class="progress mt-2">
-                                        <div class="progress-bar bg-<?= get_score_badge($financial_score) ?>"
-                                            style="width: <?= $financial_score ?>%"></div>
+                                        <div class="progress-bar bg-<?= get_score_badge($fin_score) ?>"
+                                            style="width: <?= $fin_score ?>%"></div>
                                     </div>
                                 </div>
                             </div>
@@ -282,13 +282,13 @@ function get_score_badge($score)
                             <div class="card bg-light">
                                 <div class="card-body text-center">
                                     <h6 class="card-title">Skor Vendor</h6>
-                                    <?php $vendor_score = $dynamic_vendor_score ?? $quotation->vendor_score ?? 0; ?>
-                                    <h3 class="text-<?= get_score_badge($vendor_score) ?>">
-                                        <?= number_format($vendor_score, 1) ?>
+                                    <?php $vend_score = $vendor_score ?? 0; ?>
+                                    <h3 class="text-<?= get_score_badge($vend_score) ?>">
+                                        <?= number_format($vend_score, 1) ?>
                                     </h3>
                                     <div class="progress mt-2">
-                                        <div class="progress-bar bg-<?= get_score_badge($vendor_score) ?>"
-                                            style="width: <?= $vendor_score ?>%"></div>
+                                        <div class="progress-bar bg-<?= get_score_badge($vend_score) ?>"
+                                            style="width: <?= $vend_score ?>%"></div>
                                     </div>
                                 </div>
                             </div>
@@ -296,9 +296,9 @@ function get_score_badge($score)
                     </div>
 
                     <?php 
-                    $tech_score = $dynamic_technical_score ?? $quotation->technical_score ?? 0;
-                    $fin_score = $dynamic_financial_score ?? $quotation->financial_score ?? 0;
-                    $vend_score = $dynamic_vendor_score ?? $quotation->vendor_score ?? 0;
+                    $tech_score = $technical_score ?? 0;
+                    $fin_score = $financial_score ?? 0;
+                    $vend_score = $vendor_score ?? 0;
                     
                     if ($tech_score > 0 || $fin_score > 0 || $vend_score > 0): ?>
                         <?php 
@@ -307,9 +307,9 @@ function get_score_badge($score)
                         $financial_weight = 0.35;
                         $vendor_weight = 0.20;
                         
-                        $total_score = ($tech_score * $technical_weight) + 
+                        $total_score = $total_score ?? (($tech_score * $technical_weight) + 
                                      ($fin_score * $financial_weight) + 
-                                     ($vend_score * $vendor_weight);
+                                     ($vend_score * $vendor_weight));
                         ?>
                         <div class="row mt-3">
                             <div class="col-md-6 mx-auto">

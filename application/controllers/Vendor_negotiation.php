@@ -17,12 +17,15 @@ class Vendor_negotiation extends CI_Controller
         $this->load->model('M_negotiation_message', 'message');
         $this->load->model('M_tender', 'tender');
         $this->load->model('M_Quotation', 'quotation');
+        $this->load->model('M_vendor', 'vendor');
         $this->load->model('App');
         
         $this->load->library('upload');
         $this->load->helper(['url', 'form', 'security']);
         
-        $this->data['vendor_id'] = $this->session->userdata('vendor_id');
+        // Get vendor_id from vendor table using user_id from session
+        $vendor = $this->vendor->get_by_user_id($this->session->userdata('user_id'));
+        $this->data['vendor_id'] = $vendor ? $vendor->id_vendor : null;
     }
 
     /**
@@ -30,7 +33,7 @@ class Vendor_negotiation extends CI_Controller
      */
     public function index()
     {
-        $vendor_id = $this->session->userdata('vendor_id');
+        $vendor_id = $this->data['vendor_id'];
         
         $this->data['title'] = 'My Negotiations';
         $this->data['negotiations'] = $this->negotiation->get_vendor_negotiations($vendor_id);
@@ -47,7 +50,7 @@ class Vendor_negotiation extends CI_Controller
      */
     public function detail($id_negotiation)
     {
-        $vendor_id = $this->session->userdata('vendor_id');
+        $vendor_id = $this->data['vendor_id'];
         
         // Check vendor participation
         if (!$this->check_vendor_participation($id_negotiation, $vendor_id)) {
@@ -77,7 +80,7 @@ class Vendor_negotiation extends CI_Controller
     public function respond_invitation()
     {
         $post = $this->input->post();
-        $vendor_id = $this->session->userdata('vendor_id');
+        $vendor_id = $this->data['vendor_id'];
         
         // Validate participation
         if (!$this->check_vendor_participation($post['id_negotiation'], $vendor_id)) {
@@ -120,7 +123,7 @@ class Vendor_negotiation extends CI_Controller
      */
     public function round_detail($id_round)
     {
-        $vendor_id = $this->session->userdata('vendor_id');
+        $vendor_id = $this->data['vendor_id'];
         
         $round = $this->round->get_by_id($id_round);
         if (!$round) {
@@ -150,7 +153,7 @@ class Vendor_negotiation extends CI_Controller
     public function submit_response()
     {
         $post = $this->input->post();
-        $vendor_id = $this->session->userdata('vendor_id');
+        $vendor_id = $this->data['vendor_id'];
         
         if ($this->_validate_response()) {
             // Get participant ID
@@ -212,7 +215,7 @@ class Vendor_negotiation extends CI_Controller
     public function send_message()
     {
         $post = $this->input->post();
-        $vendor_id = $this->session->userdata('vendor_id');
+        $vendor_id = $this->data['vendor_id'];
         
         // Check vendor participation
         if (!$this->check_vendor_participation($post['id_negotiation'], $vendor_id)) {
@@ -256,7 +259,7 @@ class Vendor_negotiation extends CI_Controller
     public function send_clarification()
     {
         $post = $this->input->post();
-        $vendor_id = $this->session->userdata('vendor_id');
+        $vendor_id = $this->data['vendor_id'];
         
         // Check vendor participation
         if (!$this->check_vendor_participation($post['id_negotiation'], $vendor_id)) {
@@ -293,7 +296,7 @@ class Vendor_negotiation extends CI_Controller
      */
     public function get_messages($id_negotiation)
     {
-        $vendor_id = $this->session->userdata('vendor_id');
+        $vendor_id = $this->data['vendor_id'];
         
         // Check vendor participation
         if (!$this->check_vendor_participation($id_negotiation, $vendor_id)) {
@@ -326,7 +329,7 @@ class Vendor_negotiation extends CI_Controller
      */
     public function mark_messages_read($id_negotiation)
     {
-        $vendor_id = $this->session->userdata('vendor_id');
+        $vendor_id = $this->data['vendor_id'];
         
         if ($this->message->mark_all_read($id_negotiation, 'vendor', $vendor_id)) {
             echo json_encode(['status' => true]);
@@ -340,7 +343,7 @@ class Vendor_negotiation extends CI_Controller
      */
     public function response_history($id_negotiation)
     {
-        $vendor_id = $this->session->userdata('vendor_id');
+        $vendor_id = $this->data['vendor_id'];
         
         // Check vendor participation
         if (!$this->check_vendor_participation($id_negotiation, $vendor_id)) {
@@ -383,23 +386,52 @@ class Vendor_negotiation extends CI_Controller
      */
     private function get_vendor_rounds($id_negotiation, $vendor_id)
     {
-        $this->db->select('
-            nr.*,
-            u.nama as created_by_name,
-            nresp.id_response,
-            nresp.status as response_status,
-            nresp.submitted_at as response_submitted_at
-        ');
+        // First get the participant ID for this vendor
+        $this->db->select('id_participant');
+        $this->db->from('negotiation_participants');
+        $this->db->where('id_negotiation', $id_negotiation);
+        $this->db->where('id_vendor', $vendor_id);
+        $participant = $this->db->get()->row();
         
+        if (!$participant) {
+            return [];
+        }
+
+        // Get rounds first, then add response info separately
+        $this->db->select('nr.*');
         $this->db->from('negotiation_rounds nr');
-        $this->db->join('user u', 'u.user_id = nr.created_by', 'left');
-        $this->db->join('negotiation_participants np', 'np.id_negotiation = nr.id_negotiation');
-        $this->db->join('negotiation_responses nresp', 'nresp.id_round = nr.id_round AND nresp.id_participant = np.id_participant', 'left');
         $this->db->where('nr.id_negotiation', $id_negotiation);
-        $this->db->where('np.id_vendor', $vendor_id);
         $this->db->order_by('nr.round_number', 'ASC');
         
-        return $this->db->get()->result();
+        $rounds = $this->db->get()->result();
+        
+        // Add response info and creator name separately for each round
+        foreach ($rounds as &$round) {
+            // Get creator name if created_by is valid
+            $round->created_by_name = 'System';
+            if (!empty($round->created_by) && $round->created_by != '0') {
+                $this->db->select('nama');
+                $this->db->from('user');
+                $this->db->where('user_id', $round->created_by);
+                $user = $this->db->get()->row();
+                if ($user) {
+                    $round->created_by_name = $user->nama;
+                }
+            }
+            
+            // Get response info
+            $this->db->select('id_response, status, submitted_at');
+            $this->db->from('negotiation_responses');
+            $this->db->where('id_round', $round->id_round);
+            $this->db->where('id_participant', $participant->id_participant);
+            $response = $this->db->get()->row();
+            
+            $round->id_response = $response ? $response->id_response : null;
+            $round->response_status = $response ? $response->status : null;
+            $round->response_submitted_at = $response ? $response->submitted_at : null;
+        }
+        
+        return $rounds;
     }
 
     /**

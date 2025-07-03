@@ -57,8 +57,7 @@ class M_negotiation_message extends CI_Model
      */
     public function get_negotiation_messages($id_negotiation, $user_type = null, $user_id = null)
     {
-        $this->db->select('nm.*');
-        $this->db->select('(CASE WHEN nm.sender_type = "procurement" THEN u.nama WHEN nm.sender_type = "vendor" THEN v.company_name END) as sender_name', FALSE);
+        $this->db->select('nm.*, u.nama as procurement_name, v.company_name as vendor_name');
         
         $this->db->from($this->table . ' nm');
         $this->db->join('user u', 'u.user_id = nm.sender_id AND nm.sender_type = "procurement"', 'left');
@@ -79,7 +78,14 @@ class M_negotiation_message extends CI_Model
 
         $this->db->order_by('nm.created_at', 'ASC');
         
-        return $this->db->get()->result();
+        $results = $this->db->get()->result();
+        
+        // Process sender_name in PHP
+        foreach ($results as $result) {
+            $result->sender_name = $this->get_sender_name($result);
+        }
+        
+        return $results;
     }
 
     /**
@@ -87,8 +93,7 @@ class M_negotiation_message extends CI_Model
      */
     public function get_round_messages($id_round, $user_type = null, $user_id = null)
     {
-        $this->db->select('nm.*');
-        $this->db->select('(CASE WHEN nm.sender_type = "procurement" THEN u.nama WHEN nm.sender_type = "vendor" THEN v.company_name END) as sender_name', FALSE);
+        $this->db->select('nm.*, u.nama as procurement_name, v.company_name as vendor_name');
         
         $this->db->from($this->table . ' nm');
         $this->db->join('user u', 'u.user_id = nm.sender_id AND nm.sender_type = "procurement"', 'left');
@@ -106,7 +111,14 @@ class M_negotiation_message extends CI_Model
 
         $this->db->order_by('nm.created_at', 'ASC');
         
-        return $this->db->get()->result();
+        $results = $this->db->get()->result();
+        
+        // Process sender_name in PHP
+        foreach ($results as $result) {
+            $result->sender_name = $this->get_sender_name($result);
+        }
+        
+        return $results;
     }
 
     /**
@@ -187,9 +199,8 @@ class M_negotiation_message extends CI_Model
      */
     public function get_by_id($id_message)
     {
-        $this->db->select('nm.*');
-        $this->db->select('(CASE WHEN nm.sender_type = "procurement" THEN u.nama WHEN nm.sender_type = "vendor" THEN v.company_name END) as sender_name', FALSE);
-        $this->db->select('(CASE WHEN nm.recipient_type = "procurement" THEN ru.nama WHEN nm.recipient_type = "vendor" THEN rv.company_name ELSE "All Participants" END) as recipient_name', FALSE);
+        $this->db->select('nm.*, u.nama as procurement_sender, v.company_name as vendor_sender');
+        $this->db->select('ru.nama as procurement_recipient, rv.company_name as vendor_recipient');
         
         $this->db->from($this->table . ' nm');
         $this->db->join('user u', 'u.user_id = nm.sender_id AND nm.sender_type = "procurement"', 'left');
@@ -198,7 +209,21 @@ class M_negotiation_message extends CI_Model
         $this->db->join('vendor rv', 'rv.id_vendor = nm.recipient_id AND nm.recipient_type = "vendor"', 'left');
         $this->db->where('nm.id_message', $id_message);
         
-        return $this->db->get()->row();
+        $result = $this->db->get()->row();
+        
+        if ($result) {
+            // Process sender and recipient names
+            $result->sender_name = $this->get_sender_name($result);
+            if ($result->recipient_type === 'procurement') {
+                $result->recipient_name = $result->procurement_recipient ?? 'Unknown';
+            } elseif ($result->recipient_type === 'vendor') {
+                $result->recipient_name = $result->vendor_recipient ?? 'Unknown';
+            } else {
+                $result->recipient_name = 'All Participants';
+            }
+        }
+        
+        return $result;
     }
 
     /**
@@ -206,17 +231,48 @@ class M_negotiation_message extends CI_Model
      */
     public function broadcast_message($id_negotiation, $sender_type, $sender_id, $subject, $message, $message_type = 'announcement', $is_urgent = false, $attachments = [])
     {
-        return $this->send_message([
-            'id_negotiation' => $id_negotiation,
-            'sender_type' => $sender_type,
-            'sender_id' => $sender_id,
-            'recipient_type' => 'all_participants',
-            'message_type' => $message_type,
-            'subject' => $subject,
-            'message' => $message,
-            'is_urgent' => $is_urgent,
-            'attachments' => $attachments
-        ]);
+        // Get negotiation info to find the tender
+        $this->db->select('id_tender');
+        $this->db->from('tender_negotiations');
+        $this->db->where('id_negotiation', $id_negotiation);
+        $negotiation = $this->db->get()->row();
+
+        if (!$negotiation) {
+            return false;
+        }
+
+        // Get vendors who submitted quotations for this tender
+        $this->db->select('DISTINCT vq.id_vendor');
+        $this->db->from('vendor_quotation vq');
+        $this->db->where('vq.id_tender', $negotiation->id_tender);
+        $this->db->where('vq.submission_status', 'submitted'); // Only vendors who actually submitted
+        $vendors = $this->db->get()->result();
+
+        if (empty($vendors)) {
+            return false;
+        }
+
+        $success_count = 0;
+        foreach ($vendors as $vendor) {
+            $message_sent = $this->send_message([
+                'id_negotiation' => $id_negotiation,
+                'sender_type' => $sender_type,
+                'sender_id' => $sender_id,
+                'recipient_type' => 'vendor',
+                'recipient_id' => $vendor->id_vendor,
+                'message_type' => $message_type,
+                'subject' => $subject,
+                'message' => $message,
+                'is_urgent' => $is_urgent,
+                'attachments' => $attachments
+            ]);
+            
+            if ($message_sent) {
+                $success_count++;
+            }
+        }
+
+        return $success_count > 0;
     }
 
     /**
@@ -243,8 +299,7 @@ class M_negotiation_message extends CI_Model
      */
     public function get_conversation($id_negotiation, $party1_type, $party1_id, $party2_type, $party2_id)
     {
-        $this->db->select('nm.*');
-        $this->db->select('(CASE WHEN nm.sender_type = "procurement" THEN u.nama WHEN nm.sender_type = "vendor" THEN v.company_name END) as sender_name', FALSE);
+        $this->db->select('nm.*, u.nama as procurement_name, v.company_name as vendor_name');
         
         $this->db->from($this->table . ' nm');
         $this->db->join('user u', 'u.user_id = nm.sender_id AND nm.sender_type = "procurement"', 'left');
@@ -259,7 +314,14 @@ class M_negotiation_message extends CI_Model
         
         $this->db->order_by('nm.created_at', 'ASC');
         
-        return $this->db->get()->result();
+        $results = $this->db->get()->result();
+        
+        // Process sender_name in PHP
+        foreach ($results as $result) {
+            $result->sender_name = $this->get_sender_name($result);
+        }
+        
+        return $results;
     }
 
     /**
@@ -272,14 +334,7 @@ class M_negotiation_message extends CI_Model
             return [];
         }
         
-        $this->db->select('
-            nm.*,
-            tn.negotiation_title,
-            CASE 
-                WHEN nm.sender_type = "procurement" THEN u.nama
-                WHEN nm.sender_type = "vendor" THEN v.company_name
-            END as sender_name
-        ');
+        $this->db->select('nm.*, tn.negotiation_title, u.nama as procurement_name, v.company_name as vendor_name');
         
         $this->db->from($this->table . ' nm');
         $this->db->join('tender_negotiations tn', 'tn.id_negotiation = nm.id_negotiation');
@@ -299,7 +354,27 @@ class M_negotiation_message extends CI_Model
         $this->db->order_by('nm.created_at', 'DESC');
         $this->db->limit($limit);
         
-        return $this->db->get()->result();
+        $results = $this->db->get()->result();
+        
+        // Process sender_name in PHP
+        foreach ($results as $result) {
+            $result->sender_name = $this->get_sender_name($result);
+        }
+        
+        return $results;
+    }
+
+    /**
+     * Helper method to get sender name
+     */
+    private function get_sender_name($message)
+    {
+        if ($message->sender_type === 'procurement') {
+            return $message->procurement_name ?? 'Unknown';
+        } elseif ($message->sender_type === 'vendor') {
+            return $message->vendor_name ?? 'Unknown';
+        }
+        return 'Unknown';
     }
 
     /**

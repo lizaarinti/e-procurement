@@ -320,7 +320,7 @@ class M_negotiation extends CI_Model
     public function can_start_negotiation($id_tender)
     {
         // Check if tender exists
-        $this->db->select('status');
+        $this->db->select('status, submission_deadline');
         $this->db->from('tender');
         $this->db->where('id_tender', $id_tender);
         $tender = $this->db->get()->row();
@@ -329,13 +329,16 @@ class M_negotiation extends CI_Model
             return ['can_start' => false, 'reason' => 'Tender not found'];
         }
 
-        // Check if tender status allows negotiation OR if evaluation is practically complete
-        $allowed_statuses = ['evaluation', 'awarded', 'evaluation_completed'];
-        $evaluation_complete = $this->check_evaluation_completion($id_tender);
+        // Check if evaluation is practically complete (automatic detection)
+        $this->load->model('M_evaluation');
+        $evaluation_status = $this->M_evaluation->get_evaluation_completion_status($id_tender);
         
-        if (!in_array($tender->status, $allowed_statuses) && !$evaluation_complete) {
-            return ['can_start' => false, 'reason' => 'Tender evaluation not completed'];
+        if (!$evaluation_status['can_complete'] && $tender->status !== 'evaluation_completed') {
+            return ['can_start' => false, 'reason' => $evaluation_status['reason']];
         }
+
+        // Auto-trigger evaluation completion if criteria are met
+        $this->M_evaluation->check_and_update_tender_evaluation_status($id_tender);
 
         // Check if already has active negotiation
         $this->db->where('id_tender', $id_tender);
@@ -363,18 +366,21 @@ class M_negotiation extends CI_Model
             return false; // Need at least 2 quotations for negotiation
         }
 
-        // Check if all submitted quotations have been evaluated (have scores)
+        // Check if all submitted quotations have been evaluated (have complete scores)
         $this->db->select('COUNT(*) as evaluated_count');
         $this->db->where('id_tender', $id_tender);
         $this->db->where('submission_status', 'submitted');
         $this->db->group_start();
         $this->db->where('technical_score IS NOT NULL');
+        $this->db->where('financial_score IS NOT NULL');
+        $this->db->where('total_score IS NOT NULL');
         $this->db->where('technical_score >', 0);
+        $this->db->where('financial_score >', 0);
         $this->db->group_end();
         $evaluated = $this->db->get('vendor_quotation')->row();
 
         // Consider evaluation complete if we have at least 2 evaluated quotations
-        return ($evaluated && $evaluated->evaluated_count >= 2);
+        return ($evaluated && $evaluated->evaluated_count >= 2 && $evaluated->evaluated_count == $total_quotations);
     }
 
     /**

@@ -135,7 +135,7 @@ class Quotation extends CI_Controller
         //     return;
         // }
 
-        $quotation = $this->M_Quotation->get_quotation_detail($id_quotation);
+        $quotation = $this->M_Quotation->get_quotation_with_items_for_evaluation($id_quotation);
         
         if (!$quotation) {
             show_404();
@@ -161,20 +161,24 @@ class Quotation extends CI_Controller
             $data['quotation_items'] = $this->M_Quotation->get_quotation_items($id_quotation);
             $data['tender_info'] = $this->M_tender->get_by_id($quotation->id_tender);
             
-            // Calculate dynamic scores like tender evaluation
+            // Calculate dynamic scores exactly like tender evaluation
             $this->load->model('M_evaluation');
             $all_quotations = $this->M_Quotation->get_quotations_for_evaluation($quotation->id_tender);
-            $data['dynamic_vendor_score'] = $this->M_evaluation->calculate_vendor_score($quotation);
-            $data['dynamic_technical_score'] = $this->M_evaluation->calculate_technical_score($quotation);
-            $data['dynamic_financial_score'] = $this->M_evaluation->calculate_financial_score($quotation, $all_quotations);
             
-            // Save calculated scores to database if they don't exist
-            if (empty($quotation->technical_score) || $quotation->technical_score == 0) {
-                $this->save_calculated_scores($quotation->id_quotation, 
-                    $data['dynamic_technical_score'], 
-                    $data['dynamic_financial_score'], 
-                    $data['dynamic_vendor_score']);
-            }
+            // Use same calculations as tender_evaluation/detail
+            $data['technical_score'] = $this->M_evaluation->calculate_technical_score($quotation);
+            $data['financial_score'] = $this->M_evaluation->calculate_financial_score($quotation, $all_quotations);
+            $data['vendor_score'] = $this->M_evaluation->calculate_vendor_score($quotation);
+            $data['total_score'] = $this->M_evaluation->calculate_total_score($quotation, $all_quotations);
+            
+            // Always save the latest calculated scores to keep database updated
+            $this->save_calculated_scores($quotation->id_quotation, 
+                $data['technical_score'], 
+                $data['financial_score'], 
+                $data['vendor_score']);
+
+            // Auto-check and update tender evaluation status
+            $this->M_evaluation->check_and_update_tender_evaluation_status($quotation->id_tender);
 
             $this->template->load('templates/master', 'admin/Quotation/detail_quotation', $data);
         }

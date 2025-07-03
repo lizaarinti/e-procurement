@@ -525,4 +525,119 @@ class M_evaluation extends CI_Model
         
         return $this->db->insert($this->table_evaluation, $data);
     }
+
+    /**
+     * Auto-update tender status when evaluation is completed
+     */
+    public function check_and_update_tender_evaluation_status($id_tender)
+    {
+        // Get all submitted quotations for this tender
+        $this->db->select('id_quotation, technical_score, financial_score, vendor_score, total_score');
+        $this->db->from('vendor_quotation');
+        $this->db->where('id_tender', $id_tender);
+        $this->db->where('submission_status', 'submitted');
+        $quotations = $this->db->get()->result();
+
+        if (empty($quotations)) {
+            return false; // No submitted quotations
+        }
+
+        // Check if all quotations have been evaluated (have scores)
+        $evaluated_count = 0;
+        $qualified_vendors = 0;
+        $min_threshold = 60; // Minimum score to be considered qualified
+
+        foreach ($quotations as $quotation) {
+            // Check if quotation has been evaluated (has scores)
+            if (!empty($quotation->technical_score) && !empty($quotation->financial_score) && !empty($quotation->vendor_score)) {
+                $evaluated_count++;
+                
+                // Check if vendor is qualified (meets minimum threshold)
+                if ($quotation->total_score >= $min_threshold) {
+                    $qualified_vendors++;
+                }
+            }
+        }
+
+        // Conditions for auto-completing evaluation:
+        // 1. All submitted quotations have been evaluated
+        // 2. At least 2 qualified vendors
+        $total_quotations = count($quotations);
+        $all_evaluated = ($evaluated_count == $total_quotations);
+        $sufficient_qualified = ($qualified_vendors >= 2);
+
+        if ($all_evaluated && $sufficient_qualified) {
+            // Auto-update tender status to evaluation_completed
+            $this->db->where('id_tender', $id_tender);
+            $this->db->update('tender', [
+                'status' => 'evaluation_completed',
+                'evaluation_completed_at' => date('Y-m-d H:i:s'),
+                'auto_evaluated' => 1 // Flag to indicate this was auto-completed
+            ]);
+
+            // Log the auto-completion
+            log_message('info', "Tender {$id_tender} evaluation auto-completed: {$evaluated_count}/{$total_quotations} evaluated, {$qualified_vendors} qualified vendors");
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Get evaluation completion status for a tender
+     */
+    public function get_evaluation_completion_status($id_tender)
+    {
+        // Get tender info
+        $this->db->select('status, submission_deadline');
+        $this->db->from('tender');
+        $this->db->where('id_tender', $id_tender);
+        $tender = $this->db->get()->row();
+
+        if (!$tender) {
+            return [
+                'can_complete' => false,
+                'reason' => 'Tender not found'
+            ];
+        }
+
+        // Get quotation statistics
+        $this->db->select('
+            COUNT(*) as total_quotations,
+            SUM(CASE WHEN submission_status = "submitted" THEN 1 ELSE 0 END) as submitted_quotations,
+            SUM(CASE WHEN submission_status = "submitted" AND technical_score > 0 AND financial_score > 0 THEN 1 ELSE 0 END) as evaluated_quotations,
+            SUM(CASE WHEN submission_status = "submitted" AND total_score >= 60 THEN 1 ELSE 0 END) as qualified_quotations
+        ');
+        $this->db->from('vendor_quotation');
+        $this->db->where('id_tender', $id_tender);
+        $stats = $this->db->get()->row();
+
+        $reasons = [];
+        
+        if ($stats->submitted_quotations < 2) {
+            $reasons[] = "Need at least 2 submitted quotations (current: {$stats->submitted_quotations})";
+        }
+        
+        if ($stats->evaluated_quotations < $stats->submitted_quotations) {
+            $pending = $stats->submitted_quotations - $stats->evaluated_quotations;
+            $reasons[] = "Pending evaluation for {$pending} quotation(s)";
+        }
+        
+        if ($stats->qualified_quotations < 2) {
+            $reasons[] = "Need at least 2 qualified vendors with score ≥ 60 (current: {$stats->qualified_quotations})";
+        }
+
+        // Check if submission deadline has passed
+        if (strtotime($tender->submission_deadline) > time()) {
+            $reasons[] = "Submission deadline not yet reached";
+        }
+
+        return [
+            'can_complete' => empty($reasons),
+            'reason' => empty($reasons) ? 'Ready for completion' : implode('; ', $reasons),
+            'stats' => $stats,
+            'tender_status' => $tender->status
+        ];
+    }
 }

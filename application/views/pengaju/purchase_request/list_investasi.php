@@ -58,7 +58,15 @@
                     serverSide: true,
                     ajax: {
                         url: base_url + "Purchase_request_investasi/ajax_list",
-                        type: "POST"
+                        type: "POST",
+                        error: function(xhr, status, error) {
+                            console.error('DataTables AJAX Error:', {
+                                status: status,
+                                error: error,
+                                responseText: xhr.responseText,
+                                url: base_url + "Purchase_request_investasi/ajax_list"
+                            });
+                        }
                     },
                     columns: columns.map((_, index) => ({
                         data: index
@@ -159,20 +167,38 @@
     });
 
     function update_investasi(id_encrypted) {
+        console.log('update_investasi called with ID:', id_encrypted);
+        alert('Update investasi clicked with ID: ' + id_encrypted);
+        
         save_method = 'update';
         $('#form_investasi')[0].reset();
         $('.form-group').removeClass('has-error');
         $('.help-block').empty();
 
+        console.log('Making AJAX request to:', base_url + "Purchase_request_investasi/get_by_id/" + id_encrypted);
+        
         $.ajax({
             url: base_url + "Purchase_request_investasi/get_by_id/" + id_encrypted,
             type: "GET",
             dataType: "JSON",
             success: function(data) {
+                console.log('AJAX Success - Data received:', data);
+                console.log('PR Number from server:', data.pr_number);
+                alert('Data received: ' + JSON.stringify(data).substring(0, 100) + '...');
+                
                 // Data utama
                 $('[name="id_pengajuan_pembelian_investasi"]').val(data.id_pengajuan_pembelian_investasi);
+                
+                // Debug: check if PR Number field exists
+                console.log('PR Number field exists:', $('[name="pr_number"]').length);
+                console.log('Jenis Pengadaan field exists:', $('[name="jenis_pengadaan"]').length);
+                
                 $('[name="pr_number"]').val(data.pr_number);
                 $('[name="jenis_pengadaan"]').val(data.jenis_pengadaan);
+                
+                // Debug: check if values are set
+                console.log('PR Number field value after set:', $('[name="pr_number"]').val());
+                console.log('Jenis Pengadaan field value after set:', $('[name="jenis_pengadaan"]').val());
                 $('[name="perusahaan"]').val(data.perusahaan);
                 $('[name="unit_bisnis"]').val(data.unit_bisnis);
                 $('[name="direktur"]').val(data.direktur);
@@ -205,8 +231,14 @@
                 $('#modal_form_investasi').modal('show');
                 $('.modal-title').text('Edit Purchase Request');
             },
-            error: function() {
-                alert('Gagal mengambil data.');
+            error: function(xhr, status, error) {
+                console.error('AJAX Error:', {
+                    status: status,
+                    error: error,
+                    responseText: xhr.responseText,
+                    url: base_url + "Purchase_request_investasi/get_by_id/" + id_encrypted
+                });
+                alert('Gagal mengambil data. Error: ' + error + '\nStatus: ' + status);
             }
         });
     }

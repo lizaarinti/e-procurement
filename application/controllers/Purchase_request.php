@@ -68,18 +68,18 @@ class Purchase_request extends CI_Controller
             // Tombol aksi berdasarkan role_id
             // Misalkan role_id 1 = Super Admin, role_id 2 = Admin biasa, role_id 3 = Approver
             if (in_array($this->App->aplikasi()['role_id'], [1, 2, 3])) {
-                $id        = "'" . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . "'";
-                $btnUpdate = '<button href="javascript:void(0)" title="Update" class="btn-xs btn-primary waves-effect waves-light mr-1" %s onclick="update(' . $id . ')"><i class="fas fa-edit"></i> Update </button>';
-                $btnDelete = '<button href="javascript:void(0)" title="Hapus" class="btn-xs btn-danger waves-effect waves-light" %s onclick="deletedata(' . $id . ')"><i class="fas fa-trash"></i> Delete </button>';
+                $id_encrypted = encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi);
+                $btnUpdate = '<button type="button" title="Update" class="btn-xs btn-primary waves-effect waves-light mr-1" %s onclick="update_data(\'' . $id_encrypted . '\')"><i class="fas fa-edit"></i> Update </button>';
+                $btnDelete = '<button type="button" title="Hapus" class="btn-xs btn-danger waves-effect waves-light" %s onclick="deletedata(\'' . $id_encrypted . '\')"><i class="fas fa-trash"></i> Delete </button>';
 
                 switch ($purchase_request_item->status) {
-                    case 'diproses':
                     case 'disetujui':
                         $actions .= sprintf($btnUpdate, 'disabled') . sprintf($btnDelete, 'disabled');
                         break;
                     case 'ditolak':
                         $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, 'disabled');
                         break;
+                    case 'diproses':
                     case 'direview':
                         $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, '');
                         break;

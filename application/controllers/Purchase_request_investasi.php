@@ -26,14 +26,15 @@ class Purchase_request_investasi extends CI_Controller
         $columns = ['No']; // default kolom awal
         $role    = $this->App->aplikasi()['role'];
         $no      = $_POST['start'];
+        
 
         // definisi struktur kolom per role - SUDAH DIMODIFIKASI
         $role_columns = [
-            'Admin'    => ['Aksi', 'Status', 'Detail', 'Generate Tender', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD'],
-            'Pengaju'  => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD'],
-            'CPI'      => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
-            'VP'       => ['TTD VP Finance', 'TTD VP Business Development Marketing', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
-            'Direktur' => ['Aksi', 'Review', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD'],
+            'Admin'    => ['Aksi', 'Status', 'Detail', 'Generate Tender', 'PR Number', 'Jenis Pengadaan', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Jumlah Unit', 'Wilayah Operasi', 'File FSNBD'],
+            'Pengaju'  => ['Aksi', 'Status', 'Detail', 'PR Number', 'Jenis Pengadaan', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Jumlah Unit', 'Wilayah Operasi', 'File FSNBD'],
+            'CPI'      => ['Aksi', 'Status', 'Detail', 'PR Number', 'Jenis Pengadaan', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Jumlah Unit', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
+            'VP'       => ['TTD VP Finance', 'TTD VP Business Development Marketing', 'Detail', 'PR Number', 'Jenis Pengadaan', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Jumlah Unit', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
+            'Direktur' => ['Aksi', 'Review', 'Detail', 'PR Number', 'Jenis Pengadaan', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Jumlah Unit', 'Wilayah Operasi', 'File FSNBD'],
         ];
 
         if (isset($role_columns[$role])) {
@@ -44,7 +45,8 @@ class Purchase_request_investasi extends CI_Controller
             $no++;
             $row = [$no];
 
-            $id = "'" . encrypt_url($item->id_pengajuan_pembelian_investasi) . "'";
+
+            $id_encrypted = encrypt_url($item->id_pengajuan_pembelian_investasi);
             switch (strtolower($item->status)) {
                 case 'diproses':
                     $status_badge = '<span class="badge badge-warning">Diproses</span>';
@@ -65,22 +67,23 @@ class Purchase_request_investasi extends CI_Controller
             $actions = '';
             $review  = '';
             if (in_array($role, ['Admin', 'Pengaju'])) {
-                $btnUpdate = '<button class="btn-xs btn-primary" %s onclick="update_investasi(' . $id . ')"><i class="fas fa-edit"></i> Update </button>';
-                $btnDelete = '<button class="btn-xs btn-danger" %s onclick="deletedatainvestasi(' . $id . ')"><i class="fas fa-trash"></i> Delete </button>';
+                $btnUpdate = '<button type="button" class="btn-xs btn-primary" %s onclick="update_investasi(\'' . $id_encrypted . '\')"><i class="fas fa-edit"></i> Update </button>';
+                $btnDelete = '<button type="button" class="btn-xs btn-danger" %s onclick="deletedatainvestasi(\'' . $id_encrypted . '\')"><i class="fas fa-trash"></i> Delete </button>';
 
-                $updateDisabled = in_array($item->status, ['diproses', 'disetujui']) ? 'disabled' : '';
-                $deleteDisabled = in_array($item->status, ['diproses', 'disetujui', 'ditolak']) ? 'disabled' : '';
+                $updateDisabled = in_array($item->status, []) ? 'disabled' : ''; // Never disable update
+                $deleteDisabled = in_array($item->status, ['ditolak']) ? 'disabled' : ''; // Only disable delete for 'ditolak'
+
 
                 $actions .= sprintf($btnUpdate, $updateDisabled) . sprintf($btnDelete, $deleteDisabled);
             }
 
             if ($role === 'CPI') {
                 if (in_array($item->status, ['diproses', 'direview'])) {
-                    $actions .= '<a href="javascript:void(0)" class="btn-xs btn-success waves-effect waves-light" onclick="submit_approval_status_investasi(' . $id . ')"><i class="fas fa-check-circle"></i> Approval </a>';
+                    $actions .= '<a href="javascript:void(0)" class="btn-xs btn-success waves-effect waves-light" onclick="submit_approval_status_investasi(\'' . $id_encrypted . '\')"><i class="fas fa-check-circle"></i> Approval </a>';
                 } elseif ($item->status === 'disetujui') {
                     $actions .= $item->id_keekonomian
                         ? '<button class="btn-xs btn-success" disabled>Sudah di Approve</button>'
-                        : '<a href="javascript:void(0)" class="btn-xs btn-warning waves-effect waves-light" onclick="show_keekonomian_modal(' . $id . ')"><i class="fas fa-check-circle"></i> Keekonomian </a>';
+                        : '<a href="javascript:void(0)" class="btn-xs btn-warning waves-effect waves-light" onclick="show_keekonomian_modal(\'' . $id_encrypted . '\')"><i class="fas fa-check-circle"></i> Keekonomian </a>';
                 }
             }
 
@@ -145,7 +148,7 @@ class Purchase_request_investasi extends CI_Controller
                                       </span>';
                 } else {
                     $generateTender = '<button type="button" class="btn btn-success btn-xs" 
-                                  onclick="showGenerateTenderModal(' . $id . ')" 
+                                  onclick="showGenerateTenderModal(\'' . $id_encrypted . '\')" 
                                   title="Generate Public Tender">
                                   <i class="fa fa-bullhorn"></i> Generate Public Tender
                                   </button>';
@@ -180,6 +183,10 @@ class Purchase_request_investasi extends CI_Controller
                 $row[] = $item->pr_number;
             }
 
+            if (in_array('Jenis Pengadaan', $columns)) {
+                $row[] = $item->jenis_pengadaan;
+            }
+
             if (in_array('Perusahaan', $columns)) {
                 $row[] = $item->perusahaan;
             }
@@ -198,6 +205,10 @@ class Purchase_request_investasi extends CI_Controller
 
             if (in_array('Nilai Investasi', $columns)) {
                 $row[] = $item->nilai_investasi;
+            }
+
+            if (in_array('Jumlah Unit', $columns)) {
+                $row[] = $item->jumlah_unit;
             }
 
             if (in_array('Wilayah Operasi', $columns)) {
@@ -352,6 +363,10 @@ class Purchase_request_investasi extends CI_Controller
         $data->items   = $this->db->get_where('pengajuan_pembelian_non_investasi_item', ['id_pengajuan_pembelian_non_investasi' => $id])->result();
         $data->rekanan = $this->db->get_where('pengajuan_pembelian_non_investasi_rekan', ['id_pengajuan_pembelian_non_investasi' => $id])->result();
 
+        // Debug: log data before sending
+        log_message('debug', 'Get by ID data: ' . json_encode($data));
+        
+        header('Content-Type: application/json');
         echo json_encode($data);
     }
 

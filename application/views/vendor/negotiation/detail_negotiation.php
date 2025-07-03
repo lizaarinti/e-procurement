@@ -355,8 +355,12 @@
     </div>
 </div>
 
+<!-- Ensure jQuery is loaded -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
 <script>
 $(document).ready(function() {
+    console.log('Document ready, jQuery loaded:', typeof $);
     loadMessages();
     
     // Refresh messages every 30 seconds
@@ -414,17 +418,30 @@ $('#respondInvitationForm').submit(function(e) {
     e.preventDefault();
     
     var formData = $(this).serialize();
+    console.log('Submitting form data:', formData);
     
     $.post('<?= base_url('vendor_negotiation/respond_invitation') ?>', formData, function(response) {
-        var result = JSON.parse(response);
-        if (result.status) {
-            Swal.fire('Success', result.message, 'success').then(() => {
+        console.log('Response received:', response);
+        try {
+            var result = JSON.parse(response);
+            console.log('Parsed result:', result);
+            if (result.status) {
+                alert('Success: ' + result.message);
                 location.reload();
-            });
-        } else {
-            Swal.fire('Error', result.message, 'error');
+            } else {
+                alert('Error: ' + result.message);
+            }
+        } catch (e) {
+            console.error('JSON Parse error:', e);
+            console.log('Raw response:', response);
+            alert('Error: Invalid response from server');
         }
         $('#respondInvitationModal').modal('hide');
+    }).fail(function(xhr, status, error) {
+        console.error('AJAX Error:', error);
+        console.log('Status:', status);
+        console.log('Response:', xhr.responseText);
+        alert('Error: Request failed: ' + error);
     });
 });
 

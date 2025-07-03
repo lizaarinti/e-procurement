@@ -98,6 +98,9 @@ class Tender_evaluation extends CI_Controller
         // Get criteria breakdown
         $criteria = $this->M_evaluation->get_evaluation_criteria();
 
+        // Auto-check and update tender evaluation status
+        $this->M_evaluation->check_and_update_tender_evaluation_status($quotation->id_tender);
+
         $this->data['title'] = 'Detail Evaluasi Quotation';
         $this->data['app'] = $this->App->aplikasi();
         $this->data['m'] = 'Tender';
