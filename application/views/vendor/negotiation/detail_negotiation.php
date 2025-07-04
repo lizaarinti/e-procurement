@@ -17,10 +17,104 @@
     </div>
 </div>
 
+<!-- Tab Navigation -->
 <div class="row">
-    <div class="col-md-8">
-        <!-- Negotiation Overview -->
-        <div class="card">
+    <div class="col-12">
+        <ul class="nav nav-tabs" id="negotiationTabs">
+            <li class="nav-item">
+                <a class="nav-link active" id="overview-tab" href="#" onclick="switchToTab('overview'); return false;">
+                    <i class="fe-home"></i> Overview
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" id="messages-tab" href="#" onclick="showMessagesOutside(); return false;">
+                    <i class="fe-message-circle"></i> Messages
+                    <?php if ($unread_count > 0): ?>
+                        <span class="badge badge-danger"><?= $unread_count ?></span>
+                    <?php endif; ?>
+                </a>
+            </li>
+        </ul>
+        
+        
+        <!-- Messages Container Outside Tab System -->
+        <div id="messagesContainerOutside" style="display: none;">
+            <div class="row mt-3">
+                <div class="col-md-8">
+                    <!-- All Messages -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <i class="fe-message-circle"></i> All Messages
+                            </h3>
+                            <div class="card-tools">
+                                <button type="button" class="btn btn-sm btn-primary" onclick="loadMessagesOutside()">
+                                    <i class="fe-refresh-cw"></i> Refresh
+                                </button>
+                                <button type="button" class="btn btn-sm btn-secondary ml-1" onclick="hideMessagesOutside()">
+                                    <i class="fe-x"></i> Close
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body" style="height: 500px; overflow-y: auto;" id="allMessagesContainerOutside">
+                            <!-- Messages will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <!-- Quick Actions -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <i class="fe-zap"></i> Quick Actions
+                            </h3>
+                        </div>
+                        <div class="card-body">
+                            <button type="button" class="btn btn-primary btn-block mb-2" onclick="sendMessage()">
+                                <i class="fe-edit"></i> Send Message
+                            </button>
+                            <button type="button" class="btn btn-warning btn-block mb-2" onclick="sendClarification()">
+                                <i class="fe-help-circle"></i> Request Clarification
+                            </button>
+                            <a href="<?= base_url('vendor_negotiation/response_history/' . $negotiation->id_negotiation) ?>" 
+                               class="btn btn-info btn-block mb-2">
+                                <i class="fe-clock"></i> Response History
+                            </a>
+                            <?php if ($unread_count > 0): ?>
+                                <button type="button" class="btn btn-success btn-block" onclick="markMessagesRead()">
+                                    <i class="fe-eye"></i> Mark All as Read (<?= $unread_count ?>)
+                                </button>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <!-- Message Statistics -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <i class="fe-bar-chart-2"></i> Message Statistics
+                            </h3>
+                        </div>
+                        <div class="card-body">
+                            <div id="messageStatsOutside">
+                                <!-- Stats will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="custom-tab-content" id="negotiationTabContent">
+    <!-- Overview Tab -->
+    <div class="custom-tab-pane" id="overview" style="display: block;">
+        <div class="row mt-3">
+            <div class="col-md-8">
+                <!-- Negotiation Overview -->
+                <div class="card">
             <div class="card-header">
                 <h3 class="card-title">
                     <i class="fe-handshake"></i> <?= $negotiation->negotiation_title ?>
@@ -72,7 +166,7 @@
                             </tr>
                             <?php if ($participant->initial_rank): ?>
                             <tr>
-                                <td><strong>Your Initial Rank:</strong></td>
+                                <td ><strong>Your Initial Rank:</strong></td>
                                 <td>
                                     <span class="badge badge-info">#<?= $participant->initial_rank ?></span>
                                     <?php if ($participant->initial_score): ?>
@@ -114,8 +208,12 @@
                         <button class="btn btn-warning" onclick="sendClarification()">
                             <i class="fe-help-circle"></i> Request Clarification
                         </button>
+                        <a href="<?= base_url('vendor_negotiation/response_history/' . $negotiation->id_negotiation) ?>" 
+                           class="btn btn-info">
+                            <i class="fe-clock"></i> Response History
+                        </a>
                         <?php if ($unread_count > 0): ?>
-                            <button class="btn btn-info" onclick="markMessagesRead()">
+                            <button class="btn btn-success" onclick="markMessagesRead()">
                                 <i class="fe-eye"></i> Mark Messages as Read
                             </button>
                         <?php endif; ?>
@@ -203,11 +301,11 @@
                 <?php endif; ?>
             </div>
         </div>
-    </div>
+            </div>
 
-    <div class="col-md-4">
-        <!-- Messages -->
-        <div class="card">
+            <div class="col-md-4">
+                <!-- Messages -->
+                <div class="card">
             <div class="card-header">
                 <h3 class="card-title">
                     <i class="fe-message-circle"></i> Messages
@@ -237,17 +335,17 @@
                 <div class="row text-center">
                     <div class="col-6">
                         <div class="info-box bg-info">
-                            <div class="info-box-content">
-                                <span class="info-box-text">Responses</span>
-                                <span class="info-box-number"><?= count(array_filter($rounds, function($r) { return $r->response_status === 'submitted'; })) ?></span>
+                            <div class="info-box-content py-2">
+                                <span class="info-box-text text-white">Responses</span>
+                                <span class="info-box-number text-white"><?= count(array_filter($rounds, function($r) { return $r->response_status === 'submitted'; })) ?></span>
                             </div>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="info-box bg-<?= $participant->initial_rank <= 3 ? 'success' : 'warning' ?>">
-                            <div class="info-box-content">
-                                <span class="info-box-text">Initial Rank</span>
-                                <span class="info-box-number"><?= $participant->initial_rank ? '#' . $participant->initial_rank : 'N/A' ?></span>
+                            <div class="info-box-content py-2">
+                                <span class="info-box-text text-white">Initial Rank</span>
+                                <span class="info-box-number text-white"><?= $participant->initial_rank ? '#' . $participant->initial_rank : 'N/A' ?></span>
                             </div>
                         </div>
                     </div>
@@ -271,7 +369,10 @@
                 </ul>
             </div>
         </div>
+        </div>
     </div>
+    <!-- End Overview Tab -->
+    
 </div>
 
 <!-- Respond to Invitation Modal -->
@@ -355,17 +456,37 @@
     </div>
 </div>
 
+
 <!-- Ensure jQuery is loaded -->
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 
 <script>
 $(document).ready(function() {
-    console.log('Document ready, jQuery loaded:', typeof $);
     loadMessages();
+    
+    // Check for tab parameter in URL
+    var urlParams = new URLSearchParams(window.location.search);
+    var activeTab = urlParams.get('tab');
+    
+    if (activeTab === 'messages') {
+        showMessagesOutside();
+    }
     
     // Refresh messages every 30 seconds
     setInterval(loadMessages, 30000);
 });
+
+function switchToTab(tabName) {
+    // Remove active class from all tab links
+    $('.nav-link').removeClass('active');
+    
+    if (tabName === 'overview') {
+        $('#overview-tab').addClass('active');
+        // Hide messages container if visible and show overview
+        $('#messagesContainerOutside').hide();
+        $('#overview').show();
+    }
+}
 
 function loadMessages() {
     $.get('<?= base_url('vendor_negotiation/get_messages/' . $negotiation->id_negotiation) ?>', function(response) {
@@ -473,6 +594,11 @@ $('#sendMessageForm').submit(function(e) {
                 $('#sendMessageModal').modal('hide');
                 $('#sendMessageForm')[0].reset();
                 loadMessages();
+                
+                // If messages tab is active, also refresh all messages
+                if ($('#messages-tab').hasClass('active')) {
+                    loadAllMessages();
+                }
             } else {
                 Swal.fire('Error', result.message, 'error');
             }
@@ -484,13 +610,123 @@ function markMessagesRead() {
     $.post('<?= base_url('vendor_negotiation/mark_messages_read/' . $negotiation->id_negotiation) ?>', function(response) {
         var result = JSON.parse(response);
         if (result.status) {
+            // Refresh the page to update badge counts
             location.reload();
         }
     });
 }
 
+
 function showAllMessages() {
-    // This would open a full messages interface
-    window.open('<?= base_url('vendor_negotiation/detail/' . $negotiation->id_negotiation . '?tab=messages') ?>', '_blank');
+    showMessagesOutside();
+}
+
+function showMessagesOutside() {
+    // Hide overview content
+    $('#overview').hide();
+    
+    // Show the messages container outside tab system
+    $('#messagesContainerOutside').show();
+    
+    // Update tab styling
+    $('.nav-link').removeClass('active');
+    $('#messages-tab').addClass('active');
+    
+    // Load messages
+    loadMessagesOutside();
+}
+
+function hideMessagesOutside() {
+    $('#messagesContainerOutside').hide();
+    
+    // Show overview content back
+    $('#overview').show();
+    
+    // Reset tab styling to overview
+    $('.nav-link').removeClass('active');
+    $('#overview-tab').addClass('active');
+}
+
+function loadMessagesOutside() {
+    $('#allMessagesContainerOutside').html('<div class="text-center py-4"><i class="fe-loader"></i> Loading all messages...</div>');
+    
+    $.get('<?= base_url('vendor_negotiation/get_messages/' . $negotiation->id_negotiation) ?>', function(response) {
+        try {
+            var result = JSON.parse(response);
+            if (result.status) {
+                var html = '';
+                if (result.messages.length > 0) {
+                    result.messages.forEach(function(msg) {
+                        var urgentClass = msg.is_urgent ? 'border-danger' : '';
+                        var senderBadge = msg.sender_type === 'procurement' ? 'badge-primary' : 'badge-info';
+                        
+                        html += '<div class="card mb-3 ' + urgentClass + '">';
+                        html += '<div class="card-header p-3">';
+                        html += '<div class="d-flex justify-content-between align-items-center">';
+                        html += '<div>';
+                        html += '<h6 class="mb-1"><strong>' + msg.subject + '</strong>';
+                        if (msg.is_urgent) {
+                            html += ' <span class="badge badge-danger">URGENT</span>';
+                        }
+                        html += '</h6>';
+                        html += '<small class="text-muted">';
+                        html += '<span class="badge ' + senderBadge + '">' + msg.sender_name + '</span> ';
+                        html += msg.created_at;
+                        html += '</small>';
+                        html += '</div>';
+                        html += '<span class="badge badge-secondary">' + msg.message_type + '</span>';
+                        html += '</div>';
+                        html += '</div>';
+                        html += '<div class="card-body p-3">';
+                        html += '<p class="mb-0">' + msg.message + '</p>';
+                        if (msg.attachments && msg.attachments.length > 0) {
+                            html += '<div class="mt-2">';
+                            html += '<small class="text-muted"><i class="fe-paperclip"></i> Attachments: ';
+                            msg.attachments.forEach(function(attachment, index) {
+                                if (index > 0) html += ', ';
+                                html += '<a href="<?= base_url('uploads/negotiation/attachments/') ?>' + attachment + '" target="_blank">' + attachment + '</a>';
+                            });
+                            html += '</small>';
+                            html += '</div>';
+                        }
+                        html += '</div>';
+                        html += '</div>';
+                    });
+                } else {
+                    html = '<div class="alert alert-info"><i class="fe-info"></i> No messages yet.</div>';
+                }
+                $('#allMessagesContainerOutside').html(html);
+                
+                // Update statistics
+                updateMessageStatisticsOutside(result.messages);
+            } else {
+                $('#allMessagesContainerOutside').html('<div class="alert alert-warning">Failed to load messages: ' + (result.message || 'Unknown error') + '</div>');
+            }
+        } catch (e) {
+            $('#allMessagesContainerOutside').html('<div class="alert alert-danger">Error loading messages.</div>');
+        }
+    }).fail(function(xhr, status, error) {
+        $('#allMessagesContainerOutside').html('<div class="alert alert-danger">Failed to load messages. Please try again.</div>');
+    });
+}
+
+function updateMessageStatisticsOutside(messages) {
+    var totalMessages = messages.length;
+    var urgentMessages = messages.filter(msg => msg.is_urgent).length;
+    var vendorMessages = messages.filter(msg => msg.sender_type === 'vendor').length;
+    var procurementMessages = messages.filter(msg => msg.sender_type === 'procurement').length;
+    
+    var statsHtml = '';
+    statsHtml += '<div class="row text-center">';
+    statsHtml += '<div class="col-6"><small class="text-muted">Total</small><br><strong>' + totalMessages + '</strong></div>';
+    statsHtml += '<div class="col-6"><small class="text-muted">Urgent</small><br><strong class="text-danger">' + urgentMessages + '</strong></div>';
+    statsHtml += '</div>';
+    statsHtml += '<hr>';
+    statsHtml += '<div class="row text-center">';
+    statsHtml += '<div class="col-6"><small class="text-muted">From You</small><br><strong>' + vendorMessages + '</strong></div>';
+    statsHtml += '<div class="col-6"><small class="text-muted">From Procurement</small><br><strong>' + procurementMessages + '</strong></div>';
+    statsHtml += '</div>';
+    
+    $('#messageStatsOutside').html(statsHtml);
 }
 </script>

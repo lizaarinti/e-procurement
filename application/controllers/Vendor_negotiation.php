@@ -138,7 +138,7 @@ class Vendor_negotiation extends CI_Controller
         $this->data['title'] = 'Round Detail - ' . $round->title;
         $this->data['round'] = $round;
         $this->data['participant'] = $this->get_vendor_participant($round->id_negotiation, $vendor_id);
-        $this->data['vendor_response'] = $this->round->get_vendor_response($id_round, $vendor_id);
+        $this->data['vendor_response'] = $this->response->get_vendor_response_by_vendor($id_round, $vendor_id);
         $this->data['original_quotation'] = $this->get_vendor_original_quotation($round->id_negotiation, $vendor_id);
         $this->data['messages'] = $this->message->get_round_messages($id_round, 'vendor', $vendor_id);
         // Load the view content
@@ -154,6 +154,9 @@ class Vendor_negotiation extends CI_Controller
     {
         $post = $this->input->post();
         $vendor_id = $this->data['vendor_id'];
+        
+        // Debug: Log the POST data
+        log_message('debug', 'POST data received: ' . json_encode($post));
         
         if ($this->_validate_response()) {
             // Get participant ID
@@ -187,7 +190,8 @@ class Vendor_negotiation extends CI_Controller
             if ($response_id) {
                 // If marked as final, submit the response
                 if (isset($post['submit_final']) && $post['submit_final'] == '1') {
-                    $this->response->submit_response($response_id);
+                    $submit_result = $this->response->submit_response($response_id);
+                    log_message('debug', 'Submit result: ' . ($submit_result ? 'true' : 'false'));
                     
                     // Send notification
                     $this->message->send_message([
@@ -204,6 +208,7 @@ class Vendor_negotiation extends CI_Controller
 
                 echo json_encode(['status' => true, 'message' => 'Response saved successfully']);
             } else {
+                log_message('error', 'Failed to save response. Response data: ' . json_encode($response_data));
                 echo json_encode(['status' => false, 'message' => 'Failed to save response']);
             }
         }
@@ -288,6 +293,38 @@ class Vendor_negotiation extends CI_Controller
             echo json_encode(['status' => true, 'message' => 'Clarification request sent successfully']);
         } else {
             echo json_encode(['status' => false, 'message' => 'Failed to send clarification request']);
+        }
+    }
+
+    /**
+     * Get round messages (AJAX)
+     */
+    public function get_round_messages($id_round)
+    {
+        $vendor_id = $this->data['vendor_id'];
+        
+        try {
+            $messages = $this->message->get_round_messages($id_round, 'vendor', $vendor_id);
+            
+            $formatted_messages = [];
+            foreach ($messages as $msg) {
+                $formatted_messages[] = [
+                    'id' => $msg->id_message,
+                    'sender_name' => $msg->sender_name ?? 'System',
+                    'sender_type' => $msg->sender_type,
+                    'subject' => $msg->subject,
+                    'message' => $msg->message,
+                    'message_type' => $msg->message_type,
+                    'is_urgent' => $msg->is_urgent,
+                    'created_at' => date('d/m/Y H:i', strtotime($msg->created_at)),
+                    'attachments' => json_decode($msg->attachments ?? '[]', true)
+                ];
+            }
+            
+            echo json_encode(['status' => true, 'messages' => $formatted_messages]);
+        } catch (Exception $e) {
+            log_message('error', 'Error in vendor get_round_messages: ' . $e->getMessage());
+            echo json_encode(['status' => false, 'message' => 'Error loading messages']);
         }
     }
 
@@ -596,7 +633,10 @@ class Vendor_negotiation extends CI_Controller
         $this->form_validation->set_rules('revised_total_price', 'Revised Price', 'required|numeric');
 
         if ($this->form_validation->run() === FALSE) {
-            echo json_encode(['status' => false, 'message' => validation_errors()]);
+            $errors = validation_errors();
+            log_message('error', 'Validation failed: ' . $errors);
+            log_message('error', 'POST data: ' . json_encode($this->input->post()));
+            echo json_encode(['status' => false, 'message' => strip_tags($errors)]);
             return false;
         }
 

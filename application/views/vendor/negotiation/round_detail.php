@@ -113,10 +113,10 @@
                                     <div class="form-group">
                                         <label>Response Type</label>
                                         <select class="form-control" name="response_type">
-                                            <option value="quote_revision">Quote Revision</option>
-                                            <option value="clarification_response">Clarification Response</option>
-                                            <option value="final_offer">Final Offer</option>
-                                            <option value="withdrawal">Withdrawal</option>
+                                            <option value="quote_revision" <?= ($_GET['response_type'] ?? '') == 'quote_revision' ? 'selected' : '' ?>>Quote Revision</option>
+                                            <option value="clarification_response" <?= ($_GET['response_type'] ?? '') == 'clarification_response' ? 'selected' : '' ?>>Clarification Response</option>
+                                            <option value="final_offer" <?= ($_GET['response_type'] ?? '') == 'final_offer' ? 'selected' : '' ?>>Final Offer</option>
+                                            <option value="withdrawal" <?= ($_GET['response_type'] ?? '') == 'withdrawal' ? 'selected' : '' ?>>Withdrawal</option>
                                         </select>
                                     </div>
                                 </div>
@@ -124,9 +124,9 @@
                                     <div class="form-group">
                                         <label>Currency</label>
                                         <select class="form-control" name="currency">
-                                            <option value="IDR">Indonesian Rupiah (IDR)</option>
-                                            <option value="USD">US Dollar (USD)</option>
-                                            <option value="EUR">Euro (EUR)</option>
+                                            <option value="IDR" <?= ($_GET['currency'] ?? 'IDR') == 'IDR' ? 'selected' : '' ?>>Indonesian Rupiah (IDR)</option>
+                                            <option value="USD" <?= ($_GET['currency'] ?? '') == 'USD' ? 'selected' : '' ?>>US Dollar (USD)</option>
+                                            <option value="EUR" <?= ($_GET['currency'] ?? '') == 'EUR' ? 'selected' : '' ?>>Euro (EUR)</option>
                                         </select>
                                     </div>
                                 </div>
@@ -137,7 +137,7 @@
                                     <div class="form-group">
                                         <label>Revised Total Price *</label>
                                         <input type="number" class="form-control" name="revised_total_price" 
-                                               value="<?= $vendor_response->revised_total_price ?? ($original_quotation->total_price ?? '') ?>" 
+                                               value="<?= $vendor_response->revised_total_price ?? ($_GET['revised_total_price'] ?? ($original_quotation->total_price ?? '')) ?>" 
                                                step="0.01" required>
                                         <?php if ($original_quotation): ?>
                                             <small class="text-muted">
@@ -150,7 +150,7 @@
                                     <div class="form-group">
                                         <label>Delivery Days</label>
                                         <input type="number" class="form-control" name="delivery_days" 
-                                               value="<?= $vendor_response->delivery_days ?? ($original_quotation->delivery_days ?? '') ?>">
+                                               value="<?= $vendor_response->delivery_days ?? ($_GET['delivery_days'] ?? ($original_quotation->delivery_days ?? '')) ?>">
                                         <?php if ($original_quotation): ?>
                                             <small class="text-muted">
                                                 Original: <?= $original_quotation->delivery_days ?> days
@@ -162,7 +162,7 @@
                                     <div class="form-group">
                                         <label>Warranty (Months)</label>
                                         <input type="number" class="form-control" name="warranty_months" 
-                                               value="<?= $vendor_response->warranty_months ?? ($original_quotation->warranty_months ?? '') ?>">
+                                               value="<?= $vendor_response->warranty_months ?? ($_GET['warranty_months'] ?? ($original_quotation->warranty_months ?? '')) ?>">
                                         <?php if ($original_quotation): ?>
                                             <small class="text-muted">
                                                 Original: <?= $original_quotation->warranty_months ?> months
@@ -175,13 +175,13 @@
                             <div class="form-group">
                                 <label>Payment Terms</label>
                                 <textarea class="form-control" name="payment_terms" rows="2" 
-                                          placeholder="Specify your payment terms..."><?= $vendor_response->payment_terms ?? '' ?></textarea>
+                                          placeholder="Specify your payment terms..."><?= $vendor_response->payment_terms ?? ($_GET['payment_terms'] ?? '') ?></textarea>
                             </div>
 
                             <div class="form-group">
                                 <label>Technical Notes</label>
                                 <textarea class="form-control" name="technical_notes" rows="3" 
-                                          placeholder="Any technical considerations or improvements..."><?= $vendor_response->technical_notes ?? '' ?></textarea>
+                                          placeholder="Any technical considerations or improvements..."><?= $vendor_response->technical_notes ?? ($_GET['technical_notes'] ?? '') ?></textarea>
                             </div>
 
                             <div class="form-group">
@@ -229,7 +229,7 @@
                             </div>
 
                             <div class="mt-4">
-                                <button type="submit" class="btn btn-success" name="action" value="save">
+                                <button type="button" id="saveResponseBtn" class="btn btn-success" name="action" value="save">
                                     <i class="fas fa-save"></i> Save Response
                                 </button>
                                 <a href="<?= base_url('vendor_negotiation/detail/' . $round->id_negotiation) ?>" 
@@ -378,73 +378,222 @@
 </div>
 
 <script>
-$(document).ready(function() {
+// Use vanilla JavaScript for better compatibility
+document.addEventListener('DOMContentLoaded', function() {
     loadRoundMessages();
     
     // Refresh round messages every 30 seconds
     setInterval(loadRoundMessages, 30000);
+    
+    // Get form and button elements (may not exist if response already submitted)
+    const form = document.getElementById('responseForm');
+    const saveBtn = document.getElementById('saveResponseBtn');
+    
+    // Only setup form handlers if form exists
+    if (form && saveBtn) {
+        setupFormHandlers(form, saveBtn);
+    }
 });
 
-$('#responseForm').submit(function(e) {
-    e.preventDefault();
-    
-    var formData = new FormData(this);
-    
-    // Validate JSON in specification_changes
-    var specChanges = $('textarea[name="specification_changes"]').val();
-    if (specChanges && specChanges.trim() !== '') {
-        try {
-            JSON.parse(specChanges);
-        } catch (e) {
-            Swal.fire('Error', 'Specification changes must be in valid JSON format', 'error');
-            return;
+function setupFormHandlers(form, saveBtn) {
+    // Function to submit the form
+    function submitForm() {
+        const formData = new FormData(form);
+        
+        // Add URL parameters to form data if they exist
+        const urlParams = new URLSearchParams(window.location.search);
+        urlParams.forEach(function(value, key) {
+            if (key !== 'id_round' && key !== 'id_negotiation') {
+                formData.append(key, value);
+            }
+        });
+        
+        // Validate JSON in specification_changes
+        const specChanges = document.querySelector('textarea[name="specification_changes"]');
+        if (specChanges && specChanges.value.trim() !== '') {
+            try {
+                JSON.parse(specChanges.value);
+            } catch (e) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire('Error', 'Specification changes must be in valid JSON format', 'error');
+                } else {
+                    alert('Error: Specification changes must be in valid JSON format');
+                }
+                return;
+            }
         }
+        
+        // Use XMLHttpRequest for better compatibility
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '<?= base_url('vendor_negotiation/submit_response') ?>', true);
+        
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState === 4) {
+                if (xhr.status === 200) {
+                    try {
+                        const result = JSON.parse(xhr.responseText);
+                        if (result.status) {
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire('Success', result.message, 'success').then(() => {
+                                    location.reload();
+                                });
+                            } else {
+                                alert('Success: ' + result.message);
+                                location.reload();
+                            }
+                        } else {
+                            if (typeof Swal !== 'undefined') {
+                                Swal.fire('Error', result.message, 'error');
+                            } else {
+                                alert('Error: ' + result.message);
+                            }
+                        }
+                    } catch (e) {
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire('Error', 'Invalid response from server', 'error');
+                        } else {
+                            alert('Error: Invalid response from server');
+                        }
+                    }
+                } else {
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire('Error', 'Failed to save response. Please try again.', 'error');
+                    } else {
+                        alert('Error: Failed to save response. Please try again.');
+                    }
+                }
+            }
+        };
+        
+        xhr.send(formData);
     }
     
-    $.ajax({
-        url: '<?= base_url('vendor_negotiation/submit_response') ?>',
-        type: 'POST',
-        data: formData,
-        processData: false,
-        contentType: false,
-        success: function(response) {
-            var result = JSON.parse(response);
-            if (result.status) {
-                Swal.fire('Success', result.message, 'success').then(() => {
-                    location.reload();
-                });
-            } else {
-                Swal.fire('Error', result.message, 'error');
-            }
-        },
-        error: function() {
-            Swal.fire('Error', 'Failed to save response. Please try again.', 'error');
-        }
+    // Handle button click
+    saveBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        submitForm();
     });
-});
+    
+    // Handle form submission as fallback
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        submitForm();
+    });
+}
 
 function loadRoundMessages() {
-    // This would load round-specific messages
-    // For now, we'll show a placeholder
-    $('#roundMessagesContainer').html('<p class="text-muted">No round-specific messages yet.</p>');
+    $('#roundMessagesContainer').html('<div class="text-center"><i class="fas fa-spinner fa-spin"></i> Loading messages...</div>');
+    
+    $.get('<?= base_url('vendor_negotiation/get_round_messages/' . $round->id_round) ?>', function(response) {
+        try {
+            var result = JSON.parse(response);
+            if (result.status && result.messages) {
+                var html = '';
+                if (result.messages.length > 0) {
+                    result.messages.forEach(function(msg) {
+                        var urgentClass = msg.is_urgent ? 'border-warning' : '';
+                        var typeIcon = getMessageTypeIcon(msg.message_type);
+                        var senderBadge = msg.sender_type === 'procurement' ? 'badge-primary' : 'badge-info';
+                        
+                        html += '<div class="card mb-2 ' + urgentClass + '">';
+                        html += '  <div class="card-body p-2">';
+                        html += '    <div class="d-flex justify-content-between align-items-start">';
+                        html += '      <div class="flex-grow-1">';
+                        html += '        <h6 class="mb-1">';
+                        html += '          <i class="' + typeIcon + '"></i> ';
+                        html += '          <strong>' + msg.subject + '</strong>';
+                        if (msg.is_urgent) {
+                            html += ' <span class="badge badge-warning badge-sm">Urgent</span>';
+                        }
+                        html += '        </h6>';
+                        html += '        <p class="mb-1 text-muted small">' + msg.message + '</p>';
+                        html += '        <div class="d-flex justify-content-between align-items-center">';
+                        html += '          <small class="text-muted">';
+                        html += '            <span class="badge ' + senderBadge + '">' + msg.sender_name + '</span> ';
+                        html += '            ' + msg.created_at;
+                        html += '          </small>';
+                        if (msg.attachments && msg.attachments.length > 0) {
+                            html += '          <small><i class="fas fa-paperclip"></i> ' + msg.attachments.length + ' file(s)</small>';
+                        }
+                        html += '        </div>';
+                        html += '      </div>';
+                        html += '    </div>';
+                        html += '  </div>';
+                        html += '</div>';
+                    });
+                } else {
+                    html = '<div class="text-center text-muted py-3">';
+                    html += '  <i class="fas fa-comments fa-2x mb-2"></i><br>';
+                    html += '  No messages in this round yet.';
+                    html += '</div>';
+                }
+                $('#roundMessagesContainer').html(html);
+            } else {
+                $('#roundMessagesContainer').html('<div class="alert alert-warning">Failed to load messages.</div>');
+            }
+        } catch (e) {
+            console.error('Error parsing messages response:', e);
+            $('#roundMessagesContainer').html('<div class="alert alert-danger">Error loading messages.</div>');
+        }
+    }).fail(function() {
+        $('#roundMessagesContainer').html('<div class="alert alert-danger">Failed to load messages.</div>');
+    });
+}
+
+function getMessageTypeIcon(type) {
+    switch(type) {
+        case 'general': return 'fas fa-comment';
+        case 'clarification': return 'fas fa-question-circle';
+        case 'announcement': return 'fas fa-bullhorn';
+        case 'reminder': return 'fas fa-bell';
+        case 'instruction': return 'fas fa-list-ul';
+        case 'response_submitted': return 'fas fa-paper-plane';
+        case 'response_reviewed': return 'fas fa-check-circle';
+        case 'participation_response': return 'fas fa-handshake';
+        default: return 'fas fa-envelope';
+    }
 }
 
 function sendRoundMessage() {
+    
     Swal.fire({
         title: 'Send Round Message',
         html: `
-            <input type="text" id="swal-subject" class="swal2-input" placeholder="Subject">
-            <textarea id="swal-message" class="swal2-textarea" placeholder="Message"></textarea>
+            <div class="form-group text-left">
+                <label for="swal-subject">Subject:</label>
+                <input type="text" id="swal-subject" class="swal2-input form-control" placeholder="Enter message subject">
+            </div>
+            <div class="form-group text-left">
+                <label for="swal-message">Message:</label>
+                <textarea id="swal-message" class="swal2-textarea form-control" placeholder="Enter your message" rows="4"></textarea>
+            </div>
         `,
+        width: '600px',
         focusConfirm: false,
+        showCancelButton: true,
+        confirmButtonText: 'Send Message',
+        cancelButtonText: 'Cancel',
         preConfirm: () => {
+            const subject = document.getElementById('swal-subject').value.trim();
+            const message = document.getElementById('swal-message').value.trim();
+            
+            if (!subject) {
+                Swal.showValidationMessage('Please enter a subject');
+                return false;
+            }
+            
+            if (!message) {
+                Swal.showValidationMessage('Please enter a message');
+                return false;
+            }
+            
             return {
-                subject: document.getElementById('swal-subject').value,
-                message: document.getElementById('swal-message').value
+                subject: subject,
+                message: message
             }
         }
     }).then((result) => {
-        if (result.isConfirmed && result.value.subject && result.value.message) {
+        if (result.value && (result.isConfirmed !== false)) {
             var formData = {
                 id_negotiation: '<?= $round->id_negotiation ?>',
                 id_round: '<?= $round->id_round ?>',
@@ -454,15 +603,29 @@ function sendRoundMessage() {
                 message_type: 'general'
             };
             
-            $.post('<?= base_url('vendor_negotiation/send_message') ?>', formData, function(response) {
-                var result = JSON.parse(response);
-                if (result.status) {
-                    Swal.fire('Success', 'Message sent successfully', 'success');
-                    loadRoundMessages();
-                } else {
-                    Swal.fire('Error', result.message, 'error');
-                }
-            });
+            $.post('<?= base_url('vendor_negotiation/send_message') ?>', formData)
+                .done(function(response) {
+                    try {
+                        var result = JSON.parse(response);
+                        if (result.status) {
+                            Swal.fire('Success', 'Message sent successfully', 'success');
+                            loadRoundMessages();
+                        } else {
+                            Swal.fire('Error', result.message || 'Failed to send message', 'error');
+                        }
+                    } catch (e) {
+                        Swal.fire('Error', 'Invalid response from server', 'error');
+                    }
+                })
+                .fail(function(xhr, status, error) {
+                    if (status === 'abort') {
+                        Swal.fire('Warning', 'Request was cancelled. Please try again.', 'warning');
+                    } else if (status === 'timeout') {
+                        Swal.fire('Error', 'Request timed out. Please check your connection and try again.', 'error');
+                    } else {
+                        Swal.fire('Error', 'Failed to send message. Please try again.', 'error');
+                    }
+                });
         }
     });
 }

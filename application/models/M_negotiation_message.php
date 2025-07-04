@@ -60,8 +60,8 @@ class M_negotiation_message extends CI_Model
         $this->db->select('nm.*, u.nama as procurement_name, v.company_name as vendor_name');
         
         $this->db->from($this->table . ' nm');
-        $this->db->join('user u', 'u.user_id = nm.sender_id AND nm.sender_type = "procurement"', 'left');
-        $this->db->join('vendor v', 'v.id_vendor = nm.sender_id AND nm.sender_type = "vendor"', 'left');
+        $this->db->join('user u', 'u.user_id = nm.sender_id AND nm.sender_type = "procurement" AND nm.sender_id != 0', 'left');
+        $this->db->join('vendor v', 'v.id_vendor = nm.sender_id AND nm.sender_type = "vendor" AND nm.sender_id != 0', 'left');
         $this->db->where('nm.id_negotiation', $id_negotiation);
 
         // Filter based on user access
@@ -71,8 +71,17 @@ class M_negotiation_message extends CI_Model
             $this->db->or_where('(nm.sender_type = "' . $user_type . '" AND nm.sender_id = ' . $user_id . ')');
             // Messages sent to this user
             $this->db->or_where('(nm.recipient_type = "' . $user_type . '" AND nm.recipient_id = ' . $user_id . ')');
-            // Broadcast messages
-            $this->db->or_where('nm.recipient_type', 'all_participants');
+            // Broadcast messages - but only if user is a participant in this negotiation
+            if ($user_type === 'vendor') {
+                $this->db->or_where('(nm.recipient_type = "all_participants" AND EXISTS (
+                    SELECT 1 FROM negotiation_participants np 
+                    WHERE np.id_negotiation = nm.id_negotiation 
+                    AND np.id_vendor = ' . $user_id . ' 
+                    AND np.participation_status = "accepted"
+                ))');
+            } else {
+                $this->db->or_where('nm.recipient_type', 'all_participants');
+            }
             $this->db->group_end();
         }
 
@@ -93,11 +102,14 @@ class M_negotiation_message extends CI_Model
      */
     public function get_round_messages($id_round, $user_type = null, $user_id = null)
     {
-        $this->db->select('nm.*, u.nama as procurement_name, v.company_name as vendor_name');
+        $this->db->select('nm.*, 
+                          COALESCE(u.nama, v.company_name, "System") as sender_name,
+                          u.nama as procurement_name, 
+                          v.company_name as vendor_name');
         
         $this->db->from($this->table . ' nm');
-        $this->db->join('user u', 'u.user_id = nm.sender_id AND nm.sender_type = "procurement"', 'left');
-        $this->db->join('vendor v', 'v.id_vendor = nm.sender_id AND nm.sender_type = "vendor"', 'left');
+        $this->db->join('user u', 'u.user_id = nm.sender_id AND nm.sender_type = "procurement" AND nm.sender_id != 0', 'left');
+        $this->db->join('vendor v', 'v.id_vendor = nm.sender_id AND nm.sender_type = "vendor" AND nm.sender_id != 0', 'left');
         $this->db->where('nm.id_round', $id_round);
 
         // Filter based on user access  
@@ -105,7 +117,17 @@ class M_negotiation_message extends CI_Model
             $this->db->group_start();
             $this->db->or_where('(nm.sender_type = "' . $user_type . '" AND nm.sender_id = ' . $user_id . ')');
             $this->db->or_where('(nm.recipient_type = "' . $user_type . '" AND nm.recipient_id = ' . $user_id . ')');
-            $this->db->or_where('nm.recipient_type', 'all_participants');
+            // Broadcast messages - but only if user is a participant in this negotiation
+            if ($user_type === 'vendor') {
+                $this->db->or_where('(nm.recipient_type = "all_participants" AND EXISTS (
+                    SELECT 1 FROM negotiation_participants np 
+                    WHERE np.id_negotiation = nm.id_negotiation 
+                    AND np.id_vendor = ' . $user_id . ' 
+                    AND np.participation_status = "accepted"
+                ))');
+            } else {
+                $this->db->or_where('nm.recipient_type', 'all_participants');
+            }
             $this->db->group_end();
         }
 
@@ -231,48 +253,19 @@ class M_negotiation_message extends CI_Model
      */
     public function broadcast_message($id_negotiation, $sender_type, $sender_id, $subject, $message, $message_type = 'announcement', $is_urgent = false, $attachments = [])
     {
-        // Get negotiation info to find the tender
-        $this->db->select('id_tender');
-        $this->db->from('tender_negotiations');
-        $this->db->where('id_negotiation', $id_negotiation);
-        $negotiation = $this->db->get()->row();
-
-        if (!$negotiation) {
-            return false;
-        }
-
-        // Get vendors who submitted quotations for this tender
-        $this->db->select('DISTINCT vq.id_vendor');
-        $this->db->from('vendor_quotation vq');
-        $this->db->where('vq.id_tender', $negotiation->id_tender);
-        $this->db->where('vq.submission_status', 'submitted'); // Only vendors who actually submitted
-        $vendors = $this->db->get()->result();
-
-        if (empty($vendors)) {
-            return false;
-        }
-
-        $success_count = 0;
-        foreach ($vendors as $vendor) {
-            $message_sent = $this->send_message([
-                'id_negotiation' => $id_negotiation,
-                'sender_type' => $sender_type,
-                'sender_id' => $sender_id,
-                'recipient_type' => 'vendor',
-                'recipient_id' => $vendor->id_vendor,
-                'message_type' => $message_type,
-                'subject' => $subject,
-                'message' => $message,
-                'is_urgent' => $is_urgent,
-                'attachments' => $attachments
-            ]);
-            
-            if ($message_sent) {
-                $success_count++;
-            }
-        }
-
-        return $success_count > 0;
+        // Send single message with recipient_type = 'all_participants'
+        return $this->send_message([
+            'id_negotiation' => $id_negotiation,
+            'sender_type' => $sender_type,
+            'sender_id' => $sender_id,
+            'recipient_type' => 'all_participants',
+            'recipient_id' => null,
+            'message_type' => $message_type,
+            'subject' => $subject,
+            'message' => $message,
+            'is_urgent' => $is_urgent,
+            'attachments' => $attachments
+        ]);
     }
 
     /**
@@ -338,14 +331,23 @@ class M_negotiation_message extends CI_Model
         
         $this->db->from($this->table . ' nm');
         $this->db->join('tender_negotiations tn', 'tn.id_negotiation = nm.id_negotiation');
-        $this->db->join('user u', 'u.user_id = nm.sender_id AND nm.sender_type = "procurement"', 'left');
-        $this->db->join('vendor v', 'v.id_vendor = nm.sender_id AND nm.sender_type = "vendor"', 'left');
+        $this->db->join('user u', 'u.user_id = nm.sender_id AND nm.sender_type = "procurement" AND nm.sender_id != 0', 'left');
+        $this->db->join('vendor v', 'v.id_vendor = nm.sender_id AND nm.sender_type = "vendor" AND nm.sender_id != 0', 'left');
         
         // Messages for this user
         $this->db->group_start();
-        $this->db->where('nm.recipient_type', $user_type);
-        $this->db->where('nm.recipient_id', $user_id);
-        $this->db->or_where('nm.recipient_type', 'all_participants');
+        $this->db->where('(nm.recipient_type = "' . $user_type . '" AND nm.recipient_id = ' . $user_id . ')');
+        // Broadcast messages - but only if user is a participant in this negotiation
+        if ($user_type === 'vendor') {
+            $this->db->or_where('(nm.recipient_type = "all_participants" AND EXISTS (
+                SELECT 1 FROM negotiation_participants np 
+                WHERE np.id_negotiation = nm.id_negotiation 
+                AND np.id_vendor = ' . $user_id . ' 
+                AND np.participation_status = "accepted"
+            ))');
+        } else {
+            $this->db->or_where('nm.recipient_type', 'all_participants');
+        }
         $this->db->group_end();
         
         // Exclude messages sent by this user
@@ -369,6 +371,11 @@ class M_negotiation_message extends CI_Model
      */
     private function get_sender_name($message)
     {
+        // Handle system messages (sender_id = 0)
+        if ($message->sender_id == 0) {
+            return 'System';
+        }
+        
         if ($message->sender_type === 'procurement') {
             return $message->procurement_name ?? 'Unknown';
         } elseif ($message->sender_type === 'vendor') {

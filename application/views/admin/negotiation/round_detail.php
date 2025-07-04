@@ -244,33 +244,33 @@
                 <div class="row text-center">
                     <div class="col-6">
                         <div class="info-box bg-info">
-                            <div class="info-box-content">
-                                <span class="info-box-text">Total Responses</span>
-                                <span class="info-box-number"><?= $statistics->total_responses ?? 0 ?></span>
+                            <div class="info-box-content py-2">
+                                <span class="info-box-text text-white">Total Responses</span>
+                                <span class="info-box-number text-white"><?= $statistics->total_responses ?? 0 ?></span>
                             </div>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="info-box bg-success">
-                            <div class="info-box-content">
-                                <span class="info-box-text">Submitted</span>
-                                <span class="info-box-number"><?= $statistics->submitted_responses ?? 0 ?></span>
+                            <div class="info-box-content py-2">
+                                <span class="info-box-text text-white">Submitted</span>
+                                <span class="info-box-number text-white"><?= $statistics->submitted_responses ?? 0 ?></span>
                             </div>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="info-box bg-warning">
-                            <div class="info-box-content">
-                                <span class="info-box-text">Under Review</span>
-                                <span class="info-box-number"><?= $statistics->under_review ?? 0 ?></span>
+                            <div class="info-box-content py-2">
+                                <span class="info-box-text text-white">Under Review</span>
+                                <span class="info-box-number text-white"><?= $statistics->under_review ?? 0 ?></span>
                             </div>
                         </div>
                     </div>
                     <div class="col-6">
                         <div class="info-box bg-primary">
-                            <div class="info-box-content">
-                                <span class="info-box-text">Accepted</span>
-                                <span class="info-box-number"><?= $statistics->accepted_responses ?? 0 ?></span>
+                            <div class="info-box-content py-2">
+                                <span class="info-box-text text-white">Accepted</span>
+                                <span class="info-box-number text-white"><?= $statistics->accepted_responses ?? 0 ?></span>
                             </div>
                         </div>
                     </div>
@@ -409,11 +409,76 @@
     });
 
     function loadRoundMessages() {
-        // Load round-specific messages
+        $('#roundMessagesContainer').html('<div class="text-center"><i class="fas fa-spinner fa-spin"></i> Loading messages...</div>');
+        
         $.get('<?= base_url('tender_negotiation/get_round_messages/' . $round->id_round) ?>', function(response) {
-            // Handle response
-            $('#roundMessagesContainer').html('<p class="text-muted">Loading messages...</p>');
+            try {
+                var result = JSON.parse(response);
+                if (result.status && result.messages) {
+                    var html = '';
+                    if (result.messages.length > 0) {
+                        result.messages.forEach(function(msg) {
+                            var urgentClass = msg.is_urgent ? 'border-warning' : '';
+                            var typeIcon = getMessageTypeIcon(msg.message_type);
+                            var senderBadge = msg.sender_type === 'procurement' ? 'badge-primary' : 'badge-info';
+                            
+                            html += '<div class="card mb-2 ' + urgentClass + '">';
+                            html += '  <div class="card-body p-2">';
+                            html += '    <div class="d-flex justify-content-between align-items-start">';
+                            html += '      <div class="flex-grow-1">';
+                            html += '        <h6 class="mb-1">';
+                            html += '          <i class="' + typeIcon + '"></i> ';
+                            html += '          <strong>' + msg.subject + '</strong>';
+                            if (msg.is_urgent) {
+                                html += ' <span class="badge badge-warning badge-sm">Urgent</span>';
+                            }
+                            html += '        </h6>';
+                            html += '        <p class="mb-1 text-muted small">' + msg.message + '</p>';
+                            html += '        <div class="d-flex justify-content-between align-items-center">';
+                            html += '          <small class="text-muted">';
+                            html += '            <span class="badge ' + senderBadge + '">' + msg.sender_name + '</span> ';
+                            html += '            ' + msg.created_at;
+                            html += '          </small>';
+                            if (msg.attachments && msg.attachments.length > 0) {
+                                html += '          <small><i class="fas fa-paperclip"></i> ' + msg.attachments.length + ' file(s)</small>';
+                            }
+                            html += '        </div>';
+                            html += '      </div>';
+                            html += '    </div>';
+                            html += '  </div>';
+                            html += '</div>';
+                        });
+                    } else {
+                        html = '<div class="text-center text-muted py-3">';
+                        html += '  <i class="fas fa-comments fa-2x mb-2"></i><br>';
+                        html += '  No messages in this round yet.';
+                        html += '</div>';
+                    }
+                    $('#roundMessagesContainer').html(html);
+                } else {
+                    $('#roundMessagesContainer').html('<div class="alert alert-warning">Failed to load messages.</div>');
+                }
+            } catch (e) {
+                console.error('Error parsing messages response:', e);
+                $('#roundMessagesContainer').html('<div class="alert alert-danger">Error loading messages.</div>');
+            }
+        }).fail(function() {
+            $('#roundMessagesContainer').html('<div class="alert alert-danger">Failed to load messages.</div>');
         });
+    }
+    
+    function getMessageTypeIcon(type) {
+        switch(type) {
+            case 'general': return 'fas fa-comment';
+            case 'clarification': return 'fas fa-question-circle';
+            case 'announcement': return 'fas fa-bullhorn';
+            case 'reminder': return 'fas fa-bell';
+            case 'instruction': return 'fas fa-list-ul';
+            case 'response_submitted': return 'fas fa-paper-plane';
+            case 'response_reviewed': return 'fas fa-check-circle';
+            case 'participation_response': return 'fas fa-handshake';
+            default: return 'fas fa-envelope';
+        }
     }
 
     function loadPriceComparisonChart() {
@@ -589,28 +654,56 @@
     });
 
     function sendRoundMessage() {
+        
         Swal.fire({
             title: 'Send Round Message',
             html: `
-            <select id="swal-recipient" class="swal2-select">
-                <option value="all_participants">All Participants</option>
-                <?php foreach ($responses as $response): ?>
-                    <option value="<?= $response->id_vendor ?>"><?= $response->company_name ?></option>
-                <?php endforeach; ?>
-            </select>
-            <input type="text" id="swal-subject" class="swal2-input" placeholder="Subject">
-            <textarea id="swal-message" class="swal2-textarea" placeholder="Message"></textarea>
-        `,
+                <div class="form-group text-left">
+                    <label for="swal-recipient">Send to:</label>
+                    <select id="swal-recipient" class="swal2-select form-control">
+                        <option value="all_participants">All Participants</option>
+                        <?php foreach ($responses as $response): ?>
+                            <option value="<?= $response->id_vendor ?>"><?= $response->company_name ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="form-group text-left">
+                    <label for="swal-subject">Subject:</label>
+                    <input type="text" id="swal-subject" class="swal2-input form-control" placeholder="Enter message subject">
+                </div>
+                <div class="form-group text-left">
+                    <label for="swal-message">Message:</label>
+                    <textarea id="swal-message" class="swal2-textarea form-control" placeholder="Enter your message" rows="4"></textarea>
+                </div>
+            `,
+            width: '600px',
             focusConfirm: false,
+            showCancelButton: true,
+            confirmButtonText: 'Send Message',
+            cancelButtonText: 'Cancel',
             preConfirm: () => {
+                const recipient = document.getElementById('swal-recipient').value;
+                const subject = document.getElementById('swal-subject').value.trim();
+                const message = document.getElementById('swal-message').value.trim();
+                
+                if (!subject) {
+                    Swal.showValidationMessage('Please enter a subject');
+                    return false;
+                }
+                
+                if (!message) {
+                    Swal.showValidationMessage('Please enter a message');
+                    return false;
+                }
+                
                 return {
-                    recipient: document.getElementById('swal-recipient').value,
-                    subject: document.getElementById('swal-subject').value,
-                    message: document.getElementById('swal-message').value
+                    recipient: recipient,
+                    subject: subject,
+                    message: message
                 }
             }
         }).then((result) => {
-            if (result.isConfirmed && result.value.subject && result.value.message) {
+            if (result.value && (result.isConfirmed !== false)) {
                 var formData = {
                     id_negotiation: '<?= $round->id_negotiation ?>',
                     id_round: '<?= $round->id_round ?>',
@@ -621,15 +714,29 @@
                     message_type: 'general'
                 };
 
-                $.post('<?= base_url('tender_negotiation/send_message') ?>', formData, function(response) {
-                    var result = JSON.parse(response);
-                    if (result.status) {
-                        Swal.fire('Success', 'Message sent successfully', 'success');
-                        loadRoundMessages();
-                    } else {
-                        Swal.fire('Error', result.message, 'error');
-                    }
-                });
+                $.post('<?= base_url('tender_negotiation/send_message') ?>', formData)
+                    .done(function(response) {
+                        try {
+                            var result = JSON.parse(response);
+                            if (result.status) {
+                                Swal.fire('Success', 'Message sent successfully', 'success');
+                                loadRoundMessages();
+                            } else {
+                                Swal.fire('Error', result.message || 'Failed to send message', 'error');
+                            }
+                        } catch (e) {
+                            Swal.fire('Error', 'Invalid response from server', 'error');
+                        }
+                    })
+                    .fail(function(xhr, status, error) {
+                        if (status === 'abort') {
+                            Swal.fire('Warning', 'Request was cancelled. Please try again.', 'warning');
+                        } else if (status === 'timeout') {
+                            Swal.fire('Error', 'Request timed out. Please check your connection and try again.', 'error');
+                        } else {
+                            Swal.fire('Error', 'Failed to send message. Please try again.', 'error');
+                        }
+                    });
             }
         });
     }

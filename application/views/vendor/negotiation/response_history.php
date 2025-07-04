@@ -168,63 +168,79 @@
 
 <!-- Summary Statistics -->
 <div class="row">
-    <div class="col-md-3">
-        <div class="info-box bg-info">
-            <span class="info-box-icon">
-                <i class="fe-message-circle"></i>
-            </span>
-            <div class="info-box-content">
-                <span class="info-box-text">Total Responses</span>
-                <span class="info-box-number"><?= count($history) ?></span>
+    <div class="col-md-3 col-sm-6 col-12">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="mr-3">
+                        <i class="fe-message-circle fa-2x"></i>
+                    </div>
+                    <div>
+                        <h4 class="mb-0 text-white"><?= count($history) ?></h4>
+                        <p class="mb-0">Total Responses</p>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
     
-    <div class="col-md-3">
-        <div class="info-box bg-success">
-            <span class="info-box-icon">
-                <i class="fe-check"></i>
-            </span>
-            <div class="info-box-content">
-                <span class="info-box-text">Accepted</span>
-                <span class="info-box-number"><?= count(array_filter($history, function($h) { return $h->status === 'accepted'; })) ?></span>
+    <div class="col-md-3 col-sm-6 col-12">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="mr-3">
+                        <i class="fe-check fa-2x"></i>
+                    </div>
+                    <div>
+                        <h4 class="mb-0 text-white"><?= count(array_filter($history, function($h) { return $h->status === 'accepted'; })) ?></h4>
+                        <p class="mb-0">Accepted</p>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
     
-    <div class="col-md-3">
-        <div class="info-box bg-warning">
-            <span class="info-box-icon">
-                <i class="fe-dollar-sign"></i>
-            </span>
-            <div class="info-box-content">
-                <span class="info-box-text">Best Price</span>
-                <span class="info-box-number">
-                    <?php if (!empty($history)): ?>
-                        Rp <?= number_format(min(array_column($history, 'revised_total_price'))) ?>
-                    <?php else: ?>
-                        -
-                    <?php endif; ?>
-                </span>
+    <div class="col-md-3 col-sm-6 col-12">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="mr-3">
+                        <i class="fe-dollar-sign fa-2x"></i>
+                    </div>
+                    <div>
+                        <h5 class="mb-0 text-white" style="font-size: 14px;">
+                            <?php if (!empty($history)): ?>
+                                Rp <?= number_format(min(array_column($history, 'revised_total_price'))) ?>
+                            <?php else: ?>
+                                -
+                            <?php endif; ?>
+                        </h5>
+                        <p class="mb-0">Best Price</p>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
     
-    <div class="col-md-3">
-        <div class="info-box bg-danger">
-            <span class="info-box-icon">
-                <i class="fe-percent"></i>
-            </span>
-            <div class="info-box-content">
-                <span class="info-box-text">Best Discount</span>
-                <span class="info-box-number">
-                    <?php if (!empty($history)): ?>
-                        <?php $best_discount = min(array_filter(array_column($history, 'price_change_percentage'))); ?>
-                        <?= number_format(abs($best_discount), 2) ?>%
-                    <?php else: ?>
-                        -
-                    <?php endif; ?>
-                </span>
+    <div class="col-md-3 col-sm-6 col-12">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="mr-3">
+                        <i class="fe-percent fa-2x"></i>
+                    </div>
+                    <div>
+                        <h4 class="mb-0 text-white">
+                            <?php if (!empty($history)): ?>
+                                <?php $best_discount = min(array_filter(array_column($history, 'price_change_percentage'))); ?>
+                                <?= number_format(abs($best_discount), 2) ?>%
+                            <?php else: ?>
+                                0.00%
+                            <?php endif; ?>
+                        </h4>
+                        <p class="mb-0">Best Discount</p>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -370,5 +386,24 @@ setInterval(function() {
     text-align: center;
     left: 18px;
     top: 0;
+}
+
+/* Statistics Cards */
+.row .card {
+    margin-bottom: 20px;
+}
+
+.card-body .d-flex {
+    align-items: center !important;
+}
+
+.card-body h4, 
+.card-body h5 {
+    font-weight: 600;
+}
+
+.card-body p {
+    font-size: 14px;
+    opacity: 0.9;
 }
 </style>

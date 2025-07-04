@@ -367,35 +367,51 @@ class Tender_negotiation extends CI_Controller
      */
     public function send_message()
     {
-        $post = $this->input->post();
-        
-        $message_data = [
-            'id_negotiation' => $post['id_negotiation'],
-            'id_round' => $post['id_round'] ?? null,
-            'sender_type' => 'procurement',
-            'sender_id' => $this->session->userdata('user_id'),
-            'recipient_type' => $post['recipient_type'],
-            'recipient_id' => $post['recipient_id'] ?? null,
-            'message_type' => $post['message_type'] ?? 'general',
-            'subject' => $post['subject'],
-            'message' => $post['message'],
-            'is_urgent' => $post['is_urgent'] ?? false
-        ];
-
-        // Handle file attachments
-        if (!empty($_FILES['attachments']['name'][0])) {
-            $attachments = $this->_upload_attachments();
-            if ($attachments) {
-                $message_data['attachments'] = $attachments;
+        try {
+            $post = $this->input->post();
+            
+            // Debug log
+            log_message('debug', 'Send message POST data: ' . json_encode($post));
+            
+            // Validate required fields
+            if (empty($post['subject']) || empty($post['message'])) {
+                echo json_encode(['status' => false, 'message' => 'Subject and message are required']);
+                return;
             }
-        }
+            
+            $message_data = [
+                'id_negotiation' => $post['id_negotiation'],
+                'id_round' => $post['id_round'] ?? null,
+                'sender_type' => 'procurement',
+                'sender_id' => $this->session->userdata('user_id'),
+                'recipient_type' => $post['recipient_type'],
+                'recipient_id' => $post['recipient_id'] ?? null,
+                'message_type' => $post['message_type'] ?? 'general',
+                'subject' => $post['subject'],
+                'message' => $post['message'],
+                'is_urgent' => $post['is_urgent'] ?? false
+            ];
 
-        $message_id = $this->message->send_message($message_data);
+            // Handle file attachments
+            if (!empty($_FILES['attachments']['name'][0])) {
+                $attachments = $this->_upload_attachments();
+                if ($attachments) {
+                    $message_data['attachments'] = $attachments;
+                }
+            }
 
-        if ($message_id) {
-            echo json_encode(['status' => true, 'message' => 'Message sent successfully']);
-        } else {
-            echo json_encode(['status' => false, 'message' => 'Failed to send message']);
+            log_message('debug', 'Message data to send: ' . json_encode($message_data));
+            
+            $message_id = $this->message->send_message($message_data);
+
+            if ($message_id) {
+                echo json_encode(['status' => true, 'message' => 'Message sent successfully']);
+            } else {
+                echo json_encode(['status' => false, 'message' => 'Failed to send message']);
+            }
+        } catch (Exception $e) {
+            log_message('error', 'Error in send_message: ' . $e->getMessage());
+            echo json_encode(['status' => false, 'message' => 'Error sending message: ' . $e->getMessage()]);
         }
     }
 
@@ -883,6 +899,243 @@ class Tender_negotiation extends CI_Controller
         $metrics['cost_savings'] = $this->db->get()->row();
         
         return $metrics;
+    }
+
+    /**
+     * Get response detail for modal
+     */
+    public function get_response_detail($id_response)
+    {
+        try {
+            $response = $this->response->get_by_id($id_response);
+            
+            if (!$response) {
+                echo json_encode(['status' => false, 'message' => 'Response not found']);
+                return;
+            }
+            
+            // Debug log
+            log_message('debug', 'Response data: ' . json_encode($response));
+
+        // Build HTML content for modal
+        $html = '<div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Vendor:</strong></td>
+                                <td>' . $response->company_name . '</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Response Type:</strong></td>
+                                <td>' . ucwords(str_replace('_', ' ', $response->response_type)) . '</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Status:</strong></td>
+                                <td><span class="badge badge-' . ($response->status === 'submitted' ? 'success' : ($response->status === 'under_review' ? 'warning' : ($response->status === 'accepted' ? 'info' : 'secondary'))) . '">' . ucfirst($response->status) . '</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Submitted:</strong></td>
+                                <td>' . ($response->submitted_at ? date('d/m/Y H:i', strtotime($response->submitted_at)) : 'Not submitted') . '</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Original Price:</strong></td>
+                                <td>Rp ' . number_format($response->original_price ?? 0) . '</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Revised Price:</strong></td>
+                                <td><strong>Rp ' . number_format($response->revised_total_price ?? 0) . '</strong></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Price Change:</strong></td>
+                                <td>';
+        
+        if ($response->price_change_percentage) {
+            $html .= '<span class="badge badge-' . ($response->price_change_percentage < 0 ? 'success' : 'danger') . '">';
+            $html .= ($response->price_change_percentage > 0 ? '+' : '') . number_format($response->price_change_percentage, 2) . '%';
+            $html .= '</span>';
+        } else {
+            $html .= '<span class="text-muted">-</span>';
+        }
+        
+        $html .= '</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Currency:</strong></td>
+                                <td>' . ($response->currency ?? 'IDR') . '</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="row mt-3">
+                    <div class="col-md-4">
+                        <strong>Delivery Days:</strong><br>
+                        ' . ($response->delivery_days ?? 0) . ' days';
+        
+        if ($response->original_delivery && $response->delivery_days != $response->original_delivery) {
+            $html .= '<br><small class="text-muted">(was ' . $response->original_delivery . ' days)</small>';
+        }
+        
+        $html .= '</div>
+                    <div class="col-md-4">
+                        <strong>Warranty:</strong><br>
+                        ' . ($response->warranty_months ?? 0) . ' months';
+        
+        if ($response->original_warranty && $response->warranty_months != $response->original_warranty) {
+            $html .= '<br><small class="text-muted">(was ' . $response->original_warranty . ' months)</small>';
+        }
+        
+        $html .= '</div>
+                    <div class="col-md-4">
+                        <strong>Round:</strong><br>
+                        Round ' . ($response->round_number ?? 1) . ': ' . ($response->round_title ?? 'Unknown') . '
+                    </div>
+                </div>';
+
+        if ($response->payment_terms) {
+            $html .= '<div class="mt-3">
+                        <strong>Payment Terms:</strong>
+                        <p>' . nl2br(htmlspecialchars($response->payment_terms)) . '</p>
+                    </div>';
+        }
+
+        if ($response->technical_notes) {
+            $html .= '<div class="mt-3">
+                        <strong>Technical Notes:</strong>
+                        <p>' . nl2br(htmlspecialchars($response->technical_notes)) . '</p>
+                    </div>';
+        }
+
+        if ($response->specification_changes) {
+            $spec_changes = json_decode($response->specification_changes, true);
+            if ($spec_changes && is_array($spec_changes) && !empty($spec_changes)) {
+                $html .= '<div class="mt-3">
+                            <strong>Specification Changes:</strong>
+                            <ul>';
+                foreach ($spec_changes as $key => $value) {
+                    $html .= '<li><strong>' . htmlspecialchars($key) . ':</strong> ' . htmlspecialchars($value) . '</li>';
+                }
+                $html .= '</ul></div>';
+            }
+        }
+
+        // File attachments
+        $attachments = [];
+        if ($response->revised_financial_proposal) {
+            $attachments[] = ['name' => 'Financial Proposal', 'file' => $response->revised_financial_proposal];
+        }
+        if ($response->revised_technical_proposal) {
+            $attachments[] = ['name' => 'Technical Proposal', 'file' => $response->revised_technical_proposal];
+        }
+        if ($response->supporting_documents) {
+            $docs = json_decode($response->supporting_documents, true);
+            if ($docs && is_array($docs)) {
+                foreach ($docs as $doc) {
+                    $attachments[] = ['name' => 'Supporting Document', 'file' => $doc];
+                }
+            }
+        }
+
+        if (!empty($attachments)) {
+            $html .= '<div class="mt-3">
+                        <strong>Attachments:</strong>
+                        <ul>';
+            foreach ($attachments as $attachment) {
+                $html .= '<li><a href="' . base_url('uploads/negotiation/responses/' . $attachment['file']) . '" target="_blank">
+                            <i class="fas fa-download"></i> ' . $attachment['name'] . '
+                        </a></li>';
+            }
+            $html .= '</ul></div>';
+        }
+
+        if ($response->review_notes) {
+            $html .= '<div class="mt-3">
+                        <strong>Review Notes:</strong>
+                        <div class="alert alert-' . ($response->status === 'accepted' ? 'success' : 'danger') . '">
+                            ' . nl2br(htmlspecialchars($response->review_notes)) . '
+                            <br><small class="text-muted">Reviewed by: ' . ($response->reviewed_by_name ?? 'System') . ' on ' . ($response->reviewed_at ? date('d/m/Y H:i', strtotime($response->reviewed_at)) : 'Unknown') . '</small>
+                        </div>
+                    </div>';
+        }
+
+        echo json_encode(['status' => true, 'html' => $html]);
+        
+        } catch (Exception $e) {
+            log_message('error', 'Error in get_response_detail: ' . $e->getMessage());
+            echo json_encode(['status' => false, 'message' => 'Error loading response details: ' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Get round messages (AJAX)
+     */
+    public function get_round_messages($id_round)
+    {
+        try {
+            $messages = $this->message->get_round_messages($id_round);
+            
+            $formatted_messages = [];
+            foreach ($messages as $msg) {
+                $formatted_messages[] = [
+                    'id' => $msg->id_message,
+                    'sender_name' => $msg->sender_name ?? 'System',
+                    'sender_type' => $msg->sender_type,
+                    'subject' => $msg->subject,
+                    'message' => $msg->message,
+                    'message_type' => $msg->message_type,
+                    'is_urgent' => $msg->is_urgent,
+                    'created_at' => date('d/m/Y H:i', strtotime($msg->created_at)),
+                    'attachments' => json_decode($msg->attachments ?? '[]', true)
+                ];
+            }
+            
+            echo json_encode(['status' => true, 'messages' => $formatted_messages]);
+        } catch (Exception $e) {
+            log_message('error', 'Error in get_round_messages: ' . $e->getMessage());
+            echo json_encode(['status' => false, 'message' => 'Error loading messages']);
+        }
+    }
+
+    /**
+     * Review response (accept/reject)
+     */
+    public function review_response()
+    {
+        $post = $this->input->post();
+        
+        $result = $this->response->review_response(
+            $post['id_response'],
+            $post['status'],
+            $post['review_notes'] ?? null,
+            $this->session->userdata('user_id')
+        );
+
+        if ($result) {
+            // Get response details for notification
+            $response = $this->response->get_by_id($post['id_response']);
+            
+            // Send notification to vendor
+            $this->message->send_message([
+                'id_negotiation' => $response->id_negotiation,
+                'id_round' => $response->id_round,
+                'sender_type' => 'procurement',
+                'sender_id' => $this->session->userdata('user_id'),
+                'recipient_type' => 'vendor',
+                'recipient_id' => $response->id_vendor,
+                'message_type' => 'response_reviewed',
+                'subject' => 'Response ' . ucfirst($post['status']),
+                'message' => 'Your response for round ' . $response->round_number . ' has been ' . $post['status'] . '.' . 
+                           ($post['review_notes'] ? "\n\nReview Notes: " . $post['review_notes'] : '')
+            ]);
+
+            echo json_encode(['status' => true, 'message' => 'Response ' . $post['status'] . ' successfully']);
+        } else {
+            echo json_encode(['status' => false, 'message' => 'Failed to review response']);
+        }
     }
 
     /**

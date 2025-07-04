@@ -132,9 +132,12 @@
 
 <script>
 function loadAllMessages() {
+    $('#allMessagesContainer').html('<div class="text-center"><i class="fas fa-spinner fa-spin"></i> Loading messages...</div>');
+    
     $.get('<?= base_url('tender_negotiation/get_messages/' . $negotiation->id_negotiation) ?>', function(response) {
-        var result = JSON.parse(response);
-        if (result.status) {
+        try {
+            var result = JSON.parse(response);
+            if (result.status) {
             var html = '';
             if (result.messages.length > 0) {
                 result.messages.forEach(function(msg) {
@@ -179,7 +182,16 @@ function loadAllMessages() {
             
             // Update stats
             updateMessageStats(result.messages);
+            } else {
+                $('#allMessagesContainer').html('<div class="alert alert-warning">Failed to load messages: ' + (result.message || 'Unknown error') + '</div>');
+            }
+        } catch (e) {
+            console.error('Error parsing messages response:', e);
+            $('#allMessagesContainer').html('<div class="alert alert-danger">Error loading messages.</div>');
         }
+    }).fail(function(xhr, status, error) {
+        console.error('AJAX error:', status, error);
+        $('#allMessagesContainer').html('<div class="alert alert-danger">Failed to load messages. Please try again.</div>');
     });
 }
 

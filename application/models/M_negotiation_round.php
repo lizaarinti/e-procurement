@@ -92,7 +92,7 @@ class M_negotiation_round extends CI_Model
         $this->db->join('negotiation_participants np', 'np.id_participant = nresp.id_participant');
         $this->db->join('vendor v', 'v.id_vendor = np.id_vendor');
         $this->db->join('vendor_quotation vq', 'vq.id_quotation = np.id_quotation', 'left');
-        $this->db->join('user rev_user', 'rev_user.user_id = nresp.reviewed_by', 'left');
+        $this->db->join('user rev_user', 'rev_user.user_id = nresp.reviewed_by AND nresp.reviewed_by != 0', 'left');
         $this->db->where('nresp.id_round', $id_round);
         $this->db->order_by('nresp.submitted_at', 'ASC');
         

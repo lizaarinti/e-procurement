@@ -131,6 +131,7 @@ class M_negotiation_response extends CI_Model
             vq.warranty_months as original_warranty,
             nr.title as round_title,
             nr.round_number,
+            nr.id_negotiation,
             tn.negotiation_title,
             rev_user.nama as reviewed_by_name
         ');
@@ -141,7 +142,7 @@ class M_negotiation_response extends CI_Model
         $this->db->join('vendor_quotation vq', 'vq.id_quotation = np.id_quotation', 'left');
         $this->db->join('negotiation_rounds nr', 'nr.id_round = nresp.id_round');
         $this->db->join('tender_negotiations tn', 'tn.id_negotiation = nr.id_negotiation');
-        $this->db->join('user rev_user', 'rev_user.user_id = nresp.reviewed_by', 'left');
+        $this->db->join('user rev_user', 'rev_user.user_id = nresp.reviewed_by AND nresp.reviewed_by != 0', 'left');
         $this->db->where('nresp.id_response', $id_response);
         
         return $this->db->get()->row();
@@ -155,6 +156,20 @@ class M_negotiation_response extends CI_Model
         $this->db->where('id_round', $id_round);
         $this->db->where('id_participant', $id_participant);
         return $this->db->get($this->table)->row();
+    }
+
+    /**
+     * Get vendor response for specific round by vendor ID
+     */
+    public function get_vendor_response_by_vendor($id_round, $vendor_id)
+    {
+        $this->db->select('nresp.*');
+        $this->db->from('negotiation_responses nresp');
+        $this->db->join('negotiation_participants np', 'np.id_participant = nresp.id_participant');
+        $this->db->where('nresp.id_round', $id_round);
+        $this->db->where('np.id_vendor', $vendor_id);
+        
+        return $this->db->get()->row();
     }
 
     /**

@@ -262,21 +262,18 @@
     </div>
 </div>
 
-<?php $this->load->view('templates/includes/footer') ?>
-
 <!-- Modals -->
 <?php $this->load->view('admin/negotiation/modals/create_round_modal') ?>
 <?php $this->load->view('admin/negotiation/modals/send_message_modal') ?>
 <?php $this->load->view('admin/negotiation/modals/messaging_modal') ?>
 
-<!-- Ensure jQuery and SweetAlert are loaded -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<?php $this->load->view('templates/includes/footer') ?>
 
 <script>
     $(document).ready(function() {
         console.log('Document ready, jQuery loaded:', typeof $);
         console.log('SweetAlert loaded:', typeof Swal);
+        console.log('Bootstrap loaded:', typeof $().modal);
         loadMessages();
 
         // Refresh messages every 30 seconds
@@ -402,16 +399,62 @@
     }
 
     function createNewRound() {
-        $('#createRoundModal').modal('show');
+        console.log('createNewRound() called');
+        console.log('Modal element exists:', $('#createRoundModal').length);
+        console.log('Bootstrap modal available:', typeof $('#createRoundModal').modal);
+        
+        if ($('#createRoundModal').length === 0) {
+            alert('Error: Create Round modal not found in DOM');
+            return;
+        }
+        
+        try {
+            $('#createRoundModal').modal('show');
+            console.log('Modal show() called successfully');
+        } catch (e) {
+            console.error('Error opening modal:', e);
+            alert('Error opening modal: ' + e.message);
+        }
     }
 
     function sendMessage() {
-        $('#sendMessageModal').modal('show');
+        console.log('sendMessage() called');
+        console.log('Send Message modal exists:', $('#sendMessageModal').length);
+        
+        if ($('#sendMessageModal').length === 0) {
+            alert('Error: Send Message modal not found in DOM');
+            return;
+        }
+        
+        try {
+            $('#sendMessageModal').modal('show');
+            console.log('Send Message modal opened successfully');
+        } catch (e) {
+            console.error('Error opening send message modal:', e);
+            alert('Error opening send message modal: ' + e.message);
+        }
     }
 
     function showMessaging() {
-        $('#messagingModal').modal('show');
-        loadAllMessages();
+        console.log('showMessaging() called');
+        console.log('Messaging modal exists:', $('#messagingModal').length);
+        
+        if ($('#messagingModal').length === 0) {
+            alert('Error: Messaging modal not found in DOM');
+            return;
+        }
+        
+        try {
+            $('#messagingModal').modal('show');
+            console.log('Messaging modal opened successfully');
+            // Small delay to ensure modal is visible before loading
+            setTimeout(function() {
+                loadAllMessages();
+            }, 300);
+        } catch (e) {
+            console.error('Error opening messaging modal:', e);
+            alert('Error opening messaging modal: ' + e.message);
+        }
     }
 
     function startRound(id) {
@@ -437,3 +480,6 @@
         });
     }
 </script>
+
+<!-- Include Messaging Modal -->
+<?php $this->load->view('admin/negotiation/modals/messaging_modal'); ?>
