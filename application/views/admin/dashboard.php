@@ -283,6 +283,90 @@
                         </div>
                     <?php endif; ?>
 
+                <?php elseif (isset($role_type) && $role_type == 'vendor'): ?>
+                    <!-- VENDOR RECENT ACTIVITIES -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Tender Yang Dimenangkan</h6>
+                            <?php if (isset($my_won_tenders) && !empty($my_won_tenders)): ?>
+                                <div class="table-responsive">
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>No. Tender</th>
+                                                <th>Judul Tender</th>
+                                                <th>Nilai Menang</th>
+                                                <th>Tanggal</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php foreach ($my_won_tenders as $tender): ?>
+                                                <tr>
+                                                    <td><?= $tender->tender_number ?? 'N/A' ?></td>
+                                                    <td>
+                                                        <small><?= character_limiter($tender->tender_title ?? 'Tender', 30) ?></small>
+                                                    </td>
+                                                    <td>
+                                                        <strong class="text-success">
+                                                            Rp <?= number_format($tender->total_price ?? 0, 0, ',', '.') ?>
+                                                        </strong>
+                                                    </td>
+                                                    <td>
+                                                        <small><?= date('d/m/Y', strtotime($tender->awarded_date ?? date('Y-m-d'))) ?></small>
+                                                    </td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="text-center mt-2">
+                                    <a href="<?= base_url('vendor_quotation') ?>" class="btn btn-outline-success btn-sm">
+                                        Lihat Semua Quotation
+                                    </a>
+                                </div>
+                            <?php else: ?>
+                                <div class="text-center py-4">
+                                    <i class="mdi mdi-trophy text-muted" style="font-size: 48px;"></i>
+                                    <p class="text-muted">Belum ada tender yang dimenangkan</p>
+                                    <a href="<?= base_url('vendors/tender') ?>" class="btn btn-primary btn-sm">
+                                        <i class="mdi mdi-eye"></i> Lihat Tender Tersedia
+                                    </a>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <h6>Tender Tersedia</h6>
+                            <?php if (isset($available_tender_list) && !empty($available_tender_list)): ?>
+                                <?php foreach (array_slice($available_tender_list, 0, 3) as $tender): ?>
+                                    <div class="border-bottom pb-2 mb-2">
+                                        <small class="text-muted">
+                                            Deadline: <?= date('d/m/Y', strtotime($tender->submission_deadline ?? date('Y-m-d'))) ?>
+                                        </small>
+                                        <p class="mb-1">
+                                            <a href="<?= base_url('vendors/tender/detail/' . $tender->id_tender) ?>">
+                                                <?= character_limiter($tender->tender_title ?? 'Tender', 40) ?>
+                                            </a>
+                                        </p>
+                                        <span class="badge badge-info"><?= $tender->jenis_pengadaan ?? 'Umum' ?></span>
+                                        <span class="badge badge-success">
+                                            Rp <?= number_format($tender->total_estimation ?? 0, 0, ',', '.') ?>
+                                        </span>
+                                    </div>
+                                <?php endforeach; ?>
+                                <div class="text-center mt-2">
+                                    <a href="<?= base_url('vendors/tender') ?>" class="btn btn-outline-primary btn-sm">
+                                        Lihat Semua Tender
+                                    </a>
+                                </div>
+                            <?php else: ?>
+                                <div class="text-center py-4">
+                                    <p class="text-muted">Tidak ada tender tersedia saat ini</p>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
                 <?php else: ?>
                     <!-- DEFAULT CONTENT -->
                     <div class="text-center">

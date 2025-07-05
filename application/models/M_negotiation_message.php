@@ -39,6 +39,8 @@ class M_negotiation_message extends CI_Model
             'recipient_type' => $data['recipient_type'],
             'recipient_id' => $data['recipient_id'] ?? null,
             'message_type' => $data['message_type'] ?? 'general',
+            'document_number' => $data['document_number'] ?? null,
+            'document_status' => $data['document_status'] ?? 'draft',
             'subject' => $data['subject'],
             'message' => $data['message'],
             'attachments' => json_encode($data['attachments'] ?? []),
@@ -50,6 +52,43 @@ class M_negotiation_message extends CI_Model
         }
         
         return false;
+    }
+
+    /**
+     * Get documents for negotiation
+     */
+    public function get_documents($id_negotiation)
+    {
+        $this->db->select('m.*, u.nama as sender_name, v.company_name as recipient_name');
+        $this->db->from($this->table . ' m');
+        $this->db->join('user u', 'u.user_id = m.sender_id AND m.sender_id > 0', 'left');
+        $this->db->join('vendor v', 'v.id_vendor = m.recipient_id AND m.recipient_id > 0', 'left');
+        $this->db->where('m.id_negotiation', $id_negotiation);
+        $this->db->where_in('m.message_type', ['PO', 'BAST', 'NPP']);
+        $this->db->order_by('m.created_at', 'DESC');
+        
+        return $this->db->get()->result();
+    }
+
+    /**
+     * Get simple message by ID
+     */
+    public function get_simple_by_id($message_id)
+    {
+        $this->db->where('id_message', $message_id);
+        return $this->db->get($this->table)->row();
+    }
+
+    /**
+     * Update document status
+     */
+    public function update_document_status($message_id, $status)
+    {
+        $this->db->where('id_message', $message_id);
+        return $this->db->update($this->table, [
+            'document_status' => $status,
+            'updated_at' => date('Y-m-d H:i:s')
+        ]);
     }
 
     /**
@@ -67,8 +106,12 @@ class M_negotiation_message extends CI_Model
         // Filter based on user access
         if ($user_type && $user_id) {
             $this->db->group_start();
-            // Messages sent by this user
-            $this->db->or_where('(nm.sender_type = "' . $user_type . '" AND nm.sender_id = ' . $user_id . ')');
+            // Messages sent by this user (exclude participation_response messages for vendors)
+            if ($user_type === 'vendor') {
+                $this->db->or_where('(nm.sender_type = "' . $user_type . '" AND nm.sender_id = ' . $user_id . ' AND nm.message_type != "participation_response")');
+            } else {
+                $this->db->or_where('(nm.sender_type = "' . $user_type . '" AND nm.sender_id = ' . $user_id . ')');
+            }
             // Messages sent to this user
             $this->db->or_where('(nm.recipient_type = "' . $user_type . '" AND nm.recipient_id = ' . $user_id . ')');
             // Broadcast messages - but only if user is a participant in this negotiation

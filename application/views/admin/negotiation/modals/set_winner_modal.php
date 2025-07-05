@@ -49,9 +49,13 @@
                                                     <small class="text-muted">
                                                         Original: Rp <?= number_format($original_price) ?>
                                                         <?php 
-                                                        $savings = (($original_price - $best_price) / $original_price) * 100;
-                                                        if ($savings > 0): ?>
-                                                            <span class="badge badge-success">-<?= number_format($savings, 1) ?>%</span>
+                                                        $change = (($best_price - $original_price) / $original_price) * 100;
+                                                        if ($change != 0): ?>
+                                                            <?php if ($change > 0): ?>
+                                                                <span class="badge badge-danger">+<?= number_format($change, 1) ?>%</span>
+                                                            <?php else: ?>
+                                                                <span class="badge badge-success"><?= number_format($change, 1) ?>%</span>
+                                                            <?php endif; ?>
                                                         <?php endif; ?>
                                                     </small>
                                                 <?php endif; ?>

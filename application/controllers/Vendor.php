@@ -12,6 +12,7 @@ class Vendor extends CI_Controller
         $this->load->library('upload');
         $this->load->helper('url');
         $this->load->helper('file');
+        $this->load->helper('text'); // For character_limiter function
     }
 
     /**
@@ -69,6 +70,8 @@ class Vendor extends CI_Controller
             $data['active_proposals'] = $this->_count_active_proposals($vendor->id_vendor);
             $data['won_tenders'] = $this->_count_won_tenders($vendor->id_vendor);
             $data['available_tenders'] = $this->_count_available_tenders_for_vendor($vendor->business_category);
+            
+            
         } catch (Exception $e) {
             log_message('error', 'Error loading vendor statistics: ' . $e->getMessage());
             // Default values jika error
@@ -84,12 +87,15 @@ class Vendor extends CI_Controller
             $data['available_tender_list'] = $this->_get_available_tenders_for_vendor($vendor->business_category);
             $data['recent_notifications'] = $this->_get_vendor_notifications($vendor->id_vendor);
             $data['profile_completion'] = $this->_check_profile_completion($vendor);
+            $data['my_won_tenders'] = $this->_get_won_tenders($vendor->id_vendor);
+            
         } catch (Exception $e) {
             log_message('error', 'Error loading vendor data: ' . $e->getMessage());
             // Default values jika error
             $data['my_recent_proposals'] = array();
             $data['available_tender_list'] = array();
             $data['recent_notifications'] = array();
+            $data['my_won_tenders'] = array();
             $data['profile_completion'] = array(
                 'percentage' => 50,
                 'completed_fields' => 3,
@@ -574,6 +580,26 @@ class Vendor extends CI_Controller
         $data['vendor'] = $vendor;
 
         $this->load->view('vendor/profile', $data);
+    }
+
+    /**
+     * Get won tenders with details for vendor dashboard
+     */
+    private function _get_won_tenders($id_vendor)
+    {
+        if (!$this->db->table_exists('vendor_quotation') || !$this->db->table_exists('tender')) {
+            return array();
+        }
+
+        $this->db->select('vq.*, t.tender_number, t.title as tender_title, t.estimated_budget as total_estimation, vq.total_price, vq.updated_at as awarded_date');
+        $this->db->from('vendor_quotation vq');
+        $this->db->join('tender t', 't.id_tender = vq.id_tender', 'left');
+        $this->db->where('vq.id_vendor', $id_vendor);
+        $this->db->where('vq.is_winner', 1);
+        $this->db->order_by('vq.updated_at', 'DESC');
+        $this->db->limit(5); // Limit untuk recent won tenders
+
+        return $this->db->get()->result();
     }
 
 }

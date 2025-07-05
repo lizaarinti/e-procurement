@@ -35,6 +35,7 @@
                     <table id="negotiationTable" class="table table-bordered table-striped">
                         <thead>
                             <tr>
+                                <th width="50">#</th>
                                 <th width="100">Actions</th>
                                 <th>Negotiation ID</th>
                                 <th>Title</th>
@@ -133,6 +134,11 @@
                 type: 'POST'
             },
             columns: [{
+                    data: 0,
+                    orderable: false,
+                    searchable: false
+                }, // Row Number
+                {
                     data: 1,
                     orderable: false,
                     searchable: false
@@ -169,7 +175,7 @@
                 } // Initiated By
             ],
             order: [
-                [9, 'desc']
+                [10, 'desc']
             ],
             pageLength: 25,
             responsive: true,
@@ -195,13 +201,24 @@
         $('#confirmStartBtn').click(function() {
             if (currentNegotiationId) {
                 $.post('<?= base_url('tender_negotiation/start/') ?>' + currentNegotiationId, function(response) {
-                    var result = JSON.parse(response);
-                    if (result.status) {
-                        Swal.fire('Success', result.message, 'success');
-                        table.ajax.reload();
-                    } else {
-                        Swal.fire('Error', result.message, 'error');
+                    try {
+                        var result = JSON.parse(response);
+                        if (result.status) {
+                            Swal.fire('Success', result.message, 'success');
+                            table.ajax.reload();
+                        } else {
+                            Swal.fire('Error', result.message, 'error');
+                        }
+                    } catch (e) {
+                        console.error('Error parsing response:', e);
+                        console.log('Raw response:', response);
+                        Swal.fire('Error', 'Failed to process server response', 'error');
                     }
+                    $('#startNegotiationModal').modal('hide');
+                }).fail(function(xhr, status, error) {
+                    console.error('AJAX Error:', status, error);
+                    console.log('Response:', xhr.responseText);
+                    Swal.fire('Error', 'Failed to start negotiation: ' + error, 'error');
                     $('#startNegotiationModal').modal('hide');
                 });
             }

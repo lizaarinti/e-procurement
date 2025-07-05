@@ -537,15 +537,22 @@
             showCancelButton: true,
             confirmButtonText: 'Yes, start it!'
         }).then((result) => {
-            if (result.isConfirmed) {
-                $.post('<?= base_url('tender_negotiation/start_round/') ?>' + id, function(response) {
-                    var result = JSON.parse(response);
-                    if (result.status) {
-                        Swal.fire('Success', result.message, 'success').then(() => {
-                            location.reload();
-                        });
-                    } else {
-                        Swal.fire('Error', result.message, 'error');
+            if (result.value === true || result.isConfirmed) {
+                $.ajax({
+                    url: '<?= base_url('tender_negotiation/start_round/') ?>' + id,
+                    type: 'POST',
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response && response.status) {
+                            Swal.fire('Success', response.message, 'success').then(() => {
+                                location.reload();
+                            });
+                        } else {
+                            Swal.fire('Error', response.message || 'Unknown error', 'error');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire('Error', 'Failed to start round: ' + error, 'error');
                     }
                 });
             }
@@ -560,15 +567,22 @@
             showCancelButton: true,
             confirmButtonText: 'Yes, complete it!'
         }).then((result) => {
-            if (result.isConfirmed) {
-                $.post('<?= base_url('tender_negotiation/complete_round/') ?>' + id, function(response) {
-                    var result = JSON.parse(response);
-                    if (result.status) {
-                        Swal.fire('Success', result.message, 'success').then(() => {
-                            location.reload();
-                        });
-                    } else {
-                        Swal.fire('Error', result.message, 'error');
+            if (result.value === true || result.isConfirmed) {
+                $.ajax({
+                    url: '<?= base_url('tender_negotiation/complete_round/') ?>' + id,
+                    type: 'POST',
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response && response.status) {
+                            Swal.fire('Success', response.message, 'success').then(() => {
+                                location.reload();
+                            });
+                        } else {
+                            Swal.fire('Error', response.message || 'Unknown error', 'error');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire('Error', 'Failed to complete round: ' + error, 'error');
                     }
                 });
             }
@@ -584,17 +598,23 @@
                 return document.getElementById('new_deadline').value;
             }
         }).then((result) => {
-            if (result.isConfirmed && result.value) {
-                $.post('<?= base_url('tender_negotiation/extend_deadline/') ?>' + id, {
-                    new_deadline: result.value
-                }, function(response) {
-                    var result = JSON.parse(response);
-                    if (result.status) {
-                        Swal.fire('Success', result.message, 'success').then(() => {
-                            location.reload();
-                        });
-                    } else {
-                        Swal.fire('Error', result.message, 'error');
+            if ((result.value || result.isConfirmed) && result.value) {
+                $.ajax({
+                    url: '<?= base_url('tender_negotiation/extend_deadline/') ?>' + id,
+                    type: 'POST',
+                    data: { new_deadline: result.value },
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response && response.status) {
+                            Swal.fire('Success', response.message, 'success').then(() => {
+                                location.reload();
+                            });
+                        } else {
+                            Swal.fire('Error', response.message || 'Unknown error', 'error');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire('Error', 'Failed to extend deadline: ' + error, 'error');
                     }
                 });
             }

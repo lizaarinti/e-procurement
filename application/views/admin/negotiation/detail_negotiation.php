@@ -127,6 +127,27 @@
             </div>
         </div>
 
+        <!-- Document Management Section -->
+        <?php if (isset($winner) && $winner): ?>
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <i class="fas fa-file-alt"></i> Document Management
+                </h3>
+                <div class="card-tools">
+                    <button class="btn btn-primary btn-sm" onclick="openDocumentModal()">
+                        <i class="fas fa-upload"></i> Send Document
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="documentsContainer">
+                    <!-- Documents will be loaded here -->
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
+
         <!-- Winner Information -->
         <?php if (isset($winner) && $winner): ?>
         <div class="card border-success">
@@ -330,10 +351,10 @@
 
 <script>
     $(document).ready(function() {
-        console.log('Document ready, jQuery loaded:', typeof $);
-        console.log('SweetAlert loaded:', typeof Swal);
-        console.log('Bootstrap loaded:', typeof $().modal);
         loadMessages();
+        <?php if (isset($winner) && $winner): ?>
+        loadDocuments();
+        <?php endif; ?>
 
         // Refresh messages every 30 seconds
         setInterval(loadMessages, 30000);
@@ -574,7 +595,6 @@
     function loadParticipantsData(id_negotiation) {
         // Load fresh participants data with best responses
         var url = '<?= base_url('tender_negotiation/get_participants_summary/') ?>' + id_negotiation;
-        console.log('AJAX URL:', url);
         $.ajax({
             url: url,
             type: 'GET',
@@ -583,17 +603,13 @@
                 withCredentials: true
             },
             success: function(response) {
-            console.log('Raw response:', response);
-            if (response.status) {
-                console.log('Received participants data:', response.participants);
-                updateParticipantsList(response.participants);
-            } else {
-                console.error('Response error:', response.message);
-                $('#participantsList').html('<tr><td colspan="6" class="text-center text-danger">Error: ' + response.message + '</td></tr>');
-            }
+                if (response.status) {
+                    updateParticipantsList(response.participants);
+                } else {
+                    $('#participantsList').html('<tr><td colspan="6" class="text-center text-danger">Error: ' + response.message + '</td></tr>');
+                }
             },
             error: function(xhr, status, error) {
-                console.error('AJAX failed:', error, 'Status:', xhr.status);
                 if (xhr.status === 307 || xhr.status === 302) {
                     $('#participantsList').html('<tr><td colspan="6" class="text-center text-danger">Session expired. Please refresh the page.</td></tr>');
                 } else {
@@ -610,9 +626,9 @@
         if (participants && participants.length > 0) {
             participants.forEach(function(participant) {
                 var finalPrice = participant.best_price || participant.original_price || 0;
-                var savings = 0;
+                var change = 0;
                 if (participant.original_price > 0 && finalPrice > 0) {
-                    savings = ((participant.original_price - finalPrice) / participant.original_price) * 100;
+                    change = ((finalPrice - participant.original_price) / participant.original_price) * 100;
                 }
                 
                 var deliveryDays = participant.best_delivery_days || participant.original_delivery_days;
@@ -627,14 +643,14 @@
                     </td>
                     <td>
                         <strong>${participant.company_name}</strong><br>
-                        <small class="text-muted">Rank: ${participant.rank || participant.initial_rank || 'N/A'} (Debug: rank=${participant.rank}, initial=${participant.initial_rank})</small>
+                        <small class="text-muted">Rank: ${participant.rank || participant.initial_rank || 'N/A'}</small>
                     </td>
                     <td>
                         <strong>Rp ${finalPrice.toLocaleString()}</strong><br>
                         ${participant.original_price > 0 ? `
                             <small class="text-muted">
                                 Original: Rp ${participant.original_price.toLocaleString()}
-                                ${savings > 0 ? `<span class="badge badge-success">-${savings.toFixed(1)}%</span>` : ''}
+                                ${change != 0 ? (change > 0 ? `<span class="badge badge-danger">+${change.toFixed(1)}%</span>` : `<span class="badge badge-success">${change.toFixed(1)}%</span>`) : ''}
                             </small>
                         ` : ''}
                     </td>
@@ -650,6 +666,95 @@
             tbody.append('<tr><td colspan="6" class="text-center text-muted">No participants data available</td></tr>');
         }
     }
+
+    // Document Management Functions
+    function openDocumentModal() {
+        $('#uploadDocumentModal').modal('show');
+    }
+
+    function loadDocuments() {
+        $.get('<?= base_url('tender_negotiation/get_documents/' . $negotiation->id_negotiation) ?>', function(response) {
+            var result = JSON.parse(response);
+            if (result.status) {
+                displayDocuments(result.documents);
+            }
+        });
+    }
+
+    function displayDocuments(documents) {
+        // Clear existing content first
+        $('#documentsContainer').empty();
+        
+        var html = '';
+        
+        if (documents && documents.length > 0) {
+            html += '<div class="table-responsive">';
+            html += '<table class="table table-bordered table-striped">';
+            html += '<thead class="thead-dark">';
+            html += '<tr>';
+            html += '<th style="color: white;">Document Type</th>';
+            html += '<th style="color: white;">Document Number</th>';
+            html += '<th style="color: white;">Subject</th>';
+            html += '<th style="color: white;">Sent Date</th>';
+            html += '<th style="color: white;">Status</th>';
+            html += '<th style="color: white;">Actions</th>';
+            html += '</tr>';
+            html += '</thead>';
+            html += '<tbody>';
+            
+            documents.forEach(function(doc) {
+                
+                var statusClass = {
+                    'draft': 'secondary',
+                    'sent': 'primary', 
+                    'acknowledged': 'info',
+                    'completed': 'success'
+                };
+                
+                var documentTypeClass = {
+                    'PO': 'success',
+                    'BAST': 'warning', 
+                    'NPP': 'info'
+                };
+                
+                var attachments = JSON.parse(doc.attachments || '[]');
+                var fileName = attachments.length > 0 ? attachments[0].original_name : 'No file';
+                
+                html += '<tr>';
+                html += '<td><span class="badge badge-' + (documentTypeClass[doc.message_type] || 'secondary') + '">' + doc.message_type + '</span></td>';
+                html += '<td>' + (doc.document_number || '-') + '</td>';
+                html += '<td>' + doc.subject + '</td>';
+                html += '<td>' + formatDate(doc.created_at) + '</td>';
+                html += '<td><span class="badge badge-' + (statusClass[doc.document_status] || 'secondary') + '">' + doc.document_status + '</span></td>';
+                html += '<td>';
+                html += '<button class="btn btn-sm btn-primary" onclick="downloadDocument(\'' + doc.id_message + '\')" title="Download">';
+                html += '<i class="fas fa-download"></i>';
+                html += '</button>';
+                html += '</td>';
+                html += '</tr>';
+            });
+            
+            html += '</tbody>';
+            html += '</table>';
+            html += '</div>';
+        } else {
+            html = '<div class="alert alert-info">';
+            html += '<i class="fas fa-info-circle"></i> ';
+            html += 'No documents sent yet. Click "Send Document" to upload PO, BAST, or NPP.';
+            html += '</div>';
+        }
+        
+        $('#documentsContainer').html(html);
+    }
+
+    function downloadDocument(messageId) {
+        window.open('<?= base_url('tender_negotiation/download_document/') ?>' + messageId, '_blank');
+    }
+
+    function formatDate(dateString) {
+        var date = new Date(dateString);
+        return date.toLocaleDateString('id-ID') + ' ' + date.toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'});
+    }
 </script>
 
 <!-- Include Messaging Modal -->
@@ -660,3 +765,8 @@
 
 <!-- Include Set Winner Modal -->
 <?php $this->load->view('admin/negotiation/modals/set_winner_modal'); ?>
+
+<!-- Include Upload Document Modal -->
+<?php if (isset($winner) && $winner): ?>
+<?php $this->load->view('admin/negotiation/modals/upload_document_modal'); ?>
+<?php endif; ?>

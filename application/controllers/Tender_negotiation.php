@@ -1346,13 +1346,210 @@ class Tender_negotiation extends CI_Controller
                     $participants[$i]->rank = $i + 1;
                 }
                 
-                // Debug log
-                log_message('debug', 'Participants after ranking: ' . json_encode($participants));
             }
             
             echo json_encode(['status' => true, 'participants' => $participants]);
         } catch (Exception $e) {
             echo json_encode(['status' => false, 'message' => 'Error: ' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Upload and send document (PO, BAST, NPP)
+     */
+    public function upload_document()
+    {
+        try {
+            $id_negotiation = $this->input->post('id_negotiation');
+            $document_type = $this->input->post('document_type'); // PO, BAST, NPP
+            $document_number = $this->input->post('document_number');
+            $subject = $this->input->post('subject');
+            $message = $this->input->post('message');
+            
+            // Validate input
+            if (!$id_negotiation || !$document_type || !$document_number) {
+                echo json_encode(['status' => false, 'message' => 'Required fields missing']);
+                return;
+            }
+            
+            // Check if negotiation exists and has winner
+            $negotiation = $this->negotiation->get_by_id($id_negotiation);
+            if (!$negotiation) {
+                echo json_encode(['status' => false, 'message' => 'Negotiation not found']);
+                return;
+            }
+            
+            $winner = $this->negotiation->get_winner($id_negotiation);
+            if (!$winner) {
+                echo json_encode(['status' => false, 'message' => 'No winner selected yet']);
+                return;
+            }
+            
+            // Check for duplicate document number in the same negotiation
+            $this->db->where('id_negotiation', $id_negotiation);
+            $this->db->where('document_number', $document_number);
+            $this->db->where('message_type', $document_type);
+            $existing_doc = $this->db->get('negotiation_messages')->row();
+            
+            if ($existing_doc) {
+                echo json_encode(['status' => false, 'message' => 'Document with this number already exists']);
+                return;
+            }
+            
+            // Handle file upload
+            $upload_result = $this->handle_document_upload($document_type);
+            if (!$upload_result['success']) {
+                echo json_encode(['status' => false, 'message' => $upload_result['error']]);
+                return;
+            }
+            
+            // Save document message
+            $user_id = $this->session->userdata('user_id');
+            log_message('debug', 'Current user_id from session: ' . $user_id);
+            
+            $message_data = [
+                'id_negotiation' => $id_negotiation,
+                'sender_type' => 'procurement',
+                'sender_id' => $user_id,
+                'recipient_type' => 'vendor', 
+                'recipient_id' => $winner->id_vendor,
+                'message_type' => $document_type,
+                'document_number' => $document_number,
+                'document_status' => 'sent',
+                'subject' => $subject ?: ($document_type . ' - ' . $document_number),
+                'message' => $message ?: ('Please find attached ' . $document_type . ' document.'),
+                'attachments' => [$upload_result['file_data']],
+                'is_urgent' => true
+            ];
+            
+            log_message('debug', 'Message data: ' . json_encode($message_data));
+            
+            $message_id = $this->message->send_message($message_data);
+            
+            if ($message_id) {
+                // Send notification to vendor (could be email, SMS, etc.)
+                $this->send_document_notification($winner, $document_type, $document_number);
+                
+                echo json_encode([
+                    'status' => true, 
+                    'message' => $document_type . ' document sent successfully',
+                    'message_id' => $message_id
+                ]);
+            } else {
+                echo json_encode(['status' => false, 'message' => 'Failed to send document']);
+            }
+            
+        } catch (Exception $e) {
+            echo json_encode(['status' => false, 'message' => 'Error: ' . $e->getMessage()]);
+        }
+    }
+    
+    /**
+     * Handle document file upload
+     */
+    private function handle_document_upload($document_type)
+    {
+        // Use the same pattern as existing uploads in the application
+        $upload_path = './uploads/negotiation/documents/' . $document_type . '/';
+        
+        // Create directory if not exists
+        if (!is_dir($upload_path)) {
+            mkdir($upload_path, 0755, true);
+        }
+        
+        // Configure upload
+        $upload_config = array(
+            'upload_path' => $upload_path,
+            'allowed_types' => 'pdf|doc|docx',
+            'max_size' => 10240, // 10MB
+            'file_name' => 'document_' . time() . '_' . uniqid(),
+            'encrypt_name' => TRUE
+        );
+        
+        $this->upload->initialize($upload_config);
+        
+        if (!$this->upload->do_upload('document_file')) {
+            $error_msg = $this->upload->display_errors('', '');
+            log_message('error', 'Upload failed. Path: ' . $upload_path . ' Error: ' . $error_msg);
+            return [
+                'success' => false,
+                'error' => $error_msg
+            ];
+        }
+        
+        $upload_data = $this->upload->data();
+        
+        return [
+            'success' => true,
+            'file_data' => [
+                'original_name' => $upload_data['orig_name'],
+                'file_name' => $upload_data['file_name'],
+                'file_path' => $upload_data['full_path'],
+                'file_size' => $upload_data['file_size'],
+                'file_type' => $upload_data['file_type'],
+                'upload_date' => date('Y-m-d H:i:s')
+            ]
+        ];
+    }
+    
+    /**
+     * Send document notification to vendor
+     */
+    private function send_document_notification($winner, $document_type, $document_number)
+    {
+        // This could be extended to send email notifications
+        // For now, just log the notification
+        log_message('info', "Document {$document_type} #{$document_number} sent to vendor {$winner->company_name}");
+        
+        // TODO: Implement email notification
+        // $this->send_document_email($winner, $document_type, $document_number);
+    }
+    
+    /**
+     * Get documents for negotiation
+     */
+    public function get_documents($id_negotiation)
+    {
+        try {
+            $documents = $this->message->get_documents($id_negotiation);
+            echo json_encode(['status' => true, 'documents' => $documents]);
+        } catch (Exception $e) {
+            echo json_encode(['status' => false, 'message' => 'Error: ' . $e->getMessage()]);
+        }
+    }
+    
+    /**
+     * Download document
+     */
+    public function download_document($message_id)
+    {
+        try {
+            $message = $this->message->get_simple_by_id($message_id);
+            if (!$message || !in_array($message->message_type, ['PO', 'BAST', 'NPP'])) {
+                show_404();
+                return;
+            }
+            
+            $attachments = json_decode($message->attachments, true);
+            if (empty($attachments)) {
+                show_404();
+                return;
+            }
+            
+            $file_data = $attachments[0];
+            $file_path = $file_data['file_path'];
+            
+            if (!file_exists($file_path)) {
+                show_404();
+                return;
+            }
+            
+            // Force download
+            $this->load->helper('download');
+            force_download($file_data['original_name'], file_get_contents($file_path));
+            
+        } catch (Exception $e) {
+            show_404();
         }
     }
 

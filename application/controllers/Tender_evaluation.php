@@ -31,7 +31,11 @@ class Tender_evaluation extends CI_Controller
         $this->db->from('tender t');
         $this->db->join('vendor_quotation q', 't.id_tender = q.id_tender', 'left');
         $this->db->where('q.submission_status', 'submitted');
+        $this->db->group_start();
         $this->db->where_in('t.status', ['active', 'published', 'submission_open']);
+        $this->db->or_where('t.status IS NULL');
+        $this->db->or_where('t.status', '');
+        $this->db->group_end();
         $this->db->group_by('t.id_tender');
         $this->db->having('total_quotations >', 0);
         $this->db->order_by('t.submission_deadline', 'DESC');

@@ -22,6 +22,20 @@ $route['vendor_negotiation/send_clarification'] = 'vendor_negotiation/send_clari
 $route['vendor_negotiation/get_messages/(:any)'] = 'vendor_negotiation/get_messages/$1';
 $route['vendor_negotiation/mark_messages_read/(:any)'] = 'vendor_negotiation/mark_messages_read/$1';
 
+// Admin tender negotiation routes
+$route['tender_negotiation'] = 'tender_negotiation/index';
+$route['tender_negotiation/detail/(:any)'] = 'tender_negotiation/detail/$1';
+$route['tender_negotiation/round_detail/(:any)'] = 'tender_negotiation/round_detail/$1';
+$route['tender_negotiation/complete_round/(:any)'] = 'tender_negotiation/complete_round/$1';
+$route['tender_negotiation/extend_deadline/(:any)'] = 'tender_negotiation/extend_deadline/$1';
+$route['tender_negotiation/start/(:any)'] = 'tender_negotiation/start/$1';
+$route['tender_negotiation/complete/(:any)'] = 'tender_negotiation/complete/$1';
+$route['tender_negotiation/set_winner'] = 'tender_negotiation/set_winner';
+$route['tender_negotiation/get_participants_summary/(:any)'] = 'tender_negotiation/get_participants_summary/$1';
+$route['tender_negotiation/upload_document'] = 'tender_negotiation/upload_document';
+$route['tender_negotiation/get_documents/(:any)'] = 'tender_negotiation/get_documents/$1';
+$route['tender_negotiation/download_document/(:any)'] = 'tender_negotiation/download_document/$1';
+
 /*
 | -------------------------------------------------------------------------
 | URI ROUTING

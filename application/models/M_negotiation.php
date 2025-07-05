@@ -504,7 +504,7 @@ class M_negotiation extends CI_Model
         $this->db->join('vendor v', 'v.id_vendor = np.id_vendor');
         $this->db->join('vendor_quotation vq', 'vq.id_quotation = np.id_quotation');
         
-        // Subquery for best response - get all fields from the row with the minimum price
+        // Subquery for latest response from the highest round number
         $this->db->join('(
             SELECT 
                 nr1.id_participant,
@@ -514,18 +514,19 @@ class M_negotiation extends CI_Model
                 nrd1.round_number as best_round_number
             FROM negotiation_responses nr1
             JOIN negotiation_rounds nrd1 ON nrd1.id_round = nr1.id_round
-            WHERE nr1.status = "submitted"
-            AND nr1.revised_total_price = (
-                SELECT MIN(nr2.revised_total_price)
+            WHERE nr1.status = "accepted"
+            AND nrd1.round_number = (
+                SELECT MAX(nrd2.round_number)
                 FROM negotiation_responses nr2
+                JOIN negotiation_rounds nrd2 ON nrd2.id_round = nr2.id_round
                 WHERE nr2.id_participant = nr1.id_participant
-                AND nr2.status = "submitted"
+                AND nr2.status = "accepted"
             )
         ) as best_response', 'best_response.id_participant = np.id_participant', 'left');
         
         $this->db->where('np.id_negotiation', $id_negotiation);
         $this->db->where('vq.submission_status', 'submitted');
-        $this->db->order_by('COALESCE(best_response.best_price, vq.total_price)', 'ASC');
+        $this->db->order_by('COALESCE(best_response.best_price, vq.total_price) ASC');
         
         return $this->db->get()->result();
     }

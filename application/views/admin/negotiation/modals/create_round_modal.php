@@ -110,19 +110,27 @@ $('#createRoundForm').submit(function(e) {
     
     var formData = $(this).serialize();
     
-    $.post('<?= base_url('tender_negotiation/create_round') ?>', formData, function(response) {
-        var result = JSON.parse(response);
-        if (result.status) {
-            Swal.fire('Success', result.message, 'success').then(() => {
-                $('#createRoundModal').modal('hide');
-                $('#createRoundForm')[0].reset();
-                location.reload();
-            });
-        } else {
-            Swal.fire('Error', result.message, 'error');
+    $.ajax({
+        url: '<?= base_url('tender_negotiation/create_round') ?>',
+        type: 'POST',
+        data: formData,
+        dataType: 'json',
+        success: function(response) {
+            if (response && response.status) {
+                Swal.fire('Success', response.message, 'success').then((result) => {
+                    if (result.value === true || result.isConfirmed) {
+                        $('#createRoundModal').modal('hide');
+                        $('#createRoundForm')[0].reset();
+                        location.reload();
+                    }
+                });
+            } else {
+                Swal.fire('Error', response.message || 'Unknown error', 'error');
+            }
+        },
+        error: function(xhr, status, error) {
+            Swal.fire('Error', 'Failed to create round: ' + error, 'error');
         }
-    }).fail(function() {
-        Swal.fire('Error', 'Failed to create round. Please try again.', 'error');
     });
 });
 </script>

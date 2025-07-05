@@ -135,8 +135,12 @@ class M_negotiation_round extends CI_Model
         $update_data = [
             'status' => 'completed',
             'end_date' => date('Y-m-d H:i:s'),
-            'summary' => $summary
+            'updated_at' => date('Y-m-d H:i:s')
         ];
+        
+        if ($summary) {
+            $update_data['summary'] = $summary;
+        }
 
         $this->db->where('id_round', $id_round);
         
@@ -152,6 +156,22 @@ class M_negotiation_round extends CI_Model
         }
         
         return false;
+    }
+
+    /**
+     * Extend round deadline
+     */
+    public function extend_deadline($id_round, $new_deadline, $reason = null)
+    {
+        $update_data = [
+            'deadline' => $new_deadline,
+            'extended_at' => date('Y-m-d H:i:s'),
+            'extension_reason' => $reason,
+            'updated_at' => date('Y-m-d H:i:s')
+        ];
+
+        $this->db->where('id_round', $id_round);
+        return $this->db->update($this->table, $update_data);
     }
 
     /**
