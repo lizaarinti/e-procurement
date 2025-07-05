@@ -166,6 +166,18 @@ $route['admin/quotation/evaluate'] = 'quotation/evaluate';
 $route['admin/quotation/set_winner'] = 'quotation/set_winner';
 $route['admin/quotation/export'] = 'quotation/export_excel';
 
+// Admin Tender Management Routes
+$route['admin_tender'] = 'admin_tender/index';
+$route['admin_tender/ajax_list'] = 'admin_tender/ajax_list';
+$route['admin_tender/detail/(:num)'] = 'admin_tender/detail/$1';
+$route['admin_tender/edit_deadline/(:num)'] = 'admin_tender/edit_deadline/$1';
+$route['admin_tender/update_deadline'] = 'admin_tender/update_deadline';
+$route['admin_tender/quick_edit_deadline'] = 'admin_tender/quick_edit_deadline';
+$route['admin_tender/publish/(:num)'] = 'admin_tender/publish/$1';
+$route['admin_tender/cancel/(:num)'] = 'admin_tender/cancel/$1';
+$route['admin_tender/test_actions'] = 'admin_tender/test_actions';
+$route['admin_tender/debug_db'] = 'admin_tender/debug_db';
+
 // Tender Evaluation Routes
 $route['tender_evaluation'] = 'tender_evaluation/index';
 $route['tender_evaluation/dashboard/(:num)'] = 'tender_evaluation/dashboard/$1';

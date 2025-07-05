@@ -462,7 +462,52 @@
     </div>
 </div>
 
+<!-- Quick Edit Deadline Modal -->
+<div class="modal fade" id="modalEditDeadline" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title">
+                    <i class="fe-clock"></i> Edit Deadline Submission
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="quickEditDeadlineForm">
+                    <input type="hidden" id="edit_tender_id" name="id_tender">
+                    <div class="form-group">
+                        <label for="edit_submission_deadline">Deadline Submission Baru:</label>
+                        <input type="datetime-local" 
+                               class="form-control" 
+                               id="edit_submission_deadline" 
+                               name="submission_deadline" 
+                               required>
+                        <small class="form-text text-muted">
+                            Deadline harus di masa depan
+                        </small>
+                    </div>
+                    <div class="alert alert-warning">
+                        <i class="fe-alert-triangle mr-2"></i>
+                        <strong>Perhatian:</strong> Perubahan deadline akan langsung berlaku untuk semua vendor.
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-info" onclick="saveQuickEditDeadline()">
+                    <i class="fe-save"></i> Update Deadline
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
  <?php $this->load->view('templates/includes/footer') ?>
+
+<!-- SweetAlert2 -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
     // Override/fix metismenu untuk halaman tender
@@ -502,6 +547,8 @@
 
     $(document).ready(function() {
         console.log('Initializing tender admin page...');
+        console.log('Base URL:', base_url);
+        console.log('AJAX URL:', "<?= site_url('admin_tender/ajax_list') ?>");
 
         // ========================================
         // DATATABLE INITIALIZATION - SIMPLE & CLEAN
@@ -529,6 +576,14 @@
                     d.filter_date_from = $('#filter_date_from').val() || '';
                     d.filter_date_to = $('#filter_date_to').val() || '';
                     return d;
+                },
+                "dataSrc": function(json) {
+                    console.log('DataTables Response:', json);
+                    if (json.error) {
+                        console.error('DataTables Error:', json.error);
+                        alert('Error loading data: ' + json.error);
+                    }
+                    return json.data;
                 }
             },
 
@@ -625,45 +680,135 @@
     // ========================================
 
     function publish_tender(id) {
-        if (confirm('Apakah Anda yakin ingin mempublikasi tender ini?')) {
-            $.ajax({
-                url: "<?= site_url('admin_tender/publish') ?>/" + id,
-                type: "POST",
-                dataType: "JSON",
-                success: function(response) {
-                    if (response.status === 'success') {
-                        alert('Tender berhasil dipublikasi!');
-                        table.ajax.reload();
-                    } else {
-                        alert('Error: ' + (response.message || 'Gagal mempublikasi tender'));
+        Swal.fire({
+            title: 'Konfirmasi Publikasi',
+            text: 'Apakah Anda yakin ingin mempublikasi tender ini?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: '<i class="fa fa-paper-plane"></i> Ya, Publikasi',
+            cancelButtonText: '<i class="fa fa-times"></i> Batal',
+            confirmButtonColor: '#28a745',
+            cancelButtonColor: '#6c757d',
+            reverseButtons: true
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Show loading
+                Swal.fire({
+                    title: 'Mempublikasi Tender...',
+                    text: 'Mohon tunggu sebentar',
+                    icon: 'info',
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => {
+                        Swal.showLoading();
                     }
-                },
-                error: function(xhr, status, error) {
-                    alert('Terjadi kesalahan sistem: ' + error);
-                }
-            });
-        }
+                });
+
+                $.ajax({
+                    url: "<?= site_url('admin_tender/publish') ?>/" + id,
+                    type: "POST",
+                    dataType: "JSON",
+                    success: function(response) {
+                        if (response.status === 'success') {
+                            Swal.fire({
+                                title: 'Berhasil!',
+                                text: 'Tender berhasil dipublikasi!',
+                                icon: 'success',
+                                confirmButtonText: 'OK',
+                                confirmButtonColor: '#28a745',
+                                timer: 3000,
+                                timerProgressBar: true
+                            }).then(() => {
+                                table.ajax.reload(null, false);
+                            });
+                        } else {
+                            Swal.fire({
+                                title: 'Gagal!',
+                                text: response.message || 'Gagal mempublikasi tender',
+                                icon: 'error',
+                                confirmButtonText: 'OK',
+                                confirmButtonColor: '#dc3545'
+                            });
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire({
+                            title: 'Error!',
+                            text: 'Terjadi kesalahan sistem: ' + error,
+                            icon: 'error',
+                            confirmButtonText: 'OK',
+                            confirmButtonColor: '#dc3545'
+                        });
+                    }
+                });
+            }
+        });
     }
 
     function cancel_tender(id) {
-        if (confirm('Apakah Anda yakin ingin membatalkan tender ini?')) {
-            $.ajax({
-                url: "<?= site_url('admin_tender/cancel') ?>/" + id,
-                type: "POST",
-                dataType: "JSON",
-                success: function(response) {
-                    if (response.status === 'success') {
-                        alert('Tender berhasil dibatalkan!');
-                        table.ajax.reload();
-                    } else {
-                        alert('Error: ' + (response.message || 'Gagal membatalkan tender'));
+        Swal.fire({
+            title: 'Konfirmasi Pembatalan',
+            text: 'Apakah Anda yakin ingin membatalkan tender ini? Tindakan ini tidak dapat dibatalkan.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: '<i class="fa fa-times"></i> Ya, Batalkan',
+            cancelButtonText: '<i class="fa fa-arrow-left"></i> Tidak',
+            confirmButtonColor: '#dc3545',
+            cancelButtonColor: '#6c757d',
+            reverseButtons: true
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Show loading
+                Swal.fire({
+                    title: 'Membatalkan Tender...',
+                    text: 'Mohon tunggu sebentar',
+                    icon: 'info',
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => {
+                        Swal.showLoading();
                     }
-                },
-                error: function(xhr, status, error) {
-                    alert('Terjadi kesalahan sistem: ' + error);
-                }
-            });
-        }
+                });
+
+                $.ajax({
+                    url: "<?= site_url('admin_tender/cancel') ?>/" + id,
+                    type: "POST",
+                    dataType: "JSON",
+                    success: function(response) {
+                        if (response.status === 'success') {
+                            Swal.fire({
+                                title: 'Berhasil!',
+                                text: 'Tender berhasil dibatalkan!',
+                                icon: 'success',
+                                confirmButtonText: 'OK',
+                                confirmButtonColor: '#28a745',
+                                timer: 3000,
+                                timerProgressBar: true
+                            }).then(() => {
+                                table.ajax.reload(null, false);
+                            });
+                        } else {
+                            Swal.fire({
+                                title: 'Gagal!',
+                                text: response.message || 'Gagal membatalkan tender',
+                                icon: 'error',
+                                confirmButtonText: 'OK',
+                                confirmButtonColor: '#dc3545'
+                            });
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire({
+                            title: 'Error!',
+                            text: 'Terjadi kesalahan sistem: ' + error,
+                            icon: 'error',
+                            confirmButtonText: 'OK',
+                            confirmButtonColor: '#dc3545'
+                        });
+                    }
+                });
+            }
+        });
     }
 
     function view_detail(id) {
@@ -672,6 +817,212 @@
 
     function edit_tender(id) {
         window.location.href = '<?= base_url("admin_tender/edit") ?>/' + id;
+    }
+
+    function edit_deadline(id) {
+        window.location.href = '<?= base_url("admin_tender/edit_deadline") ?>/' + id;
+    }
+
+    function quick_edit_deadline(id, currentDeadline) {
+        // Show SweetAlert untuk konfirmasi
+        Swal.fire({
+            title: 'Edit Deadline Submission',
+            html: `
+                <div class="text-left">
+                    <label for="swal_deadline" class="form-label"><strong>Deadline Submission Baru:</strong></label>
+                    <input type="datetime-local" 
+                           id="swal_deadline" 
+                           class="form-control mt-2" 
+                           placeholder="Pilih tanggal dan waktu"
+                           style="font-size: 14px;">
+                    <small class="text-muted mt-1 d-block">Deadline harus di masa depan</small>
+                </div>
+            `,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: '<i class="fa fa-save"></i> Update Deadline',
+            cancelButtonText: '<i class="fa fa-times"></i> Batal',
+            confirmButtonColor: '#28a745',
+            cancelButtonColor: '#6c757d',
+            width: '500px',
+            backdrop: true,
+            allowOutsideClick: false,
+            preConfirm: () => {
+                const deadline = document.getElementById('swal_deadline').value;
+                if (!deadline) {
+                    Swal.showValidationMessage('Deadline harus diisi!');
+                    return false;
+                }
+                
+                if (new Date(deadline) <= new Date()) {
+                    Swal.showValidationMessage('Deadline harus di masa depan!');
+                    return false;
+                }
+                
+                return deadline;
+            },
+            didOpen: () => {
+                // Set current deadline if available
+                if (currentDeadline && currentDeadline !== 'Belum diset' && currentDeadline !== '') {
+                    const date = new Date(currentDeadline);
+                    if (!isNaN(date.getTime())) {
+                        const year = date.getFullYear();
+                        const month = String(date.getMonth() + 1).padStart(2, '0');
+                        const day = String(date.getDate()).padStart(2, '0');
+                        const hours = String(date.getHours()).padStart(2, '0');
+                        const minutes = String(date.getMinutes()).padStart(2, '0');
+                        const dateTimeLocal = `${year}-${month}-${day}T${hours}:${minutes}`;
+                        document.getElementById('swal_deadline').value = dateTimeLocal;
+                    }
+                }
+                
+                // Set minimum date to tomorrow
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                const minDate = tomorrow.toISOString().slice(0, 16);
+                document.getElementById('swal_deadline').min = minDate;
+                
+                // Focus on input
+                document.getElementById('swal_deadline').focus();
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                saveQuickEditDeadlineWithSwal(id, result.value);
+            }
+        });
+    }
+
+    function saveQuickEditDeadlineWithSwal(tenderId, newDeadline) {
+        // Show loading
+        Swal.fire({
+            title: 'Mengupdate Deadline...',
+            text: 'Mohon tunggu sebentar',
+            icon: 'info',
+            allowOutsideClick: false,
+            showConfirmButton: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+
+        $.ajax({
+            url: '<?= base_url("admin_tender/quick_edit_deadline") ?>',
+            type: 'POST',
+            data: {
+                id_tender: tenderId,
+                submission_deadline: newDeadline
+            },
+            dataType: 'json',
+            success: function(response) {
+                if (response.status === 'success') {
+                    Swal.fire({
+                        title: 'Berhasil!',
+                        text: 'Deadline submission berhasil diupdate',
+                        icon: 'success',
+                        confirmButtonText: 'OK',
+                        confirmButtonColor: '#28a745',
+                        timer: 3000,
+                        timerProgressBar: true
+                    }).then(() => {
+                        // Reload table data
+                        table.ajax.reload(null, false); // Keep current page
+                    });
+                } else {
+                    Swal.fire({
+                        title: 'Gagal!',
+                        text: response.message || 'Terjadi kesalahan saat mengupdate deadline',
+                        icon: 'error',
+                        confirmButtonText: 'OK',
+                        confirmButtonColor: '#dc3545'
+                    });
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('AJAX Error:', xhr.responseText);
+                Swal.fire({
+                    title: 'Error!',
+                    text: 'Terjadi kesalahan sistem. Silakan coba lagi.',
+                    icon: 'error',
+                    confirmButtonText: 'OK',
+                    confirmButtonColor: '#dc3545'
+                });
+            }
+        });
+    }
+
+    function saveQuickEditDeadline() {
+        const formData = $('#quickEditDeadlineForm').serialize();
+        const submissionDeadline = $('#edit_submission_deadline').val();
+
+        // Validation with SweetAlert
+        if (!submissionDeadline) {
+            Swal.fire({
+                title: 'Error!',
+                text: 'Deadline submission harus diisi',
+                icon: 'error',
+                confirmButtonText: 'OK'
+            });
+            return;
+        }
+
+        if (new Date(submissionDeadline) <= new Date()) {
+            Swal.fire({
+                title: 'Error!',
+                text: 'Deadline submission harus di masa depan',
+                icon: 'error',
+                confirmButtonText: 'OK'
+            });
+            return;
+        }
+
+        // Show loading
+        Swal.fire({
+            title: 'Mengupdate Deadline...',
+            text: 'Mohon tunggu sebentar',
+            icon: 'info',
+            allowOutsideClick: false,
+            showConfirmButton: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+
+        $.ajax({
+            url: '<?= base_url("admin_tender/quick_edit_deadline") ?>',
+            type: 'POST',
+            data: formData,
+            dataType: 'json',
+            success: function(response) {
+                if (response.status === 'success') {
+                    Swal.fire({
+                        title: 'Berhasil!',
+                        text: 'Deadline submission berhasil diupdate',
+                        icon: 'success',
+                        confirmButtonText: 'OK',
+                        confirmButtonColor: '#28a745'
+                    }).then(() => {
+                        $('#modalEditDeadline').modal('hide');
+                        table.ajax.reload();
+                    });
+                } else {
+                    Swal.fire({
+                        title: 'Gagal!',
+                        text: response.message || 'Terjadi kesalahan saat mengupdate deadline',
+                        icon: 'error',
+                        confirmButtonText: 'OK'
+                    });
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('AJAX Error:', xhr.responseText);
+                Swal.fire({
+                    title: 'Error!',
+                    text: 'Terjadi kesalahan sistem. Silakan coba lagi.',
+                    icon: 'error',
+                    confirmButtonText: 'OK'
+                });
+            }
+        });
     }
 
     function delete_tender(id) {

@@ -57,6 +57,12 @@ class Admin_tender extends CI_Controller
             }
 
             $list = $this->M_tender->get_datatables_admin();
+            
+            // DEBUG: Log data yang diambil
+            log_message('info', 'Admin_tender ajax_list: Found ' . count($list) . ' tenders');
+            if (!empty($list)) {
+                log_message('info', 'First tender status: ' . $list[0]->status);
+            }
             $data = array();
             $no = $_POST['start'];
 
@@ -135,7 +141,10 @@ class Admin_tender extends CI_Controller
                 $row[] = $created_display;
 
                 // Actions - RAW HTML
-                $row[] = $this->_get_admin_actions($tender);
+                $actions = $this->_get_admin_actions($tender);
+                // DEBUG: Log action buttons yang di-generate
+                log_message('info', 'Tender ID ' . $tender->id_tender . ' Status: ' . $tender->status . ' Actions: ' . substr($actions, 0, 200));
+                $row[] = $actions;
 
                 $data[] = $row;
             }
@@ -351,6 +360,18 @@ class Admin_tender extends CI_Controller
                          </a>';
         }
 
+        // Edit Deadline - SHOW FOR ALL STATUSES (FOR TESTING)
+        $deadline = $tender->submission_deadline ? date('Y-m-d H:i:s', strtotime($tender->submission_deadline)) : '';
+        $actions .= '<button type="button" class="btn btn-warning btn-sm" 
+                        onclick="quick_edit_deadline(' . $tender->id_tender . ', \'' . $deadline . '\')" 
+                        title="Quick Edit Deadline">
+                        <i class="fa fa-clock"></i>
+                     </button>';
+        $actions .= '<a href="' . base_url('admin_tender/edit_deadline/' . $tender->id_tender) . '" 
+                        class="btn btn-success btn-sm" title="Edit Deadline (Full)">
+                        <i class="fa fa-calendar"></i>
+                     </a>';
+
         // Publish (only for draft status)
         if ($tender->status === 'draft') {
             $actions .= '<button type="button" class="btn btn-success btn-sm btn-publish" 
@@ -393,6 +414,63 @@ class Admin_tender extends CI_Controller
                 'role_id' => $this->session->userdata('role_id')
             ]
         ]);
+    }
+
+    /**
+     * Test action buttons
+     */
+    public function test_actions()
+    {
+        header('Content-Type: application/json');
+        
+        // Create dummy tender object for testing
+        $tender = (object) [
+            'id_tender' => 1,
+            'tender_number' => 'TND/2025/001',
+            'title' => 'Test Tender',
+            'status' => 'draft',
+            'submission_deadline' => '2025-08-01 17:00:00'
+        ];
+        
+        $actions = $this->_get_admin_actions($tender);
+        
+        echo json_encode([
+            'status' => 'success',
+            'tender' => $tender,
+            'actions_html' => $actions,
+            'timestamp' => date('Y-m-d H:i:s')
+        ]);
+    }
+
+    /**
+     * Debug database content
+     */
+    public function debug_db()
+    {
+        header('Content-Type: application/json');
+        
+        // Get tender count
+        $tender_count = $this->db->count_all('tender');
+        
+        // Get sample tenders
+        $tenders = $this->db->limit(5)->get('tender')->result();
+        
+        $sample_actions = [];
+        foreach ($tenders as $tender) {
+            $sample_actions[] = [
+                'id' => $tender->id_tender,
+                'status' => $tender->status,
+                'actions' => $this->_get_admin_actions($tender)
+            ];
+        }
+        
+        echo json_encode([
+            'status' => 'success',
+            'tender_count' => $tender_count,
+            'sample_tenders' => $tenders,
+            'sample_actions' => $sample_actions,
+            'timestamp' => date('Y-m-d H:i:s')
+        ], JSON_UNESCAPED_SLASHES);
     }
 
     /**
@@ -441,5 +519,156 @@ class Admin_tender extends CI_Controller
         }
 
         echo json_encode($result);
+    }
+
+    /**
+     * Edit tender deadline form
+     */
+    public function edit_deadline($id_tender)
+    {
+        $tender = $this->M_tender->get_by_id($id_tender);
+
+        if (!$tender) {
+            show_404();
+            return;
+        }
+
+        $data['title'] = 'Edit Deadline Tender';
+        $data['app'] = $this->App->aplikasi();
+        $data['m'] = 'Tender Management';
+        $data['ml'] = 'Edit Deadline';
+        $data['tender'] = $tender;
+
+        $this->template->load('templates/master', 'admin/tender/edit_deadline', $data);
+    }
+
+    /**
+     * Update tender submission deadline
+     */
+    public function update_deadline()
+    {
+        header('Content-Type: application/json');
+
+        $id_tender = $this->input->post('id_tender');
+        $submission_deadline = $this->input->post('submission_deadline');
+        $evaluation_deadline = $this->input->post('evaluation_deadline');
+
+        // Validation
+        if (!$id_tender || !$submission_deadline) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Data tidak lengkap'
+            ]);
+            return;
+        }
+
+        $tender = $this->M_tender->get_by_id($id_tender);
+        if (!$tender) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Tender tidak ditemukan'
+            ]);
+            return;
+        }
+
+        // Check if new deadline is valid (not in the past)
+        if (strtotime($submission_deadline) <= time()) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Deadline submission harus di masa depan'
+            ]);
+            return;
+        }
+
+        // Check if evaluation deadline is after submission deadline
+        if ($evaluation_deadline && strtotime($evaluation_deadline) <= strtotime($submission_deadline)) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Deadline evaluasi harus setelah deadline submission'
+            ]);
+            return;
+        }
+
+        // Prepare update data
+        $update_data = [
+            'submission_deadline' => $submission_deadline,
+            'updated_at' => date('Y-m-d H:i:s')
+        ];
+
+        if ($evaluation_deadline) {
+            $update_data['evaluation_deadline'] = $evaluation_deadline;
+        }
+
+        // Update tender
+        $updated = $this->M_tender->update($id_tender, $update_data);
+
+        if ($updated) {
+            echo json_encode([
+                'status' => 'success',
+                'message' => 'Deadline tender berhasil diupdate'
+            ]);
+        } else {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Gagal mengupdate deadline tender'
+            ]);
+        }
+    }
+
+    /**
+     * Quick edit deadline via AJAX (for inline editing)
+     */
+    public function quick_edit_deadline()
+    {
+        header('Content-Type: application/json');
+
+        $id_tender = $this->input->post('id_tender');
+        $submission_deadline = $this->input->post('submission_deadline');
+
+        // Validation
+        if (!$id_tender || !$submission_deadline) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Data tidak lengkap'
+            ]);
+            return;
+        }
+
+        $tender = $this->M_tender->get_by_id($id_tender);
+        if (!$tender) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Tender tidak ditemukan'
+            ]);
+            return;
+        }
+
+        // Check if new deadline is valid (not in the past)
+        if (strtotime($submission_deadline) <= time()) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Deadline submission harus di masa depan'
+            ]);
+            return;
+        }
+
+        // Update tender
+        $updated = $this->M_tender->update($id_tender, [
+            'submission_deadline' => $submission_deadline,
+            'updated_at' => date('Y-m-d H:i:s')
+        ]);
+
+        if ($updated) {
+            echo json_encode([
+                'status' => 'success',
+                'message' => 'Deadline berhasil diupdate',
+                'new_deadline' => date('d/m/Y H:i', strtotime($submission_deadline))
+            ]);
+        } else {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Gagal mengupdate deadline'
+            ]);
+        }
     }
 }

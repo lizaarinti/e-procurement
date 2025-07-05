@@ -110,6 +110,12 @@ if (!empty($tender->id_pengajuan_pembelian_non_investasi)) {
                                 </button>
                             <?php endif; ?>
 
+                            <?php if (in_array($tender->status, ['published', 'submission_open'])): ?>
+                                <a href="<?= base_url('admin_tender/edit_deadline/' . $tender->id_tender) ?>" class="btn btn-warning">
+                                    <i class="fe-clock"></i> Edit Deadline
+                                </a>
+                            <?php endif; ?>
+
                             <?php if (!in_array($tender->status, ['awarded', 'cancelled'])): ?>
                                 <button type="button" class="btn btn-danger" onclick="cancelTender(<?= $tender->id_tender ?>)">
                                     <i class="fa fa-times"></i> Cancel
@@ -171,8 +177,15 @@ if (!empty($tender->id_pengajuan_pembelian_non_investasi)) {
                                 <td class="fw-bold">Deadline Submisi:</td>
                                 <td>
                                     <span class="<?= (strtotime($tender->submission_deadline ?? '') < time()) ? 'text-danger' : 'text-success' ?>">
-                                        <?= format_date($tender->submission_deadline ?? null) ?>
+                                        <strong><?= format_date($tender->submission_deadline ?? null) ?></strong>
                                     </span>
+                                    <?php if (in_array($tender->status, ['published', 'submission_open'])): ?>
+                                        <button type="button" class="btn btn-sm btn-outline-warning ml-2" 
+                                                onclick="quickEditDeadline(<?= $tender->id_tender ?>, '<?= $tender->submission_deadline ?>')"
+                                                title="Quick Edit Deadline">
+                                            <i class="fe-edit-2"></i>
+                                        </button>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                             <tr>
@@ -989,3 +1002,130 @@ if (!function_exists('format_file_size')) {
         margin-left: auto;
     }
 </style>
+
+<!-- Quick Edit Deadline Modal -->
+<div class="modal fade" id="modalQuickEditDeadline" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title">
+                    <i class="fe-clock"></i> Quick Edit Deadline
+                </h5>
+                <button type="button" class="close" data-dismiss="modal">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="quickEditForm">
+                    <input type="hidden" id="quick_tender_id" name="id_tender" value="<?= $tender->id_tender ?>">
+                    <div class="form-group">
+                        <label for="quick_submission_deadline">Deadline Submission Baru:</label>
+                        <input type="datetime-local" 
+                               class="form-control" 
+                               id="quick_submission_deadline" 
+                               name="submission_deadline" 
+                               required>
+                        <small class="form-text text-muted">
+                            Deadline harus di masa depan
+                        </small>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="fe-info mr-2"></i>
+                        <strong>Info:</strong> Perubahan deadline akan langsung berlaku untuk semua vendor.
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-warning" onclick="saveQuickEdit()">
+                    <i class="fe-save"></i> Update Deadline
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+function quickEditDeadline(tenderId, currentDeadline) {
+    // Set current deadline if available
+    if (currentDeadline && currentDeadline !== '' && currentDeadline !== 'null') {
+        // Convert to datetime-local format
+        const date = new Date(currentDeadline);
+        if (!isNaN(date.getTime())) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            const dateTimeLocal = `${year}-${month}-${day}T${hours}:${minutes}`;
+            $('#quick_submission_deadline').val(dateTimeLocal);
+        }
+    }
+    
+    // Set minimum date to tomorrow
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const minDate = tomorrow.toISOString().slice(0, 16);
+    $('#quick_submission_deadline').attr('min', minDate);
+    
+    // Show modal
+    $('#modalQuickEditDeadline').modal('show');
+}
+
+function saveQuickEdit() {
+    const formData = $('#quickEditForm').serialize();
+    const submissionDeadline = $('#quick_submission_deadline').val();
+
+    // Validation
+    if (!submissionDeadline) {
+        Swal.fire('Error', 'Deadline submission harus diisi', 'error');
+        return;
+    }
+
+    if (new Date(submissionDeadline) <= new Date()) {
+        Swal.fire('Error', 'Deadline submission harus di masa depan', 'error');
+        return;
+    }
+
+    $.ajax({
+        url: '<?= base_url("admin_tender/quick_edit_deadline") ?>',
+        type: 'POST',
+        data: formData,
+        dataType: 'json',
+        beforeSend: function() {
+            $('.modal-footer .btn').prop('disabled', true);
+            Swal.fire({
+                title: 'Updating...',
+                text: 'Sedang mengupdate deadline',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+        },
+        success: function(response) {
+            if (response.status === 'success') {
+                Swal.fire({
+                    title: 'Berhasil!',
+                    text: response.message,
+                    icon: 'success',
+                    confirmButtonText: 'OK'
+                }).then(() => {
+                    $('#modalQuickEditDeadline').modal('hide');
+                    location.reload(); // Refresh page to show new deadline
+                });
+            } else {
+                Swal.fire('Error', response.message, 'error');
+            }
+        },
+        error: function(xhr, status, error) {
+            console.error('AJAX Error:', xhr.responseText);
+            Swal.fire('Error', 'Terjadi kesalahan sistem', 'error');
+        },
+        complete: function() {
+            $('.modal-footer .btn').prop('disabled', false);
+        }
+    });
+}
+</script>
