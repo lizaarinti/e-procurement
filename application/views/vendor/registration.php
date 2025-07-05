@@ -1,267 +1,182 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $title ?> | E-Procurement System</title>
-    
-    <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Font Awesome -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    
-    <style>
-        .registration-container {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px 0;
-        }
-        .registration-card {
-            background: white;
-            border-radius: 15px;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
-            overflow: hidden;
-        }
-        .registration-header {
-            background: linear-gradient(45deg, #667eea, #764ba2);
-            color: white;
-            padding: 30px;
-            text-align: center;
-        }
-        .form-section {
-            padding: 30px;
-        }
-        .section-title {
-            color: #667eea;
-            border-bottom: 2px solid #667eea;
-            padding-bottom: 10px;
-            margin-bottom: 20px;
-        }
-        .form-control:focus {
-            border-color: #667eea;
-            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
-        }
-        .btn-register {
-            background: linear-gradient(45deg, #667eea, #764ba2);
-            border: none;
-            padding: 12px 30px;
-            border-radius: 25px;
-        }
-        .btn-register:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-        }
-        .file-upload-wrapper {
-            position: relative;
-            display: inline-block;
-            width: 100%;
-        }
-        .file-upload-input {
-            position: absolute;
-            left: -9999px;
-        }
-        .file-upload-label {
-            display: block;
-            padding: 10px 15px;
-            background: #f8f9fa;
-            border: 2px dashed #dee2e6;
-            border-radius: 5px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-        .file-upload-label:hover {
-            background: #e9ecef;
-            border-color: #667eea;
-        }
-    </style>
-</head>
+<?php $this->load->view('templates/includes/header') ?>
+
 <body>
-    <div class="registration-container">
-        <div class="container">
-            <div class="row justify-content-center">
+    <div class="wrapper">
+        <div class="container-fluid">
+            <div class="row justify-content-center" style="min-height: 100vh; align-items: center; background-color: #f8f9fa;">
                 <div class="col-md-10 col-lg-8">
-                    <div class="registration-card">
-                        <div class="registration-header">
-                            <h2><i class="fas fa-building"></i> Registrasi Vendor</h2>
-                            <p class="mb-0">Daftarkan perusahaan Anda untuk mengikuti tender pengadaan</p>
+                    <div class="card">
+                        <div class="card-header bg-primary text-white">
+                            <h4 class="mb-0"><i class="fe-building mr-2"></i> Registrasi Vendor</h4>
+                            <p class="mb-0 mt-1">Daftarkan perusahaan Anda untuk mengikuti tender pengadaan</p>
                         </div>
-                        
-                        <form id="registrationForm" enctype="multipart/form-data">
-                            <div class="form-section">
+                        <div class="card-body">
+                            <form id="registrationForm" enctype="multipart/form-data">
                                 <!-- Informasi Perusahaan -->
-                                <h4 class="section-title"><i class="fas fa-info-circle"></i> Informasi Perusahaan</h4>
-                                
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label for="company_name" class="form-label">Nama Perusahaan <span class="text-danger">*</span></label>
-                                        <input type="text" class="form-control" id="company_name" name="company_name" required>
+                                <div class="mb-4">
+                                    <h5 class="text-primary border-bottom pb-2"><i class="fe-info mr-2"></i> Informasi Perusahaan</h5>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="company_name" class="form-label">Nama Perusahaan <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="company_name" name="company_name" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="business_license" class="form-label">Nomor SIUP/NIB</label>
+                                            <input type="text" class="form-control" id="business_license" name="business_license">
+                                        </div>
                                     </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label for="business_license" class="form-label">Nomor SIUP/NIB</label>
-                                        <input type="text" class="form-control" id="business_license" name="business_license">
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="npwp" class="form-label">NPWP</label>
+                                            <input type="text" class="form-control" id="npwp" name="npwp" placeholder="00.000.000.0-000.000">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="website" class="form-label">Website</label>
+                                            <input type="url" class="form-control" id="website" name="website" placeholder="https://www.example.com">
+                                        </div>
                                     </div>
-                                </div>
-                                
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label for="npwp" class="form-label">NPWP</label>
-                                        <input type="text" class="form-control" id="npwp" name="npwp" placeholder="00.000.000.0-000.000">
+                                    
+                                    <div class="mb-3">
+                                        <label for="address" class="form-label">Alamat Lengkap <span class="text-danger">*</span></label>
+                                        <textarea class="form-control" id="address" name="address" rows="3" required></textarea>
                                     </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label for="website" class="form-label">Website</label>
-                                        <input type="url" class="form-control" id="website" name="website" placeholder="https://www.example.com">
-                                    </div>
-                                </div>
-                                
-                                <div class="mb-3">
-                                    <label for="address" class="form-label">Alamat Lengkap <span class="text-danger">*</span></label>
-                                    <textarea class="form-control" id="address" name="address" rows="3" required></textarea>
-                                </div>
-                                
-                                <div class="row">
-                                    <div class="col-md-4 mb-3">
-                                        <label for="company_size" class="form-label">Ukuran Perusahaan</label>
-                                        <select class="form-select" id="company_size" name="company_size">
-                                            <option value="">Pilih...</option>
-                                            <option value="small">Kecil (< 50 karyawan)</option>
-                                            <option value="medium">Menengah (50-250 karyawan)</option>
-                                            <option value="large">Besar (> 250 karyawan)</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-4 mb-3">
-                                        <label for="experience_years" class="form-label">Pengalaman (Tahun)</label>
-                                        <input type="number" class="form-control" id="experience_years" name="experience_years" min="0">
-                                    </div>
-                                    <div class="col-md-4 mb-3">
-                                        <label for="business_category" class="form-label">Kategori Bisnis <span class="text-danger">*</span></label>
-                                        <div class="mt-2">
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" name="business_category[]" value="barang" id="cat_barang">
-                                                <label class="form-check-label" for="cat_barang">Barang</label>
-                                            </div>
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" name="business_category[]" value="jasa_konsultasi" id="cat_jasa_konsultasi">
-                                                <label class="form-check-label" for="cat_jasa_konsultasi">Jasa Konsultasi</label>
-                                            </div>
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" name="business_category[]" value="jasa_kontruksi" id="cat_jasa_kontruksi">
-                                                <label class="form-check-label" for="cat_jasa_kontruksi">Jasa Konstruksi</label>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-4 mb-3">
+                                            <label for="company_size" class="form-label">Ukuran Perusahaan</label>
+                                            <select class="form-control" id="company_size" name="company_size">
+                                                <option value="">Pilih...</option>
+                                                <option value="small">Kecil (< 50 karyawan)</option>
+                                                <option value="medium">Menengah (50-250 karyawan)</option>
+                                                <option value="large">Besar (> 250 karyawan)</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label for="experience_years" class="form-label">Pengalaman (Tahun)</label>
+                                            <input type="number" class="form-control" id="experience_years" name="experience_years" min="0">
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label for="business_category" class="form-label">Kategori Bisnis <span class="text-danger">*</span></label>
+                                            <div class="mt-2">
+                                                <div class="custom-control custom-checkbox">
+                                                    <input type="checkbox" class="custom-control-input" name="business_category[]" value="barang" id="cat_barang">
+                                                    <label class="custom-control-label" for="cat_barang">Barang</label>
+                                                </div>
+                                                <div class="custom-control custom-checkbox">
+                                                    <input type="checkbox" class="custom-control-input" name="business_category[]" value="jasa_konsultasi" id="cat_jasa_konsultasi">
+                                                    <label class="custom-control-label" for="cat_jasa_konsultasi">Jasa Konsultasi</label>
+                                                </div>
+                                                <div class="custom-control custom-checkbox">
+                                                    <input type="checkbox" class="custom-control-input" name="business_category[]" value="jasa_kontruksi" id="cat_jasa_kontruksi">
+                                                    <label class="custom-control-label" for="cat_jasa_kontruksi">Jasa Konstruksi</label>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-                            
-                            <hr>
-                            
-                            <div class="form-section">
+                                
+                                <hr>
+                                
                                 <!-- Informasi Kontak -->
-                                <h4 class="section-title"><i class="fas fa-address-book"></i> Informasi Kontak</h4>
-                                
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label for="contact_person" class="form-label">Nama Contact Person <span class="text-danger">*</span></label>
-                                        <input type="text" class="form-control" id="contact_person" name="contact_person" required>
+                                <div class="mb-4">
+                                    <h5 class="text-primary border-bottom pb-2"><i class="fe-users mr-2"></i> Informasi Kontak</h5>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="contact_person" class="form-label">Nama Contact Person <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="contact_person" name="contact_person" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="phone" class="form-label">Nomor Telepon <span class="text-danger">*</span></label>
+                                            <input type="tel" class="form-control" id="phone" name="phone" required>
+                                        </div>
                                     </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label for="phone" class="form-label">Nomor Telepon <span class="text-danger">*</span></label>
-                                        <input type="tel" class="form-control" id="phone" name="phone" required>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+                                            <input type="email" class="form-control" id="email" name="email" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="password" class="form-label">Password <span class="text-danger">*</span></label>
+                                            <input type="password" class="form-control" id="password" name="password" required>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <label for="confirm_password" class="form-label">Konfirmasi Password <span class="text-danger">*</span></label>
+                                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
                                     </div>
                                 </div>
                                 
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
-                                        <input type="email" class="form-control" id="email" name="email" required>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label for="password" class="form-label">Password <span class="text-danger">*</span></label>
-                                        <input type="password" class="form-control" id="password" name="password" required>
-                                    </div>
-                                </div>
+                                <hr>
                                 
-                                <div class="mb-3">
-                                    <label for="confirm_password" class="form-label">Konfirmasi Password <span class="text-danger">*</span></label>
-                                    <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
-                                </div>
-                            </div>
-                            
-                            <hr>
-                            
-                            <div class="form-section">
                                 <!-- Upload Dokumen -->
-                                <h4 class="section-title"><i class="fas fa-file-upload"></i> Upload Dokumen</h4>
-                                <p class="text-muted">Upload dokumen pendukung (format: PDF, DOC, DOCX, JPG, PNG. Max: 5MB)</p>
-                                
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">SIUP/NIB</label>
-                                        <div class="file-upload-wrapper">
-                                            <input type="file" class="file-upload-input" id="siup_file" name="siup_file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
-                                            <label for="siup_file" class="file-upload-label">
-                                                <i class="fas fa-cloud-upload-alt"></i>
-                                                <span class="file-upload-text">Pilih file SIUP/NIB</span>
-                                            </label>
+                                <div class="mb-4">
+                                    <h5 class="text-primary border-bottom pb-2"><i class="fe-file-plus mr-2"></i> Upload Dokumen</h5>
+                                    <p class="text-muted">Upload dokumen pendukung (format: PDF, DOC, DOCX, JPG, PNG. Max: 5MB)</p>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">SIUP/NIB</label>
+                                            <div class="custom-file">
+                                                <input type="file" class="custom-file-input" id="siup_file" name="siup_file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                                <label class="custom-file-label" for="siup_file">Pilih file SIUP/NIB</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">NPWP</label>
+                                            <div class="custom-file">
+                                                <input type="file" class="custom-file-input" id="npwp_file" name="npwp_file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                                <label class="custom-file-label" for="npwp_file">Pilih file NPWP</label>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">NPWP</label>
-                                        <div class="file-upload-wrapper">
-                                            <input type="file" class="file-upload-input" id="npwp_file" name="npwp_file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
-                                            <label for="npwp_file" class="file-upload-label">
-                                                <i class="fas fa-cloud-upload-alt"></i>
-                                                <span class="file-upload-text">Pilih file NPWP</span>
-                                            </label>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Akta Pendirian</label>
+                                            <div class="custom-file">
+                                                <input type="file" class="custom-file-input" id="akta_file" name="akta_file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                                <label class="custom-file-label" for="akta_file">Pilih file Akta Pendirian</label>
+                                            </div>
                                         </div>
-                                    </div>
-                                </div>
-                                
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Akta Pendirian</label>
-                                        <div class="file-upload-wrapper">
-                                            <input type="file" class="file-upload-input" id="akta_file" name="akta_file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
-                                            <label for="akta_file" class="file-upload-label">
-                                                <i class="fas fa-cloud-upload-alt"></i>
-                                                <span class="file-upload-text">Pilih file Akta Pendirian</span>
-                                            </label>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Portfolio/Company Profile</label>
-                                        <div class="file-upload-wrapper">
-                                            <input type="file" class="file-upload-input" id="portfolio_file" name="portfolio_file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
-                                            <label for="portfolio_file" class="file-upload-label">
-                                                <i class="fas fa-cloud-upload-alt"></i>
-                                                <span class="file-upload-text">Pilih file Portfolio</span>
-                                            </label>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Portfolio/Company Profile</label>
+                                            <div class="custom-file">
+                                                <input type="file" class="custom-file-input" id="portfolio_file" name="portfolio_file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                                                <label class="custom-file-label" for="portfolio_file">Pilih file Portfolio</label>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-                            
-                            <hr>
-                            
-                            <div class="form-section">
+                                
+                                <hr>
+                                
                                 <!-- Terms & Conditions -->
-                                <div class="form-check mb-4">
-                                    <input class="form-check-input" type="checkbox" id="terms_agreement" name="terms_agreement" required>
-                                    <label class="form-check-label" for="terms_agreement">
-                                        Saya menyetujui <a href="#" data-bs-toggle="modal" data-bs-target="#termsModal">syarat dan ketentuan</a> yang berlaku <span class="text-danger">*</span>
-                                    </label>
+                                <div class="mb-4">
+                                    <div class="custom-control custom-checkbox">
+                                        <input type="checkbox" class="custom-control-input" id="terms_agreement" name="terms_agreement" required>
+                                        <label class="custom-control-label" for="terms_agreement">
+                                            Saya menyetujui <a href="#" data-toggle="modal" data-target="#termsModal">syarat dan ketentuan</a> yang berlaku <span class="text-danger">*</span>
+                                        </label>
+                                    </div>
                                 </div>
                                 
                                 <div class="text-center">
-                                    <button type="submit" class="btn btn-primary btn-register">
-                                        <i class="fas fa-paper-plane"></i> Daftar Sekarang
+                                    <button type="submit" class="btn btn-primary btn-lg waves-effect waves-light">
+                                        <i class="fe-send mr-2"></i> Daftar Sekarang
                                     </button>
                                     <div class="mt-3">
                                         <p class="text-muted">Sudah punya akun? <a href="<?= base_url('auth/login') ?>">Login di sini</a></p>
                                     </div>
                                 </div>
-                            </div>
-                        </form>
+                            </form>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -274,7 +189,9 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">Syarat dan Ketentuan</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="close" data-dismiss="modal">
+                        <span>&times;</span>
+                    </button>
                 </div>
                 <div class="modal-body">
                     <h6>1. Persyaratan Umum</h6>
@@ -303,7 +220,7 @@
                     <p>Vendor yang melanggar ketentuan dapat dikenakan sanksi berupa peringatan, blacklist, atau pembatalan kontrak.</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
                 </div>
             </div>
         </div>
@@ -314,10 +231,10 @@
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header bg-success text-white">
-                    <h5 class="modal-title"><i class="fas fa-check-circle"></i> Registrasi Berhasil</h5>
+                    <h5 class="modal-title"><i class="fe-check-circle"></i> Registrasi Berhasil</h5>
                 </div>
                 <div class="modal-body text-center">
-                    <i class="fas fa-check-circle text-success" style="font-size: 64px;"></i>
+                    <i class="fe-check-circle text-success" style="font-size: 64px;"></i>
                     <h4 class="mt-3">Terima Kasih!</h4>
                     <p>Registrasi Anda telah berhasil dikirim. Tim kami akan melakukan verifikasi dalam 3-7 hari kerja.</p>
                     <p>Anda akan mendapat notifikasi melalui email setelah proses verifikasi selesai.</p>
@@ -329,13 +246,13 @@
         </div>
     </div>
 
-    <!-- Loading Spinner - DENGAN ID YANG BERBEDA -->
-    <div class="modal fade" id="loadingModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <!-- Loading Spinner -->
+    <div class="modal fade" id="loadingModal" tabindex="-1" data-backdrop="static" data-keyboard="false">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-body text-center py-4">
                     <div class="spinner-border text-primary" role="status">
-                        <span class="visually-hidden">Loading...</span>
+                        <span class="sr-only">Loading...</span>
                     </div>
                     <p class="mt-3 mb-0">Sedang memproses registrasi...</p>
                     <small class="text-muted">Mohon tunggu, jangan tutup halaman ini.</small>
@@ -344,17 +261,19 @@
         </div>
     </div>
 
-    <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
     <!-- jQuery -->
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="<?= base_url('templates/') ?>assets/js/jquery.min.js"></script>
+    <!-- Bootstrap JS -->
+    <script src="<?= base_url('templates/') ?>assets/js/bootstrap.bundle.min.js"></script>
+    <!-- App js -->
+    <script src="<?= base_url('templates/') ?>assets/js/app.min.js"></script>
     
     <script>
         $(document).ready(function() {
             // File upload label update
-            $('.file-upload-input').change(function() {
+            $('.custom-file-input').change(function() {
                 const fileName = this.files[0] ? this.files[0].name : 'Pilih file';
-                $(this).siblings('.file-upload-label').find('.file-upload-text').text(fileName);
+                $(this).siblings('.custom-file-label').text(fileName);
             });
 
             // Password confirmation validation
@@ -414,16 +333,15 @@
                                 
                                 // Reset form
                                 $('#registrationForm')[0].reset();
-                                $('.file-upload-text').text('Pilih file');
+                                $('.custom-file-label').text('Pilih file');
                                 
                                 // Update success modal content SEBELUM show
                                 if (response.user_id) {
                                     $('#generated-user-id').text(response.user_id);
                                 }
                                 
-                                // Show success modal dengan method yang berbeda
-                                const successModal = new bootstrap.Modal(document.getElementById('successModal'));
-                                successModal.show();
+                                // Show success modal
+                                $('#successModal').modal('show');
                                 
                             }, 300);
                             
@@ -490,7 +408,7 @@
             });
         });
     </script>
-</body>
-</html>
 
 <?php $this->load->view('templates/includes/footer') ?>
+</body>
+</html>

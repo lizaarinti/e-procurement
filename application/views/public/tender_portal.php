@@ -5,29 +5,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= isset($title) ? $title : 'Portal Tender Publik' ?></title>
     
-    <!-- Bootstrap 4 CSS -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
-    <!-- DataTables -->
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap4.min.css">
+    <!-- App favicon -->
+    <link rel="shortcut icon" href="<?= base_url('templates/') ?>assets/images/favicon.ico">
+
+    <!-- App css -->
+    <link href="<?= base_url('templates/') ?>assets/css/bootstrap.min.css" rel="stylesheet" type="text/css" />
+    <link href="<?= base_url('templates/') ?>assets/css/icons.min.css" rel="stylesheet" type="text/css" />
+    <link href="<?= base_url('templates/') ?>assets/css/app.min.css" rel="stylesheet" type="text/css" />
+
+    <!-- Table datatable css -->
+    <link href="<?= base_url('templates/') ?>assets/libs/datatables/dataTables.bootstrap4.min.css" rel="stylesheet" type="text/css" />
+    <link href="<?= base_url('templates/') ?>assets/libs/datatables/responsive.bootstrap4.min.css" rel="stylesheet" type="text/css" />
     
     <style>
         .hero-section {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #5777ba 0%, #4e73bb 100%);
             color: white;
             padding: 4rem 0;
             margin-bottom: 2rem;
         }
         .stats-card {
             border: none;
-            border-radius: 10px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
             transition: transform 0.3s ease;
             margin-bottom: 2rem;
         }
         .stats-card:hover {
-            transform: translateY(-5px);
+            transform: translateY(-2px);
         }
         .filter-section {
             background-color: #f8f9fa;
@@ -37,29 +42,22 @@
         }
         .navbar-brand {
             font-weight: bold;
-            font-size: 1.5rem;
-        }
-        .btn-custom {
-            border-radius: 20px;
-            padding: 0.5rem 1.5rem;
-        }
-        .tender-card {
-            border: none;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-            margin-bottom: 1rem;
+            font-size: 1.3rem;
         }
         .deadline-urgent { color: #dc3545 !important; font-weight: bold; }
         .deadline-warning { color: #ffc107 !important; font-weight: bold; }
         .deadline-safe { color: #28a745 !important; }
+        .navbar-custom {
+            background-color: #364574 !important;
+        }
     </style>
 </head>
 <body>
     <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top">
         <div class="container">
-            <a class="navbar-brand" href="<?= base_url('public_tender') ?>">
-                <i class="fas fa-gavel"></i> Portal Tender Publik
+            <a class="navbar-brand" href="<?= base_url('tender') ?>">
+                <i class="fe-file-text"></i> Portal Tender Publik
             </a>
             
             <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav">
@@ -69,23 +67,18 @@
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ml-auto">
                     <li class="nav-item">
-                        <a class="nav-link" href="<?= base_url('public_tender') ?>">
-                            <i class="fas fa-list"></i> Daftar Tender
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="<?= base_url('public_tender/calendar') ?>">
-                            <i class="fas fa-calendar"></i> Kalender
+                        <a class="nav-link" href="<?= base_url('tender') ?>">
+                            <i class="fe-list"></i> Daftar Tender
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="<?= base_url('vendors/register') ?>">
-                            <i class="fas fa-user-plus"></i> Daftar Vendor
+                            <i class="fe-user-plus"></i> Daftar Vendor
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="<?= base_url('auth') ?>">
-                            <i class="fas fa-sign-in-alt"></i> Login
+                            <i class="fe-log-in"></i> Login
                         </a>
                     </li>
                 </ul>
@@ -100,13 +93,13 @@
                 <div class="col-lg-8">
                     <h1 class="display-4 mb-3"><?= isset($page_title) ? $page_title : 'Portal Tender Publik' ?></h1>
                     <p class="lead mb-4">Temukan peluang bisnis melalui tender pengadaan yang transparan dan terpercaya</p>
-                    <a href="#tender-list" class="btn btn-light btn-lg btn-custom">
-                        <i class="fas fa-search"></i> Lihat Tender Aktif
+                    <a href="#tender-list" class="btn btn-light btn-lg waves-effect waves-light">
+                        <i class="fe-search mr-2"></i> Lihat Tender Aktif
                     </a>
                 </div>
                 <div class="col-lg-4">
                     <div class="text-center">
-                        <i class="fas fa-handshake fa-5x mb-3" style="opacity: 0.7;"></i>
+                        <i class="fe-award" style="font-size: 5rem; opacity: 0.7;"></i>
                     </div>
                 </div>
             </div>
@@ -120,7 +113,7 @@
                 <div class="col-md-3 mb-4">
                     <div class="card stats-card text-center">
                         <div class="card-body">
-                            <i class="fas fa-clipboard-list fa-3x text-primary mb-3"></i>
+                            <i class="fe-clipboard text-primary" style="font-size: 3rem; margin-bottom: 1rem;"></i>
                             <h3 class="font-weight-bold">
                                 <?= isset($stats['total_active']) ? number_format($stats['total_active']) : '0' ?>
                             </h3>
@@ -131,7 +124,7 @@
                 <div class="col-md-3 mb-4">
                     <div class="card stats-card text-center">
                         <div class="card-body">
-                            <i class="fas fa-clock fa-3x text-warning mb-3"></i>
+                            <i class="fe-clock text-warning" style="font-size: 3rem; margin-bottom: 1rem;"></i>
                             <h3 class="font-weight-bold">
                                 <?= isset($stats['closing_soon']) ? number_format($stats['closing_soon']) : '0' ?>
                             </h3>
@@ -142,7 +135,7 @@
                 <div class="col-md-3 mb-4">
                     <div class="card stats-card text-center">
                         <div class="card-body">
-                            <i class="fas fa-star fa-3x text-success mb-3"></i>
+                            <i class="fe-star text-success" style="font-size: 3rem; margin-bottom: 1rem;"></i>
                             <h3 class="font-weight-bold">
                                 <?= isset($stats['new_this_week']) ? number_format($stats['new_this_week']) : '0' ?>
                             </h3>
@@ -153,7 +146,7 @@
                 <div class="col-md-3 mb-4">
                     <div class="card stats-card text-center">
                         <div class="card-body">
-                            <i class="fas fa-money-bill-wave fa-3x text-info mb-3"></i>
+                            <i class="fe-dollar-sign text-info" style="font-size: 3rem; margin-bottom: 1rem;"></i>
                             <h3 class="font-weight-bold">
                                 <?php 
                                 if (isset($stats['total_budget']) && $stats['total_budget'] > 0) {
@@ -175,7 +168,7 @@
     <section id="tender-list" class="py-4">
         <div class="container">
             <div class="filter-section">
-                <h4 class="mb-3"><i class="fas fa-filter"></i> Filter Tender</h4>
+                <h4 class="mb-3"><i class="fe-filter mr-2"></i> Filter Tender</h4>
                 <form id="filterForm" method="GET">
                     <div class="row">
                         <div class="col-md-4 mb-3">
@@ -213,17 +206,12 @@
                     </div>
                     <div class="row">
                         <div class="col-md-12">
-                            <button type="submit" class="btn btn-primary btn-custom">
-                                <i class="fas fa-search"></i> Filter
+                            <button type="submit" class="btn btn-primary waves-effect waves-light">
+                                <i class="fe-search mr-2"></i> Filter
                             </button>
-                            <a href="<?= base_url('public_tender') ?>" class="btn btn-secondary btn-custom ml-2">
-                                <i class="fas fa-undo"></i> Reset
+                            <a href="<?= base_url('tender') ?>" class="btn btn-secondary waves-effect waves-light ml-2">
+                                <i class="fe-refresh-cw mr-2"></i> Reset
                             </a>
-                            <div class="float-right">
-                                <a href="<?= base_url('public_tender/calendar') ?>" class="btn btn-info btn-custom">
-                                    <i class="fas fa-calendar"></i> Lihat Kalender
-                                </a>
-                            </div>
                         </div>
                     </div>
                 </form>
@@ -235,10 +223,10 @@
     <section class="pb-5">
         <div class="container">
             <div class="card">
-                <div class="card-header">
+                <div class="card-header bg-primary text-white">
                     <h5 class="mb-0">
-                        <i class="fas fa-list"></i> Daftar Tender Aktif
-                        <span class="badge badge-primary ml-2">
+                        <i class="fe-list mr-2"></i> Daftar Tender Aktif
+                        <span class="badge badge-light ml-2">
                             <?= isset($tenders) && is_array($tenders) ? count($tenders) : '0' ?> tender
                         </span>
                     </h5>
@@ -306,13 +294,13 @@
                                             <td>
                                                 <div class="btn-group btn-group-sm">
                                                     <a href="<?= base_url('public_tender/detail/' . (isset($tender->id_tender) ? $tender->id_tender : '0')) ?>" 
-                                                       class="btn btn-info btn-sm">
-                                                        <i class="fas fa-eye"></i> Detail
+                                                       class="btn btn-info btn-sm waves-effect waves-light">
+                                                        <i class="fe-eye"></i> Detail
                                                     </a>
                                                     <?php if (isset($tender->has_documents) && $tender->has_documents): ?>
                                                         <a href="<?= base_url('public_tender/download_documents/' . (isset($tender->id_tender) ? $tender->id_tender : '0')) ?>" 
-                                                           class="btn btn-success btn-sm">
-                                                            <i class="fas fa-download"></i> Dokumen
+                                                           class="btn btn-success btn-sm waves-effect waves-light">
+                                                            <i class="fe-download"></i> Dokumen
                                                         </a>
                                                     <?php endif; ?>
                                                 </div>
@@ -324,7 +312,7 @@
                         </div>
                     <?php else: ?>
                         <div class="text-center py-5">
-                            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                            <i class="fe-inbox" style="font-size: 3rem; color: #6c757d; margin-bottom: 1rem;"></i>
                             <h5 class="text-muted">Belum ada tender aktif</h5>
                             <p class="text-muted">Silahkan cek kembali nanti atau hubungi admin untuk informasi lebih lanjut.</p>
                         </div>
@@ -341,12 +329,12 @@
                 <div class="col-md-4 mb-4">
                     <div class="card h-100">
                         <div class="card-body text-center">
-                            <i class="fas fa-info-circle fa-3x text-primary mb-3"></i>
+                            <i class="fe-info" style="font-size: 3rem; color: #5777ba; margin-bottom: 1rem;"></i>
                             <h5>Cara Mengikuti Tender</h5>
                             <p class="text-muted">
                                 Daftar sebagai vendor, verifikasi akun, lalu submit penawaran sesuai spesifikasi tender.
                             </p>
-                            <a href="<?= base_url('vendors/register') ?>" class="btn btn-primary btn-custom">
+                            <a href="<?= base_url('vendors/register') ?>" class="btn btn-primary waves-effect waves-light">
                                 Daftar Sekarang
                             </a>
                         </div>
@@ -355,12 +343,12 @@
                 <div class="col-md-4 mb-4">
                     <div class="card h-100">
                         <div class="card-body text-center">
-                            <i class="fas fa-download fa-3x text-success mb-3"></i>
+                            <i class="fe-download" style="font-size: 3rem; color: #28a745; margin-bottom: 1rem;"></i>
                             <h5>Download Dokumen</h5>
                             <p class="text-muted">
                                 Unduh dokumen tender meliputi spesifikasi teknis, syarat & ketentuan, dan formulir.
                             </p>
-                            <a href="#tender-list" class="btn btn-success btn-custom">
+                            <a href="#tender-list" class="btn btn-success waves-effect waves-light">
                                 Lihat Dokumen
                             </a>
                         </div>
@@ -369,12 +357,12 @@
                 <div class="col-md-4 mb-4">
                     <div class="card h-100">
                         <div class="card-body text-center">
-                            <i class="fas fa-headset fa-3x text-info mb-3"></i>
+                            <i class="fe-headphones" style="font-size: 3rem; color: #17a2b8; margin-bottom: 1rem;"></i>
                             <h5>Bantuan & Support</h5>
                             <p class="text-muted">
                                 Tim kami siap membantu pertanyaan tentang proses tender dan persyaratan vendor.
                             </p>
-                            <a href="mailto:procurement@company.com" class="btn btn-info btn-custom">
+                            <a href="mailto:procurement@company.com" class="btn btn-info waves-effect waves-light">
                                 Hubungi Kami
                             </a>
                         </div>
@@ -384,11 +372,27 @@
         </div>
     </section>
 
+    <!-- Footer -->
+    <footer class="bg-dark text-white py-4">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <p class="mb-0">&copy; <?= date('Y') ?> Portal Tender Publik. All rights reserved.</p>
+                </div>
+                <div class="col-md-6 text-right">
+                    <p class="mb-0">E-Procurement System</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
     <!-- Scripts -->
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap4.min.js"></script>
+    <script src="<?= base_url('templates/') ?>assets/js/jquery.min.js"></script>
+    <script src="<?= base_url('templates/') ?>assets/js/bootstrap.bundle.min.js"></script>
+    <script src="<?= base_url('templates/') ?>assets/libs/datatables/jquery.dataTables.min.js"></script>
+    <script src="<?= base_url('templates/') ?>assets/libs/datatables/dataTables.bootstrap4.min.js"></script>
+    <script src="<?= base_url('templates/') ?>assets/libs/datatables/responsive.bootstrap4.min.js"></script>
+    <script src="<?= base_url('templates/') ?>assets/js/app.min.js"></script>
 
     <script>
         $(document).ready(function() {
