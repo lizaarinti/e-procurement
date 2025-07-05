@@ -888,34 +888,49 @@ class Dashboard extends CI_Controller
 
     private function _get_admin_data()
     {
-        // Load quotation model jika belum di-load
+        // Load required models
         $this->load->model('M_Quotation');
+        if ($this->db->table_exists('tender_negotiation')) {
+            $this->load->model('M_negotiation');
+        }
 
+        // Get quotation stats
+        $quotation_stats = $this->_get_quotation_statistics();
+        
         return array(
-            // Existing statistics
+            // Enhanced statistics for new dashboard
             'total_users' => $this->_safe_count_users(),
             'total_vendors' => $this->_safe_count_vendors(),
             'pending_vendors' => $this->_safe_count_pending_vendors(),
             'total_tenders' => $this->_safe_count_tenders(),
             'active_tenders' => $this->_safe_count_active_tenders(),
-
-            // NEW: Quotation statistics
-            'quotation_stats' => $this->_get_quotation_statistics(),
+            
+            // Quotation statistics
+            'total_quotations' => $quotation_stats['total_quotations'],
+            'pending_evaluations' => $quotation_stats['pending_quotations'],
+            'winner_quotations' => $quotation_stats['winner_quotations'],
+            
+            // Enhanced dashboard data
+            'urgent_actions' => $this->_get_urgent_actions(),
+            'deadline_alerts' => $this->_get_deadline_alerts(),
+            'quotation_stats' => $quotation_stats,
             'recent_quotations' => $this->_get_recent_quotations(),
-            'pending_evaluations' => $this->_get_pending_evaluations(),
+            'tender_analytics' => $this->_get_tender_analytics(),
 
             // Recent activities
             'recent_vendor_registrations' => $this->_safe_get_recent_vendor_registrations(),
             'recent_pengajuan' => $this->_safe_get_recent_pengajuan(),
+            'recent_tender_activities' => $this->_get_recent_tender_activities(),
 
-            // Pending actions
+            // Legacy pending actions
             'pending_approvals' => $this->_get_pending_admin_approvals(),
 
-            // Show admin-specific widgets
+            // Widget controls
             'show_vendor_management' => true,
             'show_user_management' => true,
             'show_system_stats' => true,
-            'show_quotation_management' => true // NEW
+            'show_quotation_management' => true,
+            'show_enhanced_dashboard' => true
         );
     }
 
@@ -1230,6 +1245,295 @@ class Dashboard extends CI_Controller
                 'filename' => $filename,
                 'data' => $data
             )));
+    }
+
+    /**
+     * Get urgent actions that require immediate attention
+     */
+    private function _get_urgent_actions()
+    {
+        $urgent = array();
+        
+        try {
+            // 1. Tenders closing soon (within 3 days)
+            if ($this->db->table_exists('tender')) {
+                $this->db->where('status', 'published');
+                $this->db->where('submission_deadline <=', date('Y-m-d H:i:s', strtotime('+3 days')));
+                $this->db->where('submission_deadline >=', date('Y-m-d H:i:s'));
+                $closing_soon = $this->db->count_all_results('tender');
+                
+                if ($closing_soon > 0) {
+                    $urgent[] = array(
+                        'count' => $closing_soon,
+                        'title' => 'Tender closing within 3 days',
+                        'description' => 'Consider extending deadlines if needed',
+                        'url' => 'admin_tender?filter_status=published',
+                        'urgency' => 'high'
+                    );
+                }
+            }
+
+            // 2. Pending vendor approvals
+            $pending_vendors = $this->_safe_count_pending_vendors();
+            if ($pending_vendors > 0) {
+                $urgent[] = array(
+                    'count' => $pending_vendors,
+                    'title' => 'Vendor registrations awaiting approval',
+                    'description' => 'New vendors waiting for activation',
+                    'url' => 'admin/vendor?status=pending',
+                    'urgency' => 'medium'
+                );
+            }
+
+            // 3. Quotations awaiting evaluation
+            if ($this->db->table_exists('vendor_quotation')) {
+                $this->db->where('submission_status', 'submitted');
+                $pending_eval = $this->db->count_all_results('vendor_quotation');
+                
+                if ($pending_eval > 0) {
+                    $urgent[] = array(
+                        'count' => $pending_eval,
+                        'title' => 'Quotations awaiting evaluation',
+                        'description' => 'Vendor quotations ready for review',
+                        'url' => 'tender_evaluation',
+                        'urgency' => 'high'
+                    );
+                }
+            }
+
+            // 4. Active negotiations requiring response
+            if ($this->db->table_exists('tender_negotiation')) {
+                $this->db->where('status', 'active');
+                $active_negotiations = $this->db->count_all_results('tender_negotiation');
+                
+                if ($active_negotiations > 0) {
+                    $urgent[] = array(
+                        'count' => $active_negotiations,
+                        'title' => 'Active negotiations',
+                        'description' => 'Ongoing vendor negotiations',
+                        'url' => 'tender_negotiation',
+                        'urgency' => 'medium'
+                    );
+                }
+            }
+
+        } catch (Exception $e) {
+            log_message('error', 'Error getting urgent actions: ' . $e->getMessage());
+        }
+
+        return $urgent;
+    }
+
+    /**
+     * Get deadline alerts for dashboard monitoring
+     */
+    private function _get_deadline_alerts()
+    {
+        $alerts = array();
+        
+        try {
+            if (!$this->db->table_exists('tender')) {
+                return $alerts;
+            }
+
+            // Get tenders with approaching deadlines (within 7 days)
+            $this->db->select('id_tender, tender_number, title, submission_deadline, evaluation_deadline, status');
+            $this->db->where('status IN', "('published', 'submission_open', 'evaluation')", FALSE);
+            $this->db->where('(submission_deadline <= "' . date('Y-m-d H:i:s', strtotime('+7 days')) . '" OR evaluation_deadline <= "' . date('Y-m-d H:i:s', strtotime('+7 days')) . '")');
+            $this->db->order_by('submission_deadline', 'ASC');
+            $this->db->limit(10);
+            
+            $tenders = $this->db->get('tender')->result();
+
+            foreach ($tenders as $tender) {
+                // Check submission deadline
+                if (!empty($tender->submission_deadline)) {
+                    $deadline_time = strtotime($tender->submission_deadline);
+                    $now = time();
+                    $time_diff = $deadline_time - $now;
+                    
+                    if ($time_diff > 0 && $time_diff <= (7 * 24 * 60 * 60)) { // Within 7 days
+                        $urgency = $this->_calculate_deadline_urgency($time_diff);
+                        
+                        $alerts[] = array(
+                            'id_tender' => $tender->id_tender,
+                            'tender_number' => $tender->tender_number,
+                            'title' => $tender->title,
+                            'deadline_type' => 'Submission',
+                            'deadline_formatted' => date('d/m/Y H:i', $deadline_time),
+                            'time_remaining' => $this->_format_time_remaining($time_diff),
+                            'urgency_class' => $urgency['class'],
+                            'urgency_color' => $urgency['color'],
+                            'status' => ucfirst($tender->status),
+                            'status_color' => $this->_get_status_color($tender->status)
+                        );
+                    }
+                }
+
+                // Check evaluation deadline
+                if (!empty($tender->evaluation_deadline)) {
+                    $deadline_time = strtotime($tender->evaluation_deadline);
+                    $now = time();
+                    $time_diff = $deadline_time - $now;
+                    
+                    if ($time_diff > 0 && $time_diff <= (7 * 24 * 60 * 60)) { // Within 7 days
+                        $urgency = $this->_calculate_deadline_urgency($time_diff);
+                        
+                        $alerts[] = array(
+                            'id_tender' => $tender->id_tender,
+                            'tender_number' => $tender->tender_number,
+                            'title' => $tender->title,
+                            'deadline_type' => 'Evaluation',
+                            'deadline_formatted' => date('d/m/Y H:i', $deadline_time),
+                            'time_remaining' => $this->_format_time_remaining($time_diff),
+                            'urgency_class' => $urgency['class'],
+                            'urgency_color' => $urgency['color'],
+                            'status' => ucfirst($tender->status),
+                            'status_color' => $this->_get_status_color($tender->status)
+                        );
+                    }
+                }
+            }
+
+        } catch (Exception $e) {
+            log_message('error', 'Error getting deadline alerts: ' . $e->getMessage());
+        }
+
+        return $alerts;
+    }
+
+    /**
+     * Calculate deadline urgency level
+     */
+    private function _calculate_deadline_urgency($time_diff)
+    {
+        $days = $time_diff / (24 * 60 * 60);
+        
+        if ($days <= 1) {
+            return array('class' => 'table-danger', 'color' => 'danger');
+        } elseif ($days <= 3) {
+            return array('class' => 'table-warning', 'color' => 'warning');
+        } else {
+            return array('class' => '', 'color' => 'primary');
+        }
+    }
+
+    /**
+     * Format time remaining in human readable format
+     */
+    private function _format_time_remaining($time_diff)
+    {
+        $days = floor($time_diff / (24 * 60 * 60));
+        $hours = floor(($time_diff % (24 * 60 * 60)) / (60 * 60));
+        
+        if ($days > 0) {
+            return $days . ' hari' . ($hours > 0 ? ', ' . $hours . ' jam' : '');
+        } else {
+            return $hours . ' jam';
+        }
+    }
+
+    /**
+     * Get status color for badges
+     */
+    private function _get_status_color($status)
+    {
+        $colors = array(
+            'draft' => 'secondary',
+            'published' => 'primary',
+            'submission_open' => 'success',
+            'evaluation' => 'warning',
+            'awarded' => 'info',
+            'cancelled' => 'danger'
+        );
+        
+        return isset($colors[$status]) ? $colors[$status] : 'secondary';
+    }
+
+    /**
+     * Get tender analytics data
+     */
+    private function _get_tender_analytics()
+    {
+        $analytics = array();
+        
+        try {
+            if (!$this->db->table_exists('tender')) {
+                return $analytics;
+            }
+
+            // Tender by category
+            $this->db->select('jenis_pengadaan, COUNT(*) as count');
+            $this->db->group_by('jenis_pengadaan');
+            $category_stats = $this->db->get('tender')->result_array();
+            
+            $analytics['by_category'] = $category_stats;
+
+            // Tender by status
+            $this->db->select('status, COUNT(*) as count');
+            $this->db->group_by('status');
+            $status_stats = $this->db->get('tender')->result_array();
+            
+            $analytics['by_status'] = $status_stats;
+
+            // Monthly tender creation trend (last 6 months)
+            $monthly_stats = array();
+            for ($i = 5; $i >= 0; $i--) {
+                $month_start = date('Y-m-01', strtotime("-$i months"));
+                $month_end = date('Y-m-t', strtotime("-$i months"));
+                
+                $this->db->where('created_at >=', $month_start);
+                $this->db->where('created_at <=', $month_end . ' 23:59:59');
+                $count = $this->db->count_all_results('tender');
+                
+                $monthly_stats[] = array(
+                    'month' => date('M Y', strtotime($month_start)),
+                    'count' => $count
+                );
+            }
+            
+            $analytics['monthly_trend'] = $monthly_stats;
+
+        } catch (Exception $e) {
+            log_message('error', 'Error getting tender analytics: ' . $e->getMessage());
+        }
+
+        return $analytics;
+    }
+
+    /**
+     * Get recent tender activities
+     */
+    private function _get_recent_tender_activities()
+    {
+        $activities = array();
+        
+        try {
+            if (!$this->db->table_exists('tender')) {
+                return $activities;
+            }
+
+            $this->db->select('tender_number, title, status, created_at, publish_date');
+            $this->db->order_by('created_at', 'DESC');
+            $this->db->limit(5);
+            
+            $recent_tenders = $this->db->get('tender')->result();
+
+            foreach ($recent_tenders as $tender) {
+                $activities[] = array(
+                    'tender_number' => $tender->tender_number,
+                    'title' => $tender->title,
+                    'status' => $tender->status,
+                    'created_at' => $tender->created_at,
+                    'publish_date' => $tender->publish_date
+                );
+            }
+
+        } catch (Exception $e) {
+            log_message('error', 'Error getting recent tender activities: ' . $e->getMessage());
+        }
+
+        return $activities;
     }
 }
 

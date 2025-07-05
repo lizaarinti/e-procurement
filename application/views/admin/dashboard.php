@@ -41,46 +41,112 @@
             </div>
         </div>
 
-        <!-- Statistics Cards -->
+        <!-- Enhanced Statistics Cards -->
         <div class="row">
             <?php if (isset($role_type) && $role_type == 'admin'): ?>
-                <!-- ADMIN STATISTICS -->
+                <!-- ADMIN COMPREHENSIVE STATISTICS -->
+                
+                <!-- Row 1: Core System Stats -->
                 <div class="col-md-6">
-                    <div class="card">
+                    <div class="card border-left-primary shadow h-100 py-2">
                         <div class="card-body">
-                            <h5 class="text-muted">Total Users</h5>
-                            <h3 class="text-primary"><?= isset($total_users) ? $total_users : 0 ?></h3>
-                            <small class="text-muted">Pengguna sistem aktif</small>
+                            <div class="row no-gutters align-items-center">
+                                <div class="col mr-2">
+                                    <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Tenders</div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800"><?= isset($total_tenders) ? $total_tenders : 0 ?></div>
+                                    <small class="text-muted">Semua tender di sistem</small>
+                                </div>
+                                <div class="col-auto">
+                                    <i class="fas fa-file-contract fa-2x text-gray-300"></i>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 <div class="col-md-6">
-                    <div class="card">
+                    <div class="card border-left-success shadow h-100 py-2">
                         <div class="card-body">
-                            <h5 class="text-muted">Total Vendors</h5>
-                            <h3 class="text-success"><?= isset($total_vendors) ? $total_vendors : 0 ?></h3>
-                            <small class="text-muted">Vendor terdaftar</small>
+                            <div class="row no-gutters align-items-center">
+                                <div class="col mr-2">
+                                    <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Active Tenders</div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800"><?= isset($active_tenders) ? $active_tenders : 0 ?></div>
+                                    <small class="text-muted">Tender sedang berjalan</small>
+                                </div>
+                                <div class="col-auto">
+                                    <i class="fas fa-play-circle fa-2x text-gray-300"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 2: Quotation Stats -->
+                <div class="col-md-6">
+                    <div class="card border-left-info shadow h-100 py-2">
+                        <div class="card-body">
+                            <div class="row no-gutters align-items-center">
+                                <div class="col mr-2">
+                                    <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Total Quotations</div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800"><?= isset($total_quotations) ? $total_quotations : 0 ?></div>
+                                    <small class="text-muted">Penawaran masuk</small>
+                                </div>
+                                <div class="col-auto">
+                                    <i class="fas fa-clipboard-list fa-2x text-gray-300"></i>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 <div class="col-md-6">
-                    <div class="card">
+                    <div class="card border-left-warning shadow h-100 py-2">
                         <div class="card-body">
-                            <h5 class="text-muted">Pending Vendors</h5>
-                            <h3 class="text-warning"><?= isset($pending_vendors) ? $pending_vendors : 0 ?></h3>
-                            <small class="text-muted">Menunggu persetujuan</small>
+                            <div class="row no-gutters align-items-center">
+                                <div class="col mr-2">
+                                    <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Pending Evaluation</div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800"><?= isset($pending_evaluations) ? $pending_evaluations : 0 ?></div>
+                                    <small class="text-muted">Menunggu evaluasi</small>
+                                </div>
+                                <div class="col-auto">
+                                    <i class="fas fa-clock fa-2x text-gray-300"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 3: Vendor & System Stats -->
+                <div class="col-md-6">
+                    <div class="card border-left-secondary shadow h-100 py-2">
+                        <div class="card-body">
+                            <div class="row no-gutters align-items-center">
+                                <div class="col mr-2">
+                                    <div class="text-xs font-weight-bold text-secondary text-uppercase mb-1">Total Vendors</div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800"><?= isset($total_vendors) ? $total_vendors : 0 ?></div>
+                                    <small class="text-muted">Vendor terdaftar</small>
+                                </div>
+                                <div class="col-auto">
+                                    <i class="fas fa-users fa-2x text-gray-300"></i>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 <div class="col-md-6">
-                    <div class="card">
+                    <div class="card border-left-danger shadow h-100 py-2">
                         <div class="card-body">
-                            <h5 class="text-muted">Active Tenders</h5>
-                            <h3 class="text-info"><?= isset($active_tenders) ? $active_tenders : 0 ?></h3>
-                            <small class="text-muted">Tender aktif</small>
+                            <div class="row no-gutters align-items-center">
+                                <div class="col mr-2">
+                                    <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">Pending Approvals</div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800"><?= isset($pending_vendors) ? $pending_vendors : 0 ?></div>
+                                    <small class="text-muted">Vendor menunggu approval</small>
+                                </div>
+                                <div class="col-auto">
+                                    <i class="fas fa-user-check fa-2x text-gray-300"></i>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -186,10 +252,112 @@
     </div>
 
     <div class="col-xl-7">
+        <?php if (isset($role_type) && $role_type == 'admin'): ?>
+            <!-- Admin Quick Actions -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0"><i class="fas fa-bolt"></i> Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <a href="<?= base_url('admin_tender') ?>" class="btn btn-outline-primary btn-sm btn-block">
+                                <i class="fas fa-file-contract"></i><br>Manage Tenders
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="<?= base_url('tender_evaluation') ?>" class="btn btn-outline-success btn-sm btn-block">
+                                <i class="fas fa-chart-line"></i><br>Evaluations
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="<?= base_url('tender_negotiation') ?>" class="btn btn-outline-warning btn-sm btn-block">
+                                <i class="fas fa-handshake"></i><br>Negotiations
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="<?= base_url('admin/vendor') ?>" class="btn btn-outline-info btn-sm btn-block">
+                                <i class="fas fa-users"></i><br>Vendor Mgmt
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Urgent Action Items -->
+            <?php if (isset($urgent_actions) && !empty($urgent_actions)): ?>
+            <div class="card mb-4">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="card-title mb-0"><i class="fas fa-exclamation-triangle"></i> Urgent Actions Required</h5>
+                </div>
+                <div class="card-body">
+                    <?php foreach ($urgent_actions as $action): ?>
+                        <div class="alert alert-warning d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong><?= $action['count'] ?></strong> <?= $action['title'] ?>
+                                <br><small class="text-muted"><?= $action['description'] ?></small>
+                            </div>
+                            <a href="<?= base_url($action['url']) ?>" class="btn btn-warning btn-sm">
+                                Action <i class="fas fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php endif; ?>
+
+            <!-- Deadline Monitoring -->
+            <?php if (isset($deadline_alerts) && !empty($deadline_alerts)): ?>
+            <div class="card mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="card-title mb-0"><i class="fas fa-clock"></i> Deadline Alerts</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Tender</th>
+                                    <th>Type</th>
+                                    <th>Deadline</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($deadline_alerts as $alert): ?>
+                                <tr class="<?= $alert['urgency_class'] ?>">
+                                    <td>
+                                        <strong><?= $alert['tender_number'] ?></strong>
+                                        <br><small><?= character_limiter($alert['title'], 30) ?></small>
+                                    </td>
+                                    <td><span class="badge badge-info"><?= $alert['deadline_type'] ?></span></td>
+                                    <td>
+                                        <small><?= $alert['deadline_formatted'] ?></small>
+                                        <br><span class="text-<?= $alert['urgency_color'] ?>"><?= $alert['time_remaining'] ?></span>
+                                    </td>
+                                    <td><span class="badge badge-<?= $alert['status_color'] ?>"><?= $alert['status'] ?></span></td>
+                                    <td>
+                                        <a href="<?= base_url('admin_tender/edit_deadline/' . $alert['id_tender']) ?>" 
+                                           class="btn btn-warning btn-xs" title="Edit Deadline">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <?php endif; ?>
+
+        <?php endif; ?>
+        
         <!-- Recent Activities -->
         <div class="card">
             <div class="card-header">
-                <h4 class="card-title">Recent Activities</h4>
+                <h4 class="card-title"><i class="fas fa-history"></i> Recent Activities</h4>
             </div>
             <div class="card-body">
                 <?php if (isset($role_type) && $role_type == 'admin'): ?>
@@ -390,3 +558,230 @@
 </div>
 
 <?php $this->load->view('templates/includes/footer') ?>
+
+<!-- Enhanced Dashboard CSS -->
+<style>
+.border-left-primary {
+    border-left: 0.25rem solid #4e73df !important;
+}
+
+.border-left-success {
+    border-left: 0.25rem solid #1cc88a !important;
+}
+
+.border-left-info {
+    border-left: 0.25rem solid #36b9cc !important;
+}
+
+.border-left-warning {
+    border-left: 0.25rem solid #f6c23e !important;
+}
+
+.border-left-danger {
+    border-left: 0.25rem solid #e74a3b !important;
+}
+
+.border-left-secondary {
+    border-left: 0.25rem solid #858796 !important;
+}
+
+.text-xs {
+    font-size: 0.7rem;
+}
+
+.text-gray-800 {
+    color: #5a5c69 !important;
+}
+
+.text-gray-300 {
+    color: #dddfeb !important;
+}
+
+.shadow {
+    box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15) !important;
+}
+
+.py-2 {
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+}
+
+.no-gutters {
+    margin-right: 0;
+    margin-left: 0;
+}
+
+.no-gutters > .col,
+.no-gutters > [class*="col-"] {
+    padding-right: 0;
+    padding-left: 0;
+}
+
+.btn-xs {
+    padding: 0.125rem 0.25rem;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    border-radius: 0.15rem;
+}
+
+.card-border {
+    border: 1px solid #e3e6f0;
+}
+
+.bg-gradient-primary {
+    background: linear-gradient(180deg, #4e73df 10%, #224abe 100%);
+}
+
+.bg-gradient-success {
+    background: linear-gradient(180deg, #1cc88a 10%, #13855c 100%);
+}
+
+.bg-gradient-info {
+    background: linear-gradient(180deg, #36b9cc 10%, #258391 100%);
+}
+
+.bg-gradient-warning {
+    background: linear-gradient(180deg, #f6c23e 10%, #dda20a 100%);
+}
+
+.bg-gradient-danger {
+    background: linear-gradient(180deg, #e74a3b 10%, #be2617 100%);
+}
+
+.quick-action-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.25rem 2rem 0 rgba(58, 59, 69, 0.2) !important;
+    transition: all 0.3s;
+}
+
+.alert-compact {
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.deadline-urgent {
+    border-left: 4px solid #e74a3b;
+}
+
+.deadline-warning {
+    border-left: 4px solid #f6c23e;
+}
+
+.deadline-normal {
+    border-left: 4px solid #1cc88a;
+}
+
+.activity-item {
+    border-bottom: 1px solid #e3e6f0;
+    padding: 0.75rem 0;
+}
+
+.activity-item:last-child {
+    border-bottom: none;
+}
+
+.stat-icon {
+    opacity: 0.3;
+}
+
+@media (max-width: 768px) {
+    .h5 {
+        font-size: 1rem;
+    }
+    
+    .quick-actions .btn {
+        font-size: 0.75rem;
+        padding: 0.5rem;
+    }
+}
+
+.fade-in {
+    animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+    0% { opacity: 0; transform: translateY(10px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+
+.refresh-btn {
+    cursor: pointer;
+    transition: transform 0.3s;
+}
+
+.refresh-btn:hover {
+    transform: rotate(180deg);
+}
+</style>
+
+<!-- Dashboard Auto-refresh Script -->
+<script>
+$(document).ready(function() {
+    // Auto-refresh dashboard data every 5 minutes for admin
+    <?php if (isset($role_type) && $role_type == 'admin'): ?>
+    setInterval(function() {
+        refreshDashboardStats();
+    }, 300000); // 5 minutes
+    <?php endif; ?>
+    
+    // Add fade-in animation to cards
+    $('.card').addClass('fade-in');
+    
+    // Add hover effects to quick action buttons
+    $('.btn-outline-primary, .btn-outline-success, .btn-outline-warning, .btn-outline-info').hover(
+        function() {
+            $(this).addClass('quick-action-card');
+        },
+        function() {
+            $(this).removeClass('quick-action-card');
+        }
+    );
+});
+
+function refreshDashboardStats() {
+    // Only refresh if page is visible
+    if (document.hidden) return;
+    
+    $.ajax({
+        url: '<?= base_url("dashboard/ajax_quotation_stats") ?>',
+        type: 'GET',
+        dataType: 'json',
+        success: function(response) {
+            if (response.status === 'success') {
+                // Update quotation stats
+                updateStatCards(response.statistics);
+                
+                // Show refresh indicator
+                showRefreshIndicator();
+            }
+        },
+        error: function() {
+            console.log('Dashboard refresh failed');
+        }
+    });
+}
+
+function updateStatCards(stats) {
+    // Update stats cards with new data
+    if (stats.total_quotations !== undefined) {
+        $('.total-quotations-count').text(stats.total_quotations);
+    }
+    if (stats.pending_quotations !== undefined) {
+        $('.pending-evaluations-count').text(stats.pending_quotations);
+    }
+}
+
+function showRefreshIndicator() {
+    // Show a subtle refresh indicator
+    $('.refresh-indicator').show().fadeOut(2000);
+}
+
+// Manual refresh function
+function manualRefresh() {
+    $('.refresh-btn').addClass('fa-spin');
+    refreshDashboardStats();
+    setTimeout(function() {
+        $('.refresh-btn').removeClass('fa-spin');
+    }, 1000);
+}
+</script>

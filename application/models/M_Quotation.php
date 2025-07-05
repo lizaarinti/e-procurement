@@ -756,6 +756,38 @@ class M_quotation extends CI_Model
         $this->db->where('id_quotation', $id_quotation);
         return $this->db->update($this->table, $data);
     }
+
+    /**
+     * Count quotations needing review
+     */
+    public function count_quotations_needing_review()
+    {
+        $this->db->where('submission_status', 'submitted');
+        $this->db->where('(technical_score IS NULL OR financial_score IS NULL)');
+        return $this->db->count_all_results($this->table);
+    }
+
+    /**
+     * Get quotations statistics for dashboard  
+     */
+    public function get_statistics()
+    {
+        $stats = array();
+        
+        // Total quotations
+        $stats['total'] = $this->count_all_quotations();
+        
+        // By status
+        $stats['draft'] = $this->count_quotations_by_status('draft');
+        $stats['submitted'] = $this->count_quotations_by_status('submitted');
+        $stats['evaluated'] = $this->count_evaluated_quotations();
+        $stats['winners'] = $this->count_winner_quotations();
+        
+        // Pending actions
+        $stats['need_review'] = $this->count_quotations_needing_review();
+        
+        return $stats;
+    }
 }
 
 /* End of file M_quotation.php */
