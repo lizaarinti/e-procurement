@@ -492,7 +492,7 @@ class M_negotiation extends CI_Model
             vq.warranty_months as original_warranty_months,
             vq.total_score,
             vq.is_winner,
-            np.initial_rank as rank,
+            RANK() OVER (ORDER BY vq.total_score DESC, vq.total_price ASC) as rank,
             best_response.best_price,
             best_response.best_delivery_days,
             best_response.best_warranty_months,
@@ -524,6 +524,7 @@ class M_negotiation extends CI_Model
         ) as best_response', 'best_response.id_participant = np.id_participant', 'left');
         
         $this->db->where('np.id_negotiation', $id_negotiation);
+        $this->db->where('vq.submission_status', 'submitted');
         $this->db->order_by('COALESCE(best_response.best_price, vq.total_price)', 'ASC');
         
         return $this->db->get()->result();
