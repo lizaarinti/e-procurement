@@ -490,11 +490,14 @@ class M_negotiation extends CI_Model
             vq.total_price as original_price,
             vq.delivery_days as original_delivery_days,
             vq.warranty_months as original_warranty_months,
+            vq.total_score,
             vq.is_winner,
+            np.initial_rank as rank,
             best_response.best_price,
             best_response.best_delivery_days,
             best_response.best_warranty_months,
-            best_response.best_round_number
+            best_response.best_round_number,
+            COALESCE(best_response.best_price, vq.total_price) as final_price
         ');
         
         $this->db->from('negotiation_participants np');

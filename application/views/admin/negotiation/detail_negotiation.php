@@ -111,6 +111,12 @@
                         </button>
                     <?php endif; ?>
 
+                    <?php if ($negotiation->status === 'completed' && (!isset($winner) || !$winner)): ?>
+                        <button class="btn btn-success" onclick="setWinner('<?= $negotiation->id_negotiation ?>')">
+                            <i class="fas fa-trophy"></i> Set Winner
+                        </button>
+                    <?php endif; ?>
+
                     <button class="btn btn-primary" onclick="createNewRound()">
                         <i class="fas fa-plus"></i> New Round
                     </button>
@@ -120,6 +126,59 @@
                 </div>
             </div>
         </div>
+
+        <!-- Winner Information -->
+        <?php if (isset($winner) && $winner): ?>
+        <div class="card border-success">
+            <div class="card-header bg-success text-white">
+                <h3 class="card-title mb-0">
+                    <i class="fas fa-trophy"></i> Negotiation Winner
+                </h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Winner:</strong></td>
+                                <td><?= $winner->company_name ?></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Quotation Value:</strong></td>
+                                <td><strong>Rp <?= number_format($winner->total_price) ?></strong></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Delivery Days:</strong></td>
+                                <td><?= $winner->delivery_days ?> days</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Warranty:</strong></td>
+                                <td><?= $winner->warranty_months ?> months</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Set as Winner:</strong></td>
+                                <td><?= date('d/m/Y H:i', strtotime($winner->awarded_at)) ?></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Status:</strong></td>
+                                <td><span class="badge badge-success">Winner</span></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="mt-3">
+                    <div class="alert alert-success">
+                        <i class="fas fa-trophy"></i> This quotation has been marked as the winner of the negotiation.
+                    </div>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
 
         <!-- Negotiation Rounds -->
         <div class="card">
@@ -336,16 +395,22 @@
             showCancelButton: true,
             confirmButtonText: 'Yes, start it!'
         }).then((result) => {
-            if (result.isConfirmed) {
-                $.post('<?= base_url('tender_negotiation/start/') ?>' + id, function(response) {
-                    console.log('Start response:', response);
-                    var result = JSON.parse(response);
-                    if (result.status) {
-                        Swal.fire('Success', result.message, 'success').then(() => {
-                            location.reload();
-                        });
-                    } else {
-                        Swal.fire('Error', result.message, 'error');
+            if (result.value === true || result.isConfirmed) {
+                $.ajax({
+                    url: '<?= base_url('tender_negotiation/start/') ?>' + id,
+                    type: 'POST',
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response && response.status) {
+                            Swal.fire('Success', response.message, 'success').then(() => {
+                                location.reload();
+                            });
+                        } else {
+                            Swal.fire('Error', response.message || 'Unknown error', 'error');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire('Error', 'Failed to start negotiation: ' + error, 'error');
                     }
                 });
             }
@@ -360,15 +425,22 @@
             showCancelButton: true,
             confirmButtonText: 'Yes, pause it!'
         }).then((result) => {
-            if (result.isConfirmed) {
-                $.post('<?= base_url('tender_negotiation/pause/') ?>' + id, function(response) {
-                    var result = JSON.parse(response);
-                    if (result.status) {
-                        Swal.fire('Success', result.message, 'success').then(() => {
-                            location.reload();
-                        });
-                    } else {
-                        Swal.fire('Error', result.message, 'error');
+            if (result.value === true || result.isConfirmed) {
+                $.ajax({
+                    url: '<?= base_url('tender_negotiation/pause/') ?>' + id,
+                    type: 'POST',
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response && response.status) {
+                            Swal.fire('Success', response.message, 'success').then(() => {
+                                location.reload();
+                            });
+                        } else {
+                            Swal.fire('Error', response.message || 'Unknown error', 'error');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire('Error', 'Failed to pause negotiation: ' + error, 'error');
                     }
                 });
             }
@@ -383,15 +455,22 @@
             showCancelButton: true,
             confirmButtonText: 'Yes, complete it!'
         }).then((result) => {
-            if (result.isConfirmed) {
-                $.post('<?= base_url('tender_negotiation/complete/') ?>' + id, function(response) {
-                    var result = JSON.parse(response);
-                    if (result.status) {
-                        Swal.fire('Success', result.message, 'success').then(() => {
-                            location.reload();
-                        });
-                    } else {
-                        Swal.fire('Error', result.message, 'error');
+            if (result.value === true || result.isConfirmed) {
+                $.ajax({
+                    url: '<?= base_url('tender_negotiation/complete/') ?>' + id,
+                    type: 'POST',
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response && response.status) {
+                            Swal.fire('Success', response.message, 'success').then(() => {
+                                location.reload();
+                            });
+                        } else {
+                            Swal.fire('Error', response.message || 'Unknown error', 'error');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire('Error', 'Failed to complete negotiation: ' + error, 'error');
                     }
                 });
             }
@@ -465,21 +544,98 @@
             showCancelButton: true,
             confirmButtonText: 'Yes, start it!'
         }).then((result) => {
-            if (result.isConfirmed) {
-                $.post('<?= base_url('tender_negotiation/start_round/') ?>' + id, function(response) {
-                    var result = JSON.parse(response);
-                    if (result.status) {
-                        Swal.fire('Success', result.message, 'success').then(() => {
-                            location.reload();
-                        });
-                    } else {
-                        Swal.fire('Error', result.message, 'error');
+            if (result.value === true || result.isConfirmed) {
+                $.ajax({
+                    url: '<?= base_url('tender_negotiation/start_round/') ?>' + id,
+                    type: 'POST',
+                    dataType: 'json',
+                    success: function(response) {
+                        if (response && response.status) {
+                            Swal.fire('Success', response.message, 'success').then(() => {
+                                location.reload();
+                            });
+                        } else {
+                            Swal.fire('Error', response.message || 'Unknown error', 'error');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.fire('Error', 'Failed to start round: ' + error, 'error');
                     }
                 });
             }
         });
     }
+
+    function setWinner(id) {
+        $('#setWinnerModal').modal('show');
+        loadParticipantsData(id);
+    }
+
+    function loadParticipantsData(id_negotiation) {
+        // Load fresh participants data with best responses
+        $.get('<?= base_url('tender_negotiation/get_participants_summary/') ?>' + id_negotiation, function(response) {
+            if (response.status) {
+                updateParticipantsList(response.participants);
+            }
+        }).fail(function() {
+            console.log('Failed to load participants data');
+        });
+    }
+
+    function updateParticipantsList(participants) {
+        var tbody = $('#participantsList');
+        tbody.empty();
+        
+        if (participants && participants.length > 0) {
+            participants.forEach(function(participant) {
+                var finalPrice = participant.best_price || participant.original_price || 0;
+                var savings = 0;
+                if (participant.original_price > 0 && finalPrice > 0) {
+                    savings = ((participant.original_price - finalPrice) / participant.original_price) * 100;
+                }
+                
+                var deliveryDays = participant.best_delivery_days || participant.original_delivery_days;
+                var warrantyMonths = participant.best_warranty_months || participant.original_warranty_months;
+                
+                var row = `
+                <tr>
+                    <td class="text-center">
+                        <input type="radio" name="id_quotation" value="${participant.id_quotation}" 
+                               data-vendor="${participant.company_name}"
+                               data-price="${finalPrice}">
+                    </td>
+                    <td>
+                        <strong>${participant.company_name}</strong><br>
+                        <small class="text-muted">Rank: ${participant.rank || participant.initial_rank || 'N/A'}</small>
+                    </td>
+                    <td>
+                        <strong>Rp ${finalPrice.toLocaleString()}</strong><br>
+                        ${participant.original_price > 0 ? `
+                            <small class="text-muted">
+                                Original: Rp ${participant.original_price.toLocaleString()}
+                                ${savings > 0 ? `<span class="badge badge-success">-${savings.toFixed(1)}%</span>` : ''}
+                            </small>
+                        ` : ''}
+                    </td>
+                    <td>${deliveryDays ? deliveryDays + ' days' : '-'}</td>
+                    <td>${warrantyMonths ? warrantyMonths + ' months' : '-'}</td>
+                    <td>
+                        ${participant.best_round_number ? `Round ${participant.best_round_number}` : '<span class="text-muted">Original</span>'}
+                    </td>
+                </tr>`;
+                tbody.append(row);
+            });
+        } else {
+            tbody.append('<tr><td colspan="6" class="text-center text-muted">No participants data available</td></tr>');
+        }
+    }
 </script>
 
 <!-- Include Messaging Modal -->
 <?php $this->load->view('admin/negotiation/modals/messaging_modal'); ?>
+
+<!-- Include Create Round Modal -->
+<?php $this->load->view('admin/negotiation/modals/create_round_modal'); ?>
+
+<!-- Include Set Winner Modal -->
+<?php $this->load->view('admin/negotiation/modals/set_winner_modal'); ?>

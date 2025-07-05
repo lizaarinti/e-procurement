@@ -1,0 +1,125 @@
+<!-- Set Winner Modal -->
+<div class="modal fade" id="setWinnerModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="setWinnerForm">
+                <div class="modal-header">
+                    <h4 class="modal-title">Set Negotiation Winner</h4>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="id_negotiation" value="<?= $negotiation->id_negotiation ?>">
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> Select the winning vendor based on the best final offer from the negotiation rounds.
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr>
+                                    <th width="50">Select</th>
+                                    <th>Vendor</th>
+                                    <th>Final Price</th>
+                                    <th>Delivery Days</th>
+                                    <th>Warranty</th>
+                                    <th>Best Round</th>
+                                </tr>
+                            </thead>
+                            <tbody id="participantsList">
+                                <?php if (isset($participants) && !empty($participants)): ?>
+                                    <?php foreach ($participants as $participant): ?>
+                                        <tr>
+                                            <td class="text-center">
+                                                <input type="radio" name="id_quotation" value="<?= $participant->id_quotation ?>" 
+                                                       data-vendor="<?= $participant->company_name ?>"
+                                                       data-price="<?= $participant->best_price ?? $participant->original_price ?? 0 ?>">
+                                            </td>
+                                            <td>
+                                                <strong><?= $participant->company_name ?></strong><br>
+                                                <small class="text-muted">Rank: <?= $participant->rank ?? ($participant->initial_rank ?? 'N/A') ?></small>
+                                            </td>
+                                            <td>
+                                                <strong>Rp <?= number_format($participant->best_price ?? $participant->original_price ?? 0) ?></strong><br>
+                                                <?php if (isset($participant->original_price) && $participant->original_price > 0): ?>
+                                                    <small class="text-muted">
+                                                        Original: Rp <?= number_format($participant->original_price) ?>
+                                                        <?php 
+                                                        $best_price = $participant->best_price ?? $participant->original_price;
+                                                        $savings = (($participant->original_price - $best_price) / $participant->original_price) * 100;
+                                                        if ($savings > 0): ?>
+                                                            <span class="badge badge-success">-<?= number_format($savings, 1) ?>%</span>
+                                                        <?php endif; ?>
+                                                    </small>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td><?= ($participant->best_delivery_days ?? $participant->original_delivery_days ?? '-') ?><?= ($participant->best_delivery_days ?? $participant->original_delivery_days) ? ' days' : '' ?></td>
+                                            <td><?= ($participant->best_warranty_months ?? $participant->original_warranty_months ?? '-') ?><?= ($participant->best_warranty_months ?? $participant->original_warranty_months) ? ' months' : '' ?></td>
+                                            <td>
+                                                <?php if (isset($participant->best_round_number) && $participant->best_round_number): ?>
+                                                    Round <?= $participant->best_round_number ?>
+                                                <?php else: ?>
+                                                    <span class="text-muted">Original</span>
+                                                <?php endif; ?>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                <?php else: ?>
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted">No participants data available</td>
+                                    </tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <i class="fas fa-info-circle"></i> <strong>Note:</strong> This will set the selected quotation as winner using the existing quotation winner system.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-trophy"></i> Set as Winner
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+$('#setWinnerForm').submit(function(e) {
+    e.preventDefault();
+    
+    if (!$('input[name="id_quotation"]:checked').length) {
+        Swal.fire('Error', 'Please select a winner', 'error');
+        return;
+    }
+    
+    var formData = $(this).serialize();
+    
+    $.ajax({
+        url: '<?= base_url('tender_negotiation/set_winner') ?>',
+        type: 'POST',
+        data: formData,
+        dataType: 'json',
+        success: function(response) {
+            if (response && response.status) {
+                Swal.fire('Success', response.message, 'success').then((result) => {
+                    if (result.value === true || result.isConfirmed) {
+                        $('#setWinnerModal').modal('hide');
+                        $('#setWinnerForm')[0].reset();
+                        location.reload();
+                    }
+                });
+            } else {
+                Swal.fire('Error', response.message || 'Unknown error', 'error');
+            }
+        },
+        error: function(xhr, status, error) {
+            Swal.fire('Error', 'Failed to set winner: ' + error, 'error');
+        }
+    });
+});
+</script>
