@@ -37,7 +37,7 @@
                                             </td>
                                             <td>
                                                 <strong><?= $participant->company_name ?></strong><br>
-                                                <small class="text-muted">Rank: <?= $participant->rank ?? ($participant->initial_rank ?? 'N/A') ?></small>
+                                                <small class="text-muted">Rank: <?= $participant->rank ?? ($participant->initial_rank ?? 'N/A') ?> (Score: <?= $participant->total_score ?? $participant->evaluation_score ?? '0' ?>)</small>
                                             </td>
                                             <td>
                                                 <?php 
