@@ -27,8 +27,8 @@
                                 </tr>
                             </thead>
                             <tbody id="participantsList">
-                                <?php if (isset($participants) && !empty($participants)): ?>
-                                    <?php foreach ($participants as $participant): ?>
+                                <?php if (isset($participants_for_winner) && !empty($participants_for_winner)): ?>
+                                    <?php foreach ($participants_for_winner as $participant): ?>
                                         <tr>
                                             <td class="text-center">
                                                 <input type="radio" name="id_quotation" value="<?= $participant->id_quotation ?>" 

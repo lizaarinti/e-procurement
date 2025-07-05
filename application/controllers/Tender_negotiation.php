@@ -233,6 +233,42 @@ class Tender_negotiation extends CI_Controller
         $this->data['statistics'] = $this->negotiation->get_statistics($id_negotiation);
         $this->data['winner'] = $this->negotiation->get_winner($id_negotiation);
         
+        // Get participants for winner selection with ranking
+        $participants_for_winner = $this->negotiation->get_participants_for_winner_selection($id_negotiation);
+        
+        // Calculate ranking manually
+        if (!empty($participants_for_winner)) {
+            // Sort by evaluation score DESC, then by final price ASC
+            usort($participants_for_winner, function($a, $b) {
+                $score_a = isset($a->evaluation_score) ? floatval($a->evaluation_score) : 0;
+                $score_b = isset($b->evaluation_score) ? floatval($b->evaluation_score) : 0;
+                
+                $price_a = isset($a->final_price) ? floatval($a->final_price) : 
+                          (isset($a->original_price) ? floatval($a->original_price) : 0);
+                $price_b = isset($b->final_price) ? floatval($b->final_price) : 
+                          (isset($b->original_price) ? floatval($b->original_price) : 0);
+                
+                // If scores are different, sort by score DESC (higher score = better rank)
+                if ($score_a != $score_b) {
+                    return ($score_a > $score_b) ? -1 : 1;
+                }
+                
+                // If scores are same, sort by price ASC (lower price = better rank)
+                if ($price_a != $price_b) {
+                    return ($price_a < $price_b) ? -1 : 1;
+                }
+                
+                return 0;
+            });
+            
+            // Assign ranking
+            for ($i = 0; $i < count($participants_for_winner); $i++) {
+                $participants_for_winner[$i]->rank = $i + 1;
+            }
+        }
+        
+        $this->data['participants_for_winner'] = $participants_for_winner;
+        
         // Load the view content
         $this->data['contents'] = $this->load->view('admin/negotiation/detail_negotiation', $this->data, TRUE);
         

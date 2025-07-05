@@ -567,10 +567,8 @@
     }
 
     function setWinner(id) {
-        // Clear existing data first
-        $('#participantsList').html('<tr><td colspan="6" class="text-center">Loading...</td></tr>');
         $('#setWinnerModal').modal('show');
-        loadParticipantsData(id);
+        // No need to load data via AJAX, already loaded in PHP
     }
 
     function loadParticipantsData(id_negotiation) {
