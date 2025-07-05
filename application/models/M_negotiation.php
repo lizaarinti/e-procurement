@@ -493,7 +493,6 @@ class M_negotiation extends CI_Model
             vq.total_score,
             vq.is_winner,
             COALESCE(vq.total_score, 0) as evaluation_score,
-            ROW_NUMBER() OVER (ORDER BY COALESCE(vq.total_score, 0) DESC, vq.total_price ASC) as rank,
             best_response.best_price,
             best_response.best_delivery_days,
             best_response.best_warranty_months,

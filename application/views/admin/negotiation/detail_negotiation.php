@@ -575,7 +575,6 @@
         // Load fresh participants data with best responses
         $.get('<?= base_url('tender_negotiation/get_participants_summary/') ?>' + id_negotiation, function(response) {
             if (response.status) {
-                console.log('Participants data:', response.participants);
                 updateParticipantsList(response.participants);
             }
         }).fail(function() {

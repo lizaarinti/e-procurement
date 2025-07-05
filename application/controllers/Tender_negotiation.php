@@ -231,6 +231,7 @@ class Tender_negotiation extends CI_Controller
         $this->data['rounds'] = $this->negotiation->get_rounds($id_negotiation);
         $this->data['messages'] = $this->message->get_negotiation_messages($id_negotiation);
         $this->data['statistics'] = $this->negotiation->get_statistics($id_negotiation);
+        $this->data['winner'] = $this->negotiation->get_winner($id_negotiation);
         
         // Load the view content
         $this->data['contents'] = $this->load->view('admin/negotiation/detail_negotiation', $this->data, TRUE);
@@ -278,9 +279,10 @@ class Tender_negotiation extends CI_Controller
      */
     public function create_round()
     {
-        $post = $this->input->post();
-        
-        if ($this->_validate_round()) {
+        try {
+            $post = $this->input->post();
+            
+            if ($this->_validate_round()) {
             $round_number = $this->round->get_next_round_number($post['id_negotiation']);
             
             $round_data = [
@@ -312,6 +314,9 @@ class Tender_negotiation extends CI_Controller
             } else {
                 echo json_encode(['status' => false, 'message' => 'Failed to create round']);
             }
+            }
+        } catch (Exception $e) {
+            echo json_encode(['status' => false, 'message' => 'Error: ' . $e->getMessage()]);
         }
     }
 
@@ -360,6 +365,96 @@ class Tender_negotiation extends CI_Controller
         $this->data['contents'] = $this->load->view('admin/negotiation/round_detail', $this->data, TRUE);
         
         $this->load->view('templates/master', $this->data);
+    }
+
+    /**
+     * Complete round
+     */
+    public function complete_round($id_round)
+    {
+        try {
+            $round = $this->round->get_by_id($id_round);
+            if (!$round) {
+                echo json_encode(['status' => false, 'message' => 'Round not found']);
+                return;
+            }
+
+            if ($round->status !== 'active') {
+                echo json_encode(['status' => false, 'message' => 'Cannot complete this round. Status: ' . $round->status]);
+                return;
+            }
+
+            $post = $this->input->post();
+            $summary = $post['summary'] ?? null;
+            
+            if ($this->round->complete_round($id_round, $summary)) {
+                // Send notification to participants
+                try {
+                    $this->message->broadcast_message(
+                        $round->id_negotiation,
+                        'procurement',
+                        $this->session->userdata('user_id'),
+                        'Round Completed: ' . $round->title,
+                        'Round ' . $round->round_number . ' has been completed.' . 
+                        ($summary ? "\n\nSummary: " . $summary : ''),
+                        'announcement'
+                    );
+                } catch (Exception $e) {
+                    // Don't fail the whole operation if notification fails
+                }
+
+                echo json_encode(['status' => true, 'message' => 'Round completed successfully']);
+            } else {
+                echo json_encode(['status' => false, 'message' => 'Failed to complete round']);
+            }
+        } catch (Exception $e) {
+            echo json_encode(['status' => false, 'message' => 'Error: ' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Extend round deadline
+     */
+    public function extend_deadline($id_round)
+    {
+        $round = $this->round->get_by_id($id_round);
+        if (!$round || !in_array($round->status, ['active', 'draft'])) {
+            echo json_encode(['status' => false, 'message' => 'Cannot extend deadline for this round']);
+            return;
+        }
+
+        $post = $this->input->post();
+        $new_deadline = $post['new_deadline'] ?? null;
+        $reason = $post['reason'] ?? null;
+
+        if (!$new_deadline) {
+            echo json_encode(['status' => false, 'message' => 'New deadline is required']);
+            return;
+        }
+
+        // Validate new deadline is in the future
+        if (strtotime($new_deadline) <= time()) {
+            echo json_encode(['status' => false, 'message' => 'New deadline must be in the future']);
+            return;
+        }
+
+        if ($this->round->extend_deadline($id_round, $new_deadline, $reason)) {
+            // Send notification to participants
+            $this->message->broadcast_message(
+                $round->id_negotiation,
+                'procurement',
+                $this->session->userdata('user_id'),
+                'Deadline Extended: ' . $round->title,
+                'The deadline for Round ' . $round->round_number . ' has been extended to ' . 
+                date('d/m/Y H:i', strtotime($new_deadline)) . '.' .
+                ($reason ? "\n\nReason: " . $reason : ''),
+                'announcement'
+            );
+
+            echo json_encode(['status' => true, 'message' => 'Deadline extended successfully']);
+        } else {
+            echo json_encode(['status' => false, 'message' => 'Failed to extend deadline']);
+        }
     }
 
     /**
@@ -1135,6 +1230,124 @@ class Tender_negotiation extends CI_Controller
             echo json_encode(['status' => true, 'message' => 'Response ' . $post['status'] . ' successfully']);
         } else {
             echo json_encode(['status' => false, 'message' => 'Failed to review response']);
+        }
+    }
+
+    /**
+     * Set negotiation winner
+     */
+    public function set_winner()
+    {
+        try {
+            $post = $this->input->post();
+            
+            if (empty($post['id_quotation'])) {
+                echo json_encode(['status' => false, 'message' => 'Quotation ID is required']);
+                return;
+            }
+
+            $negotiation = $this->negotiation->get_by_id($post['id_negotiation']);
+            if (!$negotiation || $negotiation->status !== 'completed') {
+                echo json_encode(['status' => false, 'message' => 'Negotiation must be completed to set winner']);
+                return;
+            }
+
+            // Use existing quotation winner system
+            if ($this->quotation->set_as_winner($post['id_quotation'])) {
+                // Update tender status to awarded
+                $this->tender->update($negotiation->id_tender, ['status' => 'awarded']);
+
+                // Update negotiation status
+                $this->negotiation->update_status($post['id_negotiation'], 'awarded');
+
+                // Send notification to winner and participants
+                $this->send_winner_notifications($post['id_negotiation'], $post['id_quotation']);
+
+                echo json_encode(['status' => true, 'message' => 'Winner set successfully']);
+            } else {
+                echo json_encode(['status' => false, 'message' => 'Failed to set winner']);
+            }
+        } catch (Exception $e) {
+            echo json_encode(['status' => false, 'message' => 'Error: ' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Get participants summary for winner selection
+     */
+    public function get_participants_summary($id_negotiation)
+    {
+        try {
+            $participants = $this->negotiation->get_participants_for_winner_selection($id_negotiation);
+            
+            // Calculate ranking manually
+            if (!empty($participants)) {
+                // Sort by evaluation score DESC, then by final price ASC
+                usort($participants, function($a, $b) {
+                    $score_a = floatval($a->evaluation_score ?? 0);
+                    $score_b = floatval($b->evaluation_score ?? 0);
+                    $price_a = floatval($a->final_price ?? $a->original_price ?? 0);
+                    $price_b = floatval($b->final_price ?? $b->original_price ?? 0);
+                    
+                    // If scores are different, sort by score DESC
+                    if ($score_a != $score_b) {
+                        return $score_b <=> $score_a;
+                    }
+                    
+                    // If scores are same, sort by price ASC
+                    return $price_a <=> $price_b;
+                });
+                
+                // Assign ranking
+                for ($i = 0; $i < count($participants); $i++) {
+                    $participants[$i]->rank = $i + 1;
+                }
+            }
+            
+            echo json_encode(['status' => true, 'participants' => $participants]);
+        } catch (Exception $e) {
+            echo json_encode(['status' => false, 'message' => 'Error: ' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Send winner notifications
+     */
+    private function send_winner_notifications($id_negotiation, $winner_quotation_id)
+    {
+        try {
+            $participants = $this->negotiation->get_participants($id_negotiation);
+            $winner_quotation = $this->quotation->get_by_id($winner_quotation_id);
+            
+            foreach ($participants as $participant) {
+                if ($participant->id_quotation == $winner_quotation_id) {
+                    // Send winner notification
+                    $this->message->send_message([
+                        'id_negotiation' => $id_negotiation,
+                        'sender_type' => 'procurement',
+                        'sender_id' => $this->session->userdata('user_id'),
+                        'recipient_type' => 'vendor',
+                        'recipient_id' => $participant->id_vendor,
+                        'message_type' => 'award_notification',
+                        'subject' => 'Congratulations! You Won the Negotiation',
+                        'message' => 'Congratulations! Your quotation has been selected as the winner of the negotiation. Please await further instructions for contract signing.'
+                    ]);
+                } else {
+                    // Send notification to non-winners
+                    $this->message->send_message([
+                        'id_negotiation' => $id_negotiation,
+                        'sender_type' => 'procurement',
+                        'sender_id' => $this->session->userdata('user_id'),
+                        'recipient_type' => 'vendor',
+                        'recipient_id' => $participant->id_vendor,
+                        'message_type' => 'award_notification',
+                        'subject' => 'Negotiation Results',
+                        'message' => 'Thank you for participating in the negotiation. Unfortunately, your proposal was not selected this time. We appreciate your participation and look forward to future opportunities.'
+                    ]);
+                }
+            }
+        } catch (Exception $e) {
+            log_message('error', 'Failed to send winner notifications: ' . $e->getMessage());
         }
     }
 
