@@ -575,7 +575,9 @@
 
     function loadParticipantsData(id_negotiation) {
         // Load fresh participants data with best responses
-        $.get('<?= base_url('tender_negotiation/get_participants_summary/') ?>' + id_negotiation, function(response) {
+        var url = '<?= base_url('tender_negotiation/get_participants_summary/') ?>' + id_negotiation;
+        console.log('AJAX URL:', url);
+        $.get(url, function(response) {
             console.log('Raw response:', response);
             if (response.status) {
                 console.log('Received participants data:', response.participants);
