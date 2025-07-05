@@ -577,7 +577,14 @@
         // Load fresh participants data with best responses
         var url = '<?= base_url('tender_negotiation/get_participants_summary/') ?>' + id_negotiation;
         console.log('AJAX URL:', url);
-        $.get(url, function(response) {
+        $.ajax({
+            url: url,
+            type: 'GET',
+            dataType: 'json',
+            xhrFields: {
+                withCredentials: true
+            },
+            success: function(response) {
             console.log('Raw response:', response);
             if (response.status) {
                 console.log('Received participants data:', response.participants);
@@ -586,9 +593,15 @@
                 console.error('Response error:', response.message);
                 $('#participantsList').html('<tr><td colspan="6" class="text-center text-danger">Error: ' + response.message + '</td></tr>');
             }
-        }).fail(function(xhr, status, error) {
-            console.error('AJAX failed:', error);
-            $('#participantsList').html('<tr><td colspan="6" class="text-center text-danger">Failed to load data</td></tr>');
+            },
+            error: function(xhr, status, error) {
+                console.error('AJAX failed:', error, 'Status:', xhr.status);
+                if (xhr.status === 307 || xhr.status === 302) {
+                    $('#participantsList').html('<tr><td colspan="6" class="text-center text-danger">Session expired. Please refresh the page.</td></tr>');
+                } else {
+                    $('#participantsList').html('<tr><td colspan="6" class="text-center text-danger">Failed to load data: ' + error + '</td></tr>');
+                }
+            }
         });
     }
 
