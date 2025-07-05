@@ -567,6 +567,8 @@
     }
 
     function setWinner(id) {
+        // Clear existing data first
+        $('#participantsList').html('<tr><td colspan="6" class="text-center">Loading...</td></tr>');
         $('#setWinnerModal').modal('show');
         loadParticipantsData(id);
     }
@@ -574,12 +576,17 @@
     function loadParticipantsData(id_negotiation) {
         // Load fresh participants data with best responses
         $.get('<?= base_url('tender_negotiation/get_participants_summary/') ?>' + id_negotiation, function(response) {
+            console.log('Raw response:', response);
             if (response.status) {
                 console.log('Received participants data:', response.participants);
                 updateParticipantsList(response.participants);
+            } else {
+                console.error('Response error:', response.message);
+                $('#participantsList').html('<tr><td colspan="6" class="text-center text-danger">Error: ' + response.message + '</td></tr>');
             }
-        }).fail(function() {
-            console.log('Failed to load participants data');
+        }).fail(function(xhr, status, error) {
+            console.error('AJAX failed:', error);
+            $('#participantsList').html('<tr><td colspan="6" class="text-center text-danger">Failed to load data</td></tr>');
         });
     }
 
@@ -607,7 +614,7 @@
                     </td>
                     <td>
                         <strong>${participant.company_name}</strong><br>
-                        <small class="text-muted">Rank: ${participant.rank || participant.initial_rank || 'N/A'}</small>
+                        <small class="text-muted">Rank: ${participant.rank || participant.initial_rank || 'N/A'} (Debug: rank=${participant.rank}, initial=${participant.initial_rank})</small>
                     </td>
                     <td>
                         <strong>Rp ${finalPrice.toLocaleString()}</strong><br>
