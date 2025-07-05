@@ -1284,24 +1284,34 @@ class Tender_negotiation extends CI_Controller
             if (!empty($participants)) {
                 // Sort by evaluation score DESC, then by final price ASC
                 usort($participants, function($a, $b) {
-                    $score_a = floatval($a->evaluation_score ?? 0);
-                    $score_b = floatval($b->evaluation_score ?? 0);
-                    $price_a = floatval($a->final_price ?? $a->original_price ?? 0);
-                    $price_b = floatval($b->final_price ?? $b->original_price ?? 0);
+                    $score_a = isset($a->evaluation_score) ? floatval($a->evaluation_score) : 0;
+                    $score_b = isset($b->evaluation_score) ? floatval($b->evaluation_score) : 0;
                     
-                    // If scores are different, sort by score DESC
+                    $price_a = isset($a->final_price) ? floatval($a->final_price) : 
+                              (isset($a->original_price) ? floatval($a->original_price) : 0);
+                    $price_b = isset($b->final_price) ? floatval($b->final_price) : 
+                              (isset($b->original_price) ? floatval($b->original_price) : 0);
+                    
+                    // If scores are different, sort by score DESC (higher score = better rank)
                     if ($score_a != $score_b) {
-                        return $score_b <=> $score_a;
+                        return ($score_a > $score_b) ? -1 : 1;
                     }
                     
-                    // If scores are same, sort by price ASC
-                    return $price_a <=> $price_b;
+                    // If scores are same, sort by price ASC (lower price = better rank)
+                    if ($price_a != $price_b) {
+                        return ($price_a < $price_b) ? -1 : 1;
+                    }
+                    
+                    return 0;
                 });
                 
                 // Assign ranking
                 for ($i = 0; $i < count($participants); $i++) {
                     $participants[$i]->rank = $i + 1;
                 }
+                
+                // Debug log
+                log_message('debug', 'Participants after ranking: ' . json_encode($participants));
             }
             
             echo json_encode(['status' => true, 'participants' => $participants]);
