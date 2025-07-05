@@ -479,6 +479,76 @@ class M_negotiation extends CI_Model
     }
 
     /**
+     * Get participants for winner selection
+     */
+    public function get_participants_for_winner_selection($id_negotiation)
+    {
+        $this->db->select('
+            np.*,
+            v.company_name,
+            vq.id_quotation,
+            vq.total_price as original_price,
+            vq.delivery_days as original_delivery_days,
+            vq.warranty_months as original_warranty_months,
+            vq.is_winner,
+            best_response.best_price,
+            best_response.best_delivery_days,
+            best_response.best_warranty_months,
+            best_response.best_round_number
+        ');
+        
+        $this->db->from('negotiation_participants np');
+        $this->db->join('vendor v', 'v.id_vendor = np.id_vendor');
+        $this->db->join('vendor_quotation vq', 'vq.id_quotation = np.id_quotation');
+        
+        // Subquery for best response - get all fields from the row with the minimum price
+        $this->db->join('(
+            SELECT 
+                nr1.id_participant,
+                nr1.revised_total_price as best_price,
+                nr1.delivery_days as best_delivery_days,
+                nr1.warranty_months as best_warranty_months,
+                nrd1.round_number as best_round_number
+            FROM negotiation_responses nr1
+            JOIN negotiation_rounds nrd1 ON nrd1.id_round = nr1.id_round
+            WHERE nr1.status = "submitted"
+            AND nr1.revised_total_price = (
+                SELECT MIN(nr2.revised_total_price)
+                FROM negotiation_responses nr2
+                WHERE nr2.id_participant = nr1.id_participant
+                AND nr2.status = "submitted"
+            )
+        ) as best_response', 'best_response.id_participant = np.id_participant', 'left');
+        
+        $this->db->where('np.id_negotiation', $id_negotiation);
+        $this->db->order_by('COALESCE(best_response.best_price, vq.total_price)', 'ASC');
+        
+        return $this->db->get()->result();
+    }
+
+    /**
+     * Get negotiation winner (using quotation winner system)
+     */
+    public function get_winner($id_negotiation)
+    {
+        $this->db->select('
+            np.*,
+            v.company_name,
+            vq.total_price,
+            vq.delivery_days,
+            vq.warranty_months,
+            vq.updated_at as awarded_at
+        ');
+        $this->db->from('negotiation_participants np');
+        $this->db->join('vendor v', 'v.id_vendor = np.id_vendor');
+        $this->db->join('vendor_quotation vq', 'vq.id_quotation = np.id_quotation');
+        $this->db->where('np.id_negotiation', $id_negotiation);
+        $this->db->where('vq.is_winner', 1);
+        
+        return $this->db->get()->row();
+    }
+
+    /**
      * Bulk delete method
      */
     public function delete_batch($ids)
