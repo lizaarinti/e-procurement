@@ -40,21 +40,38 @@
                                                 <small class="text-muted">Rank: <?= $participant->rank ?? ($participant->initial_rank ?? 'N/A') ?></small>
                                             </td>
                                             <td>
-                                                <strong>Rp <?= number_format($participant->best_price ?? $participant->original_price ?? 0) ?></strong><br>
-                                                <?php if (isset($participant->original_price) && $participant->original_price > 0): ?>
+                                                <?php 
+                                                $original_price = $participant->original_price ?? 0;
+                                                $best_price = $participant->best_price ?? $original_price;
+                                                ?>
+                                                <strong>Rp <?= number_format($best_price) ?></strong><br>
+                                                <?php if ($original_price > 0): ?>
                                                     <small class="text-muted">
-                                                        Original: Rp <?= number_format($participant->original_price) ?>
+                                                        Original: Rp <?= number_format($original_price) ?>
                                                         <?php 
-                                                        $best_price = $participant->best_price ?? $participant->original_price;
-                                                        $savings = (($participant->original_price - $best_price) / $participant->original_price) * 100;
+                                                        $savings = (($original_price - $best_price) / $original_price) * 100;
                                                         if ($savings > 0): ?>
                                                             <span class="badge badge-success">-<?= number_format($savings, 1) ?>%</span>
                                                         <?php endif; ?>
                                                     </small>
                                                 <?php endif; ?>
                                             </td>
-                                            <td><?= ($participant->best_delivery_days ?? $participant->original_delivery_days ?? '-') ?><?= ($participant->best_delivery_days ?? $participant->original_delivery_days) ? ' days' : '' ?></td>
-                                            <td><?= ($participant->best_warranty_months ?? $participant->original_warranty_months ?? '-') ?><?= ($participant->best_warranty_months ?? $participant->original_warranty_months) ? ' months' : '' ?></td>
+                                            <td>
+                                                <?php 
+                                                $delivery = $participant->best_delivery_days ?? 
+                                                           $participant->original_delivery_days ?? 
+                                                           $participant->original_delivery ?? null;
+                                                echo $delivery ? $delivery . ' days' : '-';
+                                                ?>
+                                            </td>
+                                            <td>
+                                                <?php 
+                                                $warranty = $participant->best_warranty_months ?? 
+                                                           $participant->original_warranty_months ?? 
+                                                           $participant->original_warranty ?? null;
+                                                echo $warranty ? $warranty . ' months' : '-';
+                                                ?>
+                                            </td>
                                             <td>
                                                 <?php if (isset($participant->best_round_number) && $participant->best_round_number): ?>
                                                     Round <?= $participant->best_round_number ?>
