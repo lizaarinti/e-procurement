@@ -306,48 +306,6 @@ class Quotation extends CI_Controller
         }
     }
 
-    /**
-     * Set Winner - Mark quotation as winner
-     */
-    public function set_winner()
-    {
-        if (!$this->input->is_ajax_request()) {
-            show_404();
-            return;
-        }
-
-        $id_quotation = $this->input->post('id_quotation');
-        
-        if (!$id_quotation) {
-            echo json_encode(array(
-                'status' => 'error',
-                'message' => 'ID Quotation tidak valid'
-            ));
-            return;
-        }
-
-        $result = $this->M_Quotation->set_as_winner($id_quotation);
-
-        if ($result) {
-            // Get quotation info to update tender status
-            $quotation = $this->M_Quotation->get_quotation_detail($id_quotation);
-            if ($quotation) {
-                // Update tender status to 'evaluation' to enable negotiation
-                $this->db->where('id_tender', $quotation->id_tender);
-                $this->db->update('tender', array('status' => 'evaluation'));
-            }
-
-            echo json_encode(array(
-                'status' => 'success',
-                'message' => 'Quotation berhasil ditetapkan sebagai pemenang. Tender status diubah ke "evaluated".'
-            ));
-        } else {
-            echo json_encode(array(
-                'status' => 'error',
-                'message' => 'Gagal menetapkan pemenang'
-            ));
-        }
-    }
 
     /**
      * Export quotation data to Excel

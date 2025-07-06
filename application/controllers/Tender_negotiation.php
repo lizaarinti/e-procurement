@@ -16,9 +16,11 @@ class Tender_negotiation extends CI_Controller
         $this->load->model('M_negotiation_message', 'message');
         $this->load->model('M_tender', 'tender');
         $this->load->model('M_Quotation', 'quotation');
+        $this->load->model('M_vendor', 'vendor');
         $this->load->model('App');
         
         $this->load->library('upload');
+        $this->load->library('email');
         $this->load->helper(['url', 'form', 'security']);
     }
 
@@ -345,6 +347,10 @@ class Tender_negotiation extends CI_Controller
                     $post['description'] ?? 'A new negotiation round has been created.',
                     'announcement'
                 );
+                
+                // Send email notification
+                $round = $this->round->get_by_id($round_id);
+                $this->_send_new_round_email($round);
 
                 echo json_encode(['status' => true, 'message' => 'Round created successfully']);
             } else {
@@ -374,6 +380,9 @@ class Tender_negotiation extends CI_Controller
                 'announcement',
                 true
             );
+            
+            // Send email notification
+            $this->_send_new_round_email($round);
 
             echo json_encode(['status' => true, 'message' => 'Round started successfully']);
         } else {
@@ -596,6 +605,16 @@ class Tender_negotiation extends CI_Controller
                 'The negotiation has been completed. Thank you for your participation.',
                 'announcement'
             );
+            
+            // Send email notification to all participants
+            $participants = $this->negotiation->get_participants($id_negotiation);
+            $negotiation = $this->negotiation->get_by_id($id_negotiation);
+            $winner = $this->negotiation->get_winner($id_negotiation);
+            
+            foreach ($participants as $participant) {
+                $is_winner = $winner && $participant->id_vendor == $winner->id_vendor;
+                $this->_send_negotiation_completed_email($negotiation, $participant, $is_winner);
+            }
 
             echo json_encode(['status' => true, 'message' => 'Negotiation completed successfully']);
         } else {
@@ -691,10 +710,13 @@ class Tender_negotiation extends CI_Controller
     private function send_negotiation_invitations($id_negotiation)
     {
         $participants = $this->negotiation->get_participants($id_negotiation);
+        $negotiation = $this->negotiation->get_by_id($id_negotiation);
         
         foreach ($participants as $participant) {
-            // Send email invitation (implement email sending logic)
-            // For now, just send internal message
+            // Send email invitation
+            $this->_send_negotiation_invitation_email($negotiation, $participant);
+            
+            // Send internal message as backup
             $this->message->send_message([
                 'id_negotiation' => $id_negotiation,
                 'sender_type' => 'procurement',
@@ -1610,5 +1632,190 @@ class Tender_negotiation extends CI_Controller
         }
 
         return true;
+    }
+
+    /**
+     * Send negotiation invitation email
+     */
+    private function _send_negotiation_invitation_email($negotiation, $participant)
+    {
+        try {
+            // Load email configuration
+            $this->email->initialize();
+            
+            // Get vendor details
+            $vendor = $this->vendor->get_by_id($participant->id_vendor);
+            if (!$vendor || empty($vendor->email)) {
+                log_message('error', 'Vendor email not found for participant: ' . $participant->id_vendor);
+                return false;
+            }
+            
+            // Get tender details
+            $tender = $this->tender->get_by_id($negotiation->id_tender);
+            
+            // Prepare email data
+            $email_data = [
+                'vendor_name' => $vendor->company_name,
+                'tender_number' => $tender->tender_number,
+                'tender_title' => $tender->title,
+                'negotiation_number' => $negotiation->id_negotiation,
+                'start_date' => $negotiation->start_date,
+                'end_date' => $negotiation->deadline,
+                'procurement_officer' => $this->session->userdata('name') ?: 'Procurement Officer',
+                'procurement_email' => $this->config->item('reply_to_email') ?: 'procurement@btm.com',
+                'procurement_phone' => $this->config->item('company_phone') ?: '(022) 2789-0000',
+                'negotiation_url' => base_url('vendor_negotiation/detail/' . $negotiation->id_negotiation)
+            ];
+            
+            // Load email template
+            $email_body = $this->load->view('emails/negotiation_invitation', $email_data, TRUE);
+            
+            // Configure email
+            $this->email->from($this->config->item('from_email'), $this->config->item('from_name'));
+            $this->email->to($vendor->email);
+            $this->email->reply_to($this->config->item('reply_to_email'), $this->config->item('reply_to_name'));
+            $this->email->subject('Undangan Negosiasi - ' . $tender->tender_number);
+            $this->email->message($email_body);
+            
+            // Send email
+            if ($this->email->send()) {
+                log_message('info', 'Negotiation invitation email sent to: ' . $vendor->email);
+                return true;
+            } else {
+                log_message('error', 'Failed to send negotiation invitation email to: ' . $vendor->email);
+                log_message('error', 'Email error: ' . $this->email->print_debugger());
+                return false;
+            }
+            
+        } catch (Exception $e) {
+            log_message('error', 'Error sending negotiation invitation email: ' . $e->getMessage());
+            return false;
+        }
+    }
+    
+    /**
+     * Send new round notification email
+     */
+    private function _send_new_round_email($round)
+    {
+        try {
+            // Get negotiation and participants
+            $negotiation = $this->negotiation->get_by_id($round->id_negotiation);
+            $participants = $this->negotiation->get_participants($round->id_negotiation);
+            $tender = $this->tender->get_by_id($negotiation->id_tender);
+            
+            foreach ($participants as $participant) {
+                // Get vendor details
+                $vendor = $this->vendor->get_by_id($participant->id_vendor);
+                if (!$vendor || empty($vendor->email)) {
+                    continue;
+                }
+                
+                // Prepare email data
+                $email_data = [
+                    'vendor_name' => $vendor->company_name,
+                    'tender_number' => $tender->tender_number,
+                    'tender_title' => $tender->title,
+                    'round_number' => $round->round_number,
+                    'round_type' => $round->round_type,
+                    'round_start_date' => $round->start_date,
+                    'round_end_date' => $round->deadline,
+                    'round_description' => $round->description,
+                    'current_position' => $participant->current_rank ?? 'N/A',
+                    'last_price' => $participant->last_price ?? 0,
+                    'requirements' => isset($round->requirements) ? json_decode($round->requirements, true) : [],
+                    'round_url' => base_url('vendor_negotiation/round/' . $round->id_round)
+                ];
+                
+                // Load email template
+                $email_body = $this->load->view('emails/negotiation_new_round', $email_data, TRUE);
+                
+                // Configure email
+                $this->email->clear();
+                $this->email->from($this->config->item('from_email'), $this->config->item('from_name'));
+                $this->email->to($vendor->email);
+                $this->email->reply_to($this->config->item('reply_to_email'), $this->config->item('reply_to_name'));
+                $this->email->subject('Round Negosiasi Baru - ' . $tender->tender_number);
+                $this->email->message($email_body);
+                
+                // Send email
+                if ($this->email->send()) {
+                    log_message('info', 'New round email sent to: ' . $vendor->email);
+                } else {
+                    log_message('error', 'Failed to send new round email to: ' . $vendor->email);
+                }
+            }
+            
+        } catch (Exception $e) {
+            log_message('error', 'Error sending new round emails: ' . $e->getMessage());
+        }
+    }
+    
+    /**
+     * Send negotiation completed email
+     */
+    private function _send_negotiation_completed_email($negotiation, $participant, $is_winner = false)
+    {
+        try {
+            // Get vendor details
+            $vendor = $this->vendor->get_by_id($participant->id_vendor);
+            if (!$vendor || empty($vendor->email)) {
+                return false;
+            }
+            
+            // Get tender details
+            $tender = $this->tender->get_by_id($negotiation->id_tender);
+            
+            // Get final results
+            $final_results = $this->negotiation->get_final_results($negotiation->id_negotiation);
+            
+            // Prepare email data
+            $email_data = [
+                'vendor_name' => $vendor->company_name,
+                'tender_number' => $tender->tender_number,
+                'tender_title' => $tender->title,
+                'negotiation_number' => $negotiation->id_negotiation,
+                'total_rounds' => $negotiation->current_round,
+                'completion_date' => $negotiation->completion_date,
+                'is_winner' => $is_winner,
+                'final_price' => $participant->final_price ?? 0,
+                'final_results' => $final_results,
+                'your_final_rank' => $participant->final_rank ?? 'N/A',
+                'your_initial_price' => $participant->initial_price ?? 0,
+                'your_final_price' => $participant->final_price ?? 0,
+                'your_price_reduction' => ($participant->initial_price ?? 0) - ($participant->final_price ?? 0),
+                'your_reduction_percentage' => $participant->reduction_percentage ?? 0,
+                'your_total_responses' => $participant->total_responses ?? 0,
+                'procurement_officer' => $this->session->userdata('name') ?: 'Procurement Officer',
+                'procurement_email' => $this->config->item('reply_to_email') ?: 'procurement@btm.com',
+                'procurement_phone' => $this->config->item('company_phone') ?: '(022) 2789-0000',
+                'negotiation_detail_url' => base_url('vendor_negotiation/detail/' . $negotiation->id_negotiation),
+                'evaluation_notes' => $negotiation->evaluation_notes ?? ''
+            ];
+            
+            // Load email template
+            $email_body = $this->load->view('emails/negotiation_completed', $email_data, TRUE);
+            
+            // Configure email
+            $this->email->clear();
+            $this->email->from($this->config->item('from_email'), $this->config->item('from_name'));
+            $this->email->to($vendor->email);
+            $this->email->reply_to($this->config->item('reply_to_email'), $this->config->item('reply_to_name'));
+            $this->email->subject(($is_winner ? 'Selamat! Anda Pemenang' : 'Hasil Negosiasi') . ' - ' . $tender->tender_number);
+            $this->email->message($email_body);
+            
+            // Send email
+            if ($this->email->send()) {
+                log_message('info', 'Negotiation completed email sent to: ' . $vendor->email);
+                return true;
+            } else {
+                log_message('error', 'Failed to send negotiation completed email to: ' . $vendor->email);
+                return false;
+            }
+            
+        } catch (Exception $e) {
+            log_message('error', 'Error sending negotiation completed email: ' . $e->getMessage());
+            return false;
+        }
     }
 }

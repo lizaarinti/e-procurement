@@ -4,9 +4,9 @@ defined('BASEPATH') or exit('No direct script access allowed');
 class M_DaftarVendor extends CI_Model
 {
     private $table = 'vendor';
-    private $column_order = array('id_vendor', 'company_name', 'business_category', 'registration_status', 'created_at');
+    private $column_order = array(null, null, 'registration_status', 'company_name', 'business_category', 'created_at', null, null);
     private $column_search = array('company_name', 'contact_person', 'business_category', 'registration_status', 'email');
-    private $order = array('id_vendor' => 'desc');
+    private $order = array('created_at' => 'desc');
 
     public function __construct()
     {
@@ -35,7 +35,14 @@ class M_DaftarVendor extends CI_Model
         }
 
         if (isset($_POST['order'])) {
-            $this->db->order_by($this->column_order[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
+            $column_index = $_POST['order']['0']['column'];
+            if (isset($this->column_order[$column_index]) && !is_null($this->column_order[$column_index])) {
+                $this->db->order_by($this->column_order[$column_index], $_POST['order']['0']['dir']);
+            } else {
+                // Default order jika column tidak valid
+                $order = $this->order;
+                $this->db->order_by(key($order), $order[key($order)]);
+            }
         } else if (isset($this->order)) {
             $order = $this->order;
             $this->db->order_by(key($order), $order[key($order)]);

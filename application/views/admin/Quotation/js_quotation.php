@@ -425,13 +425,6 @@ function build_action_buttons(quotation) {
             </button>`;
     }
     
-    // Set winner button
-    if (quotation.technical_score && quotation.financial_score && !quotation.is_winner) {
-        buttons += `
-            <button type="button" class="btn btn-success" onclick="set_winner(${quotation.id_quotation})" data-toggle="tooltip" title="Tetapkan sebagai Pemenang">
-                <i class="fe-award"></i> Set Winner
-            </button>`;
-    }
     
     // Print/Export button
     buttons += `
@@ -605,67 +598,6 @@ function evaluate_quotation(id_quotation) {
     });
 }
 
-/**
- * Set quotation as winner
- */
-function set_winner(id_quotation) {
-    Swal.fire({
-        title: 'Konfirmasi',
-        text: 'Apakah Anda yakin ingin menetapkan quotation ini sebagai pemenang?',
-        icon: 'question',
-        showCancelButton: true,
-        confirmButtonColor: '#28a745',
-        cancelButtonColor: '#6c757d',
-        confirmButtonText: '<i class="fe-check"></i> Ya, Tetapkan',
-        cancelButtonText: '<i class="fe-x"></i> Batal'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.ajax({
-                url: base_url + 'quotation/set_winner',
-                type: 'POST',
-                data: { id_quotation: id_quotation },
-                dataType: 'json',
-                beforeSend: function() {
-                    Swal.fire({
-                        title: 'Memproses...',
-                        text: 'Sedang menetapkan pemenang',
-                        allowOutsideClick: false,
-                        showConfirmButton: false,
-                        willOpen: () => {
-                            Swal.showLoading();
-                        }
-                    });
-                },
-                success: function(response) {
-                    if (response.status === 'success') {
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Berhasil!',
-                            text: response.message,
-                            timer: 2000,
-                            showConfirmButton: false
-                        });
-                        $('#table').DataTable().ajax.reload(null, false);
-                        $('#modal_quotation_detail').modal('hide');
-                    } else {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Gagal!',
-                            text: response.message
-                        });
-                    }
-                },
-                error: function(xhr, status, error) {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error!',
-                        text: 'Terjadi kesalahan: ' + error
-                    });
-                }
-            });
-        }
-    });
-}
 
 /**
  * Additional action functions

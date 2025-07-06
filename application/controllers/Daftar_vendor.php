@@ -31,9 +31,10 @@ class Daftar_vendor extends CI_Controller
 
     public function ajax_list()
     {
-        $list = $this->M_DaftarVendor->get_datatables();
-        $data = array();
-        $no = $_POST['start'];
+        try {
+            $list = $this->M_DaftarVendor->get_datatables();
+            $data = array();
+            $no = isset($_POST['start']) ? $_POST['start'] : 0;
 
         foreach ($list as $vendor) {
             $no++;
@@ -84,14 +85,29 @@ class Daftar_vendor extends CI_Controller
             $data[] = $row;
         }
 
-        $output = array(
-            "draw" => $_POST['draw'],
-            "recordsTotal" => $this->M_DaftarVendor->count_all(),
-            "recordsFiltered" => $this->M_DaftarVendor->count_filtered(),
-            "data" => $data,
-        );
+            $output = array(
+                "draw" => isset($_POST['draw']) ? $_POST['draw'] : 1,
+                "recordsTotal" => $this->M_DaftarVendor->count_all(),
+                "recordsFiltered" => $this->M_DaftarVendor->count_filtered(),
+                "data" => $data,
+            );
 
-        echo json_encode($output);
+            echo json_encode($output);
+        } catch (Exception $e) {
+            // Log error
+            log_message('error', 'Daftar_vendor ajax_list error: ' . $e->getMessage());
+            
+            // Return error response
+            $output = array(
+                "draw" => isset($_POST['draw']) ? $_POST['draw'] : 1,
+                "recordsTotal" => 0,
+                "recordsFiltered" => 0,
+                "data" => array(),
+                "error" => "Terjadi kesalahan saat memuat data vendor: " . $e->getMessage()
+            );
+
+            echo json_encode($output);
+        }
     }
 
     public function approve($id)
