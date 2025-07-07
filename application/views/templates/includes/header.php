@@ -48,5 +48,13 @@
 
         <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
 
+        <style>
+        /* Ensure hamburger button is clickable */
+        .button-menu-mobile {
+            position: relative;
+            z-index: 1000;
+            cursor: pointer;
+        }
+        </style>
 
     </head>

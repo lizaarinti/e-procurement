@@ -216,6 +216,24 @@
                 </div>
 
             <?php elseif (isset($role_type) && $role_type == 'vendor'): ?>
+                <!-- VENDOR REGISTRATION STATUS CHECK -->
+                <?php if (isset($registration_pending) && $registration_pending): ?>
+                    <div class="col-md-12">
+                        <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                            <h4 class="alert-heading"><i class="fas fa-hourglass-half"></i> Akun Vendor Belum Disetujui</h4>
+                            <p>Registrasi vendor Anda masih dalam status <strong><?= ucfirst($registration_status) ?></strong> dan sedang menunggu persetujuan dari admin.</p>
+                            <hr>
+                            <p class="mb-0">
+                                <strong>Status:</strong> <?= ucfirst($registration_status) ?><br>
+                                <?php if (!empty($rejection_reason)): ?>
+                                    <strong>Alasan:</strong> <?= $rejection_reason ?><br>
+                                <?php endif; ?>
+                                <small class="text-muted">Silakan tunggu atau hubungi admin untuk informasi lebih lanjut.</small>
+                            </p>
+                        </div>
+                    </div>
+                <?php endif; ?>
+
                 <!-- VENDOR STATISTICS -->
                 <div class="col-md-6">
                     <div class="card">
@@ -453,32 +471,52 @@
 
                 <?php elseif (isset($role_type) && $role_type == 'vendor'): ?>
                     <!-- VENDOR RECENT ACTIVITIES -->
-                    <div class="row">
-                        <div class="col-md-6">
-                            <h6>Tender Yang Dimenangkan</h6>
-                            <?php if (isset($my_won_tenders) && !empty($my_won_tenders)): ?>
-                                <div class="table-responsive">
-                                    <table class="table table-sm">
-                                        <thead>
-                                            <tr>
-                                                <th>No. Tender</th>
-                                                <th>Judul Tender</th>
-                                                <th>Nilai Menang</th>
-                                                <th>Tanggal</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <?php foreach ($my_won_tenders as $tender): ?>
+                    <?php if (isset($registration_pending) && $registration_pending): ?>
+                        <!-- Vendor belum disetujui -->
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="alert alert-info">
+                                    <h6><i class="fas fa-info-circle"></i> Akses Terbatas</h6>
+                                    <p>Akun vendor Anda belum disetujui admin. Fitur tender dan proposal belum dapat diakses.</p>
+                                    <p class="mb-0">
+                                        <strong>Yang bisa dilakukan saat ini:</strong>
+                                        <ul class="mb-0">
+                                            <li>Melengkapi profil vendor</li>
+                                            <li>Mengupload dokumen yang diperlukan</li>
+                                            <li>Menunggu konfirmasi dari admin</li>
+                                        </ul>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    <?php else: ?>
+                        <!-- Vendor sudah disetujui -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>Tender Yang Dimenangkan</h6>
+                                <?php if (isset($my_won_tenders) && !empty($my_won_tenders)): ?>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm">
+                                            <thead>
                                                 <tr>
-                                                    <td><?= $tender->tender_number ?? 'N/A' ?></td>
-                                                    <td>
-                                                        <small><?= character_limiter($tender->tender_title ?? 'Tender', 30) ?></small>
-                                                    </td>
-                                                    <td>
-                                                        <strong class="text-success">
-                                                            Rp <?= number_format($tender->total_price ?? 0, 0, ',', '.') ?>
-                                                        </strong>
-                                                    </td>
+                                                    <th>No. Tender</th>
+                                                    <th>Judul Tender</th>
+                                                    <th>Nilai Menang</th>
+                                                    <th>Tanggal</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <?php foreach ($my_won_tenders as $tender): ?>
+                                                    <tr>
+                                                        <td><?= $tender->tender_number ?? 'N/A' ?></td>
+                                                        <td>
+                                                            <small><?= character_limiter($tender->tender_title ?? 'Tender', 30) ?></small>
+                                                        </td>
+                                                        <td>
+                                                            <strong class="text-success">
+                                                                Rp <?= number_format($tender->total_price ?? 0, 0, ',', '.') ?>
+                                                            </strong>
+                                                        </td>
                                                     <td>
                                                         <small><?= date('d/m/Y', strtotime($tender->awarded_date ?? date('Y-m-d'))) ?></small>
                                                     </td>
@@ -534,6 +572,7 @@
                             <?php endif; ?>
                         </div>
                     </div>
+                    <?php endif; // End registration_pending check ?>
 
                 <?php else: ?>
                     <!-- DEFAULT CONTENT -->

@@ -1,3 +1,59 @@
+<style>
+/* Button Animation Effects */
+.btn-hover-effect {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0, 123, 255, 0.3);
+    transition: all 0.3s ease;
+}
+
+.btn-click-effect {
+    transform: scale(0.95);
+    transition: transform 0.1s ease;
+}
+
+/* Enhanced Send Message Button */
+[data-target="#sendMessageModal"] {
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+[data-target="#sendMessageModal"]:before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: width 0.6s, height 0.6s;
+}
+
+[data-target="#sendMessageModal"]:hover:before {
+    width: 300px;
+    height: 300px;
+}
+
+/* Pulse animation for urgent messages */
+.btn-primary.urgent-pulse {
+    animation: urgentPulse 1.5s infinite;
+}
+
+@keyframes urgentPulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(220, 53, 69, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(220, 53, 69, 0);
+    }
+}
+</style>
+
 <!-- Page Header -->
 <div class="row">
     <div class="col-12">
@@ -123,7 +179,7 @@
                         </button>
                     <?php endif; ?>
 
-                    <button class="btn btn-primary" onclick="sendRoundMessage()">
+                    <button class="btn btn-primary" data-toggle="modal" data-target="#sendMessageModal">
                         <i class="fas fa-envelope"></i> Send Message
                     </button>
                     <button class="btn btn-secondary" onclick="exportRoundData()">
@@ -321,7 +377,7 @@
                 <!-- Messages will be loaded here -->
             </div>
             <div class="card-footer">
-                <button class="btn btn-sm btn-primary btn-block" onclick="sendRoundMessage()">
+                <button class="btn btn-sm btn-primary btn-block" data-toggle="modal" data-target="#sendMessageModal">
                     <i class="fas fa-envelope"></i> Send Message
                 </button>
             </div>
@@ -768,4 +824,33 @@
     function exportRoundData() {
         window.location.href = '<?= base_url('tender_negotiation/export_round_data/' . $round->id_round) ?>';
     }
+    
+    // Function for modal compatibility
+    function loadMessages() {
+        loadRoundMessages();
+    }
+    
+    // Add loading effect to send message buttons
+    $(document).ready(function() {
+        // Add hover effect to send message buttons
+        $('[data-target="#sendMessageModal"]').hover(
+            function() {
+                $(this).addClass('btn-hover-effect');
+            },
+            function() {
+                $(this).removeClass('btn-hover-effect');
+            }
+        );
+        
+        // Add click animation
+        $('[data-target="#sendMessageModal"]').on('click', function() {
+            $(this).addClass('btn-click-effect');
+            setTimeout(() => {
+                $(this).removeClass('btn-click-effect');
+            }, 200);
+        });
+    });
 </script>
+
+<!-- Send Message Modal -->
+<?php $this->load->view('admin/negotiation/modals/send_message_modal') ?>

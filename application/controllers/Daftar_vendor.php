@@ -110,54 +110,132 @@ class Daftar_vendor extends CI_Controller
         }
     }
 
-    public function approve($id)
+    public function approve_vendor($id)
     {
-        $data = array(
-            'registration_status' => 'active',
-            'approved_by' => $this->session->userdata('id_user'), // atau sesuaikan dengan session
-            'approved_date' => date('Y-m-d H:i:s'),
-            'rejection_reason' => null // clear rejection reason
-        );
-
-        $update = $this->M_DaftarVendor->update($id, $data);
-
-        if ($update) {
+        
+        // Cek permission
+        if (!in_array($this->session->userdata('role_id'), [1, 2, 3])) {
             $response = array(
-                'status' => true,
-                'message' => 'Vendor berhasil di-approve'
+                'status' => 'error',
+                'message' => 'Tidak memiliki permission'
             );
-        } else {
+            echo json_encode($response);
+            return;
+        }
+
+        header('Content-Type: application/json');
+
+        try {
+            $vendor = $this->M_DaftarVendor->get_by_id($id);
+
+            if (!$vendor) {
+                $response = array(
+                    'status' => 'error',
+                    'message' => 'Vendor tidak ditemukan'
+                );
+            } else if ($vendor->registration_status !== 'pending') {
+                $response = array(
+                    'status' => 'error',
+                    'message' => 'Vendor sudah diproses sebelumnya'
+                );
+            } else {
+                $data = array(
+                    'registration_status' => 'active',
+                    'approved_by' => $this->session->userdata('user_id'),
+                    'approved_date' => date('Y-m-d H:i:s'),
+                    'rejection_reason' => null // clear rejection reason
+                );
+
+                $update = $this->M_DaftarVendor->update($id, $data);
+
+                if ($update) {
+                    $response = array(
+                        'status' => 'success',
+                        'message' => 'Vendor berhasil disetujui'
+                    );
+                } else {
+                    $response = array(
+                        'status' => 'error',
+                        'message' => 'Gagal menyetujui vendor'
+                    );
+                }
+            }
+        } catch (Exception $e) {
+            log_message('error', 'Approve vendor error: ' . $e->getMessage());
             $response = array(
-                'status' => false,
-                'message' => 'Gagal approve vendor'
+                'status' => 'error',
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
             );
         }
 
         echo json_encode($response);
     }
 
-    public function reject($id)
+    public function reject_vendor($id)
     {
-        $rejection_reason = $this->input->post('rejection_reason');
-
-        $data = array(
-            'registration_status' => 'rejected',
-            'approved_by' => $this->session->userdata('id_user'), // atau sesuaikan dengan session
-            'approved_date' => date('Y-m-d H:i:s'),
-            'rejection_reason' => $rejection_reason
-        );
-
-        $update = $this->M_DaftarVendor->update($id, $data);
-
-        if ($update) {
+        
+        // Cek permission
+        if (!in_array($this->session->userdata('role_id'), [1, 2, 3])) {
             $response = array(
-                'status' => true,
-                'message' => 'Vendor berhasil di-reject'
+                'status' => 'error',
+                'message' => 'Tidak memiliki permission'
             );
-        } else {
+            echo json_encode($response);
+            return;
+        }
+
+        header('Content-Type: application/json');
+
+        try {
+            $this->form_validation->set_rules('rejection_reason', 'Alasan Penolakan', 'required');
+
+            if ($this->form_validation->run() == FALSE) {
+                $response = array(
+                    'status' => 'error',
+                    'message' => 'Alasan penolakan harus diisi'
+                );
+            } else {
+                $vendor = $this->M_DaftarVendor->get_by_id($id);
+
+                if (!$vendor) {
+                    $response = array(
+                        'status' => 'error',
+                        'message' => 'Vendor tidak ditemukan'
+                    );
+                } else if ($vendor->registration_status !== 'pending') {
+                    $response = array(
+                        'status' => 'error',
+                        'message' => 'Vendor sudah diproses sebelumnya'
+                    );
+                } else {
+                    $rejection_reason = $this->input->post('rejection_reason');
+
+                    $data = array(
+                        'registration_status' => 'rejected',
+                        'approved_by' => $this->session->userdata('user_id'),
+                        'approved_date' => date('Y-m-d H:i:s'),
+                        'rejection_reason' => $rejection_reason
+                    );
+
+                    $update = $this->M_DaftarVendor->update($id, $data);
+
+                    if ($update) {
+                        $response = array(
+                            'status' => 'success',
+                            'message' => 'Vendor berhasil ditolak'
+                        );
+                    } else {
+                        $response = array(
+                            'status' => 'error',
+                            'message' => 'Gagal menolak vendor'
+                        );
+                    }
+                }
+            }
+        } catch (Exception $e) {
             $response = array(
-                'status' => false,
-                'message' => 'Gagal reject vendor'
+                'status' => 'error',
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
             );
         }
 
@@ -290,135 +368,6 @@ class Daftar_vendor extends CI_Controller
         force_download($file_name, file_get_contents($file_path));
     }
 
-    /**
-     * Approve vendor - untuk admin
-     */
-    public function approve_vendor($id_vendor)
-    {
-        // Cek permission
-        if (!in_array($this->session->userdata('role_id'), [1, 2, 3])) {
-            $response = array(
-                'status' => 'error',
-                'message' => 'Tidak memiliki permission'
-            );
-            echo json_encode($response);
-            return;
-        }
-
-        header('Content-Type: application/json');
-
-        try {
-            $vendor = $this->M_DaftarVendor->get_by_id($id_vendor);
-
-            if (!$vendor) {
-                $response = array(
-                    'status' => 'error',
-                    'message' => 'Vendor tidak ditemukan'
-                );
-            } else if ($vendor->registration_status !== 'pending') {
-                $response = array(
-                    'status' => 'error',
-                    'message' => 'Vendor sudah diproses sebelumnya'
-                );
-            } else {
-                // Load model vendor
-                $this->load->model('M_vendor');
-
-                // Approve vendor
-                $approved = $this->M_vendor->approve_vendor($id_vendor, $this->session->userdata('user_id'));
-
-                if ($approved) {
-                    // Optional: Send email notification
-                    // $this->_send_approval_notification($vendor, 'approved');
-
-                    $response = array(
-                        'status' => 'success',
-                        'message' => 'Vendor berhasil diapprove'
-                    );
-                } else {
-                    $response = array(
-                        'status' => 'error',
-                        'message' => 'Gagal mengapprove vendor'
-                    );
-                }
-            }
-        } catch (Exception $e) {
-            $response = array(
-                'status' => 'error',
-                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
-            );
-        }
-
-        echo json_encode($response);
-    }
-
-    /**
-     * Reject vendor - untuk admin
-     */
-    public function reject_vendor($id_vendor)
-    {
-        // Cek permission
-        if (!in_array($this->session->userdata('role_id'), [1, 2, 3])) {
-            $response = array(
-                'status' => 'error',
-                'message' => 'Tidak memiliki permission'
-            );
-            echo json_encode($response);
-            return;
-        }
-
-        header('Content-Type: application/json');
-
-        try {
-            $this->form_validation->set_rules('rejection_reason', 'Alasan Penolakan', 'required');
-
-            if ($this->form_validation->run() == FALSE) {
-                $response = array(
-                    'status' => 'error',
-                    'message' => validation_errors()
-                );
-            } else {
-                $vendor = $this->M_DaftarVendor->get_by_id($id_vendor);
-
-                if (!$vendor) {
-                    $response = array(
-                        'status' => 'error',
-                        'message' => 'Vendor tidak ditemukan'
-                    );
-                } else {
-                    // Load model vendor
-                    $this->load->model('M_vendor');
-
-                    $rejection_reason = $this->input->post('rejection_reason');
-
-                    // Reject vendor
-                    $rejected = $this->M_vendor->reject_vendor($id_vendor, $rejection_reason, $this->session->userdata('user_id'));
-
-                    if ($rejected) {
-                        // Optional: Send email notification
-                        // $this->_send_approval_notification($vendor, 'rejected', $rejection_reason);
-
-                        $response = array(
-                            'status' => 'success',
-                            'message' => 'Vendor berhasil ditolak'
-                        );
-                    } else {
-                        $response = array(
-                            'status' => 'error',
-                            'message' => 'Gagal menolak vendor'
-                        );
-                    }
-                }
-            }
-        } catch (Exception $e) {
-            $response = array(
-                'status' => 'error',
-                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
-            );
-        }
-
-        echo json_encode($response);
-    }
 
     /**
      * Private: Send notification email (optional)

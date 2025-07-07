@@ -261,10 +261,8 @@
         </div>
     </div>
 
-    <!-- jQuery -->
-    <script src="<?= base_url('templates/') ?>assets/js/jquery.min.js"></script>
-    <!-- Bootstrap JS -->
-    <script src="<?= base_url('templates/') ?>assets/js/bootstrap.bundle.min.js"></script>
+    <!-- Vendor js (includes jQuery and Bootstrap) -->
+    <script src="<?= base_url('templates/') ?>assets/js/vendor.min.js"></script>
     <!-- App js -->
     <script src="<?= base_url('templates/') ?>assets/js/app.min.js"></script>
     
@@ -409,6 +407,5 @@
         });
     </script>
 
-<?php $this->load->view('templates/includes/footer') ?>
 </body>
 </html>

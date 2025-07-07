@@ -2,7 +2,7 @@
 <div class="modal fade" id="createRoundModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
-            <form id="createRoundForm">
+            <form id="createRoundForm" method="post" action="#" onsubmit="return false;">
                 <div class="modal-header">
                     <h4 class="modal-title">Create New Round</h4>
                     <button type="button" class="close" data-dismiss="modal">&times;</button>
@@ -97,40 +97,11 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Create Round</button>
+                    <button type="button" class="btn btn-primary" id="createRoundSubmitBtn">Create Round</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<script>
-$('#createRoundForm').submit(function(e) {
-    e.preventDefault();
-    
-    var formData = $(this).serialize();
-    
-    $.ajax({
-        url: '<?= base_url('tender_negotiation/create_round') ?>',
-        type: 'POST',
-        data: formData,
-        dataType: 'json',
-        success: function(response) {
-            if (response && response.status) {
-                Swal.fire('Success', response.message, 'success').then((result) => {
-                    if (result.value === true || result.isConfirmed) {
-                        $('#createRoundModal').modal('hide');
-                        $('#createRoundForm')[0].reset();
-                        location.reload();
-                    }
-                });
-            } else {
-                Swal.fire('Error', response.message || 'Unknown error', 'error');
-            }
-        },
-        error: function(xhr, status, error) {
-            Swal.fire('Error', 'Failed to create round: ' + error, 'error');
-        }
-    });
-});
-</script>
+<!-- Script moved to detail_negotiation.php for proper timing -->

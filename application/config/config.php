@@ -536,4 +536,4 @@ $config['proxy_ips'] = '';
 |
 */
 $config['log_path'] = APPPATH . 'logs/';
-$config['log_threshold'] = 1;
+$config['log_threshold'] = 4;

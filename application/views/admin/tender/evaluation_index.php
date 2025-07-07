@@ -92,7 +92,7 @@
                         <h3 class="my-2 py-1">
                             <?php
                             $pending = array_filter($tenders, function ($tender) {
-                                return $tender->status === 'active';
+                                return in_array($tender->status, ['active', 'evaluation']);
                             });
                             echo count($pending);
                             ?>
@@ -218,6 +218,8 @@
                                         <td class="text-center">
                                             <?php if ($tender->status === 'evaluated'): ?>
                                                 <span class="badge badge-success">Evaluated</span>
+                                            <?php elseif ($tender->status === 'evaluation'): ?>
+                                                <span class="badge badge-warning">Ready for Evaluation</span>
                                             <?php elseif ($tender->status === 'active'): ?>
                                                 <span class="badge badge-warning">Pending</span>
                                             <?php else: ?>

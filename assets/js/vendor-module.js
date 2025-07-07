@@ -335,55 +335,156 @@ function loadVendorDocuments(vendorId) {
 }
 
 function approve_vendor(id) {
-    if (confirm('Apakah Anda yakin ingin menyetujui vendor ini?')) {
-        var config = VendorModule.getConfig();
-        
-        $.ajax({
-            url: config.baseUrl + config.endpoints.approve + id,
-            type: 'POST',
-            dataType: 'json',
-            success: function(response) {
-                if (response.status === 'success') {
-                    showAlert('success', response.message || 'Vendor berhasil disetujui');
-                    VendorModule.reload();
-                } else {
-                    showAlert('danger', response.message || 'Gagal menyetujui vendor');
+        Swal.fire({
+            title: 'Konfirmasi Approval',
+            text: 'Apakah Anda yakin ingin menyetujui vendor ini?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#28a745',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: '<i class="fas fa-check"></i> Ya, Setujui',
+            cancelButtonText: '<i class="fas fa-times"></i> Batal',
+            reverseButtons: true
+        }).then((result) => {
+            // Support both old and new SweetAlert2 versions
+            if (result.value === true || result.isConfirmed) {
+                var config = VendorModule.getConfig();
+                
+                // Show loading
+                Swal.fire({
+                title: 'Memproses...',
+                text: 'Mohon tunggu sebentar',
+                icon: 'info',
+                allowOutsideClick: false,
+                showConfirmButton: false,
+                didOpen: () => {
+                    Swal.showLoading();
                 }
-            },
-            error: function(xhr, status, error) {
-                showAlert('danger', 'Terjadi kesalahan saat menyetujui vendor');
-                console.error('Error approving vendor:', error);
-            }
+            });
+            
+            
+            $.ajax({
+                url: config.baseUrl + config.endpoints.approve + id,
+                type: 'POST',
+                dataType: 'json',
+                success: function(response) {
+                    Swal.close();
+                    if (response.status === 'success') {
+                        Swal.fire({
+                            title: 'Berhasil!',
+                            text: response.message || 'Vendor berhasil disetujui',
+                            icon: 'success',
+                            confirmButtonText: 'OK'
+                        });
+                        VendorModule.reload();
+                    } else {
+                        Swal.fire({
+                            title: 'Gagal!',
+                            text: response.message || 'Gagal menyetujui vendor',
+                            icon: 'error',
+                            confirmButtonText: 'OK'
+                        });
+                    }
+                },
+                error: function(xhr, status, error) {
+                    Swal.close();
+                    Swal.fire({
+                        title: 'Error!',
+                        text: 'Terjadi kesalahan saat menyetujui vendor',
+                        icon: 'error',
+                        confirmButtonText: 'OK'
+                    });
+                    console.error('Error approving vendor:', error);
+                }
+            });
+            } // End if (result.isConfirmed)
         });
-    }
 }
 
 function reject_vendor(id) {
-    var reason = prompt('Masukkan alasan penolakan:');
-    if (reason && reason.trim() !== '') {
-        var config = VendorModule.getConfig();
-        
-        $.ajax({
-            url: config.baseUrl + config.endpoints.reject + id,
-            type: 'POST',
-            data: {
-                rejection_reason: reason.trim()
+    
+    try {
+        Swal.fire({
+            title: 'Konfirmasi Penolakan',
+            text: 'Apakah Anda yakin ingin menolak vendor ini?',
+            icon: 'warning',
+            input: 'textarea',
+            inputLabel: 'Alasan Penolakan',
+            inputPlaceholder: 'Masukkan alasan penolakan vendor...',
+            inputAttributes: {
+                'aria-label': 'Masukkan alasan penolakan'
             },
-            dataType: 'json',
-            success: function(response) {
-                if (response.status === 'success') {
-                    showAlert('success', response.message || 'Vendor berhasil ditolak');
-                    VendorModule.reload();
-                } else {
-                    showAlert('danger', response.message || 'Gagal menolak vendor');
+            showCancelButton: true,
+            confirmButtonColor: '#dc3545',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: '<i class="fas fa-times"></i> Ya, Tolak',
+            cancelButtonText: '<i class="fas fa-arrow-left"></i> Batal',
+            reverseButtons: true,
+            inputValidator: (value) => {
+                if (!value || value.trim() === '') {
+                    return 'Alasan penolakan harus diisi!';
                 }
-            },
-            error: function(xhr, status, error) {
-                showAlert('danger', 'Terjadi kesalahan saat menolak vendor');
-                console.error('Error rejecting vendor:', error);
+                if (value.trim().length < 10) {
+                    return 'Alasan penolakan minimal 10 karakter!';
+                }
             }
+        }).then((result) => {
+            // Support both old and new SweetAlert2 versions
+            if ((result.value && result.value !== '') || (result.isConfirmed && result.value)) {
+                var config = VendorModule.getConfig();
+                
+                // Show loading
+                Swal.fire({
+                title: 'Memproses...',
+                text: 'Mohon tunggu sebentar',
+                icon: 'info',
+                allowOutsideClick: false,
+                showConfirmButton: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+            
+            
+            $.ajax({
+                url: config.baseUrl + config.endpoints.reject + id,
+                type: 'POST',
+                data: {
+                    rejection_reason: result.value.trim()
+                },
+                dataType: 'json',
+                success: function(response) {
+                    Swal.close();
+                    if (response.status === 'success') {
+                        Swal.fire({
+                            title: 'Berhasil!',
+                            text: response.message || 'Vendor berhasil ditolak',
+                            icon: 'success',
+                            confirmButtonText: 'OK'
+                        });
+                        VendorModule.reload();
+                    } else {
+                        Swal.fire({
+                            title: 'Gagal!',
+                            text: response.message || 'Gagal menolak vendor',
+                            icon: 'error',
+                            confirmButtonText: 'OK'
+                        });
+                    }
+                },
+                error: function(xhr, status, error) {
+                    Swal.close();
+                    Swal.fire({
+                        title: 'Error!',
+                        text: 'Terjadi kesalahan saat menolak vendor',
+                        icon: 'error',
+                        confirmButtonText: 'OK'
+                    });
+                    console.error('Error rejecting vendor:', error);
+                }
+            });
+            } // End if (result.isConfirmed)
         });
-    }
 }
 
 // Helper functions

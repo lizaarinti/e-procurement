@@ -671,4 +671,76 @@ class Admin_tender extends CI_Controller
             ]);
         }
     }
+
+    /**
+     * Finish tender now - set submission deadline to current time and change status to evaluation
+     */
+    public function finish_now()
+    {
+        header('Content-Type: application/json');
+
+        $id_tender = $this->input->post('id_tender');
+
+        // Validation
+        if (!$id_tender) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'ID tender tidak ditemukan'
+            ]);
+            return;
+        }
+
+        $tender = $this->M_tender->get_by_id($id_tender);
+        if (!$tender) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Tender tidak ditemukan'
+            ]);
+            return;
+        }
+
+        // Check if tender status allows finishing
+        if (in_array($tender->status, ['awarded', 'cancelled', 'evaluation'])) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Tender tidak dapat diselesaikan dalam status ' . ucfirst($tender->status)
+            ]);
+            return;
+        }
+
+        // Check minimum quotation requirement (2 vendors)
+        $this->load->model('M_Quotation');
+        $quotation_count = $this->M_Quotation->count_quotations_by_tender($id_tender);
+        
+        if ($quotation_count < 2) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Minimal 2 vendor harus sudah submit quotation. Saat ini hanya ada ' . $quotation_count . ' quotation.'
+            ]);
+            return;
+        }
+
+        // Update tender - set submission deadline to now and change status to evaluation
+        $update_data = [
+            'submission_deadline' => date('Y-m-d H:i:s'),
+            'status' => 'evaluation',
+            'updated_at' => date('Y-m-d H:i:s')
+        ];
+
+        $updated = $this->M_tender->update($id_tender, $update_data);
+
+        if ($updated) {
+            echo json_encode([
+                'status' => 'success',
+                'message' => 'Tender berhasil diselesaikan dengan ' . $quotation_count . ' quotation. Status berubah ke Evaluasi.',
+                'new_status' => 'evaluation',
+                'quotation_count' => $quotation_count
+            ]);
+        } else {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Gagal menyelesaikan tender'
+            ]);
+        }
+    }
 }

@@ -120,26 +120,84 @@ $('#setWinnerForm').submit(function(e) {
     
     var formData = $(this).serialize();
     
+    // Show enhanced loading animation
+    Swal.fire({
+        title: '🏆 Setting Winner...',
+        html: `
+            <div class="winner-loading-content">
+                <div class="winner-spinner">
+                    <div class="spinner-border text-warning mb-3" style="width: 3rem; height: 3rem;"></div>
+                </div>
+                <div class="winner-steps">
+                    <div class="step active" id="winner-step1">
+                        <i class="fa fa-trophy text-warning"></i> Selecting Winner
+                    </div>
+                    <div class="step" id="winner-step2">
+                        <i class="fa fa-envelope"></i> Sending Notifications
+                    </div>
+                    <div class="step" id="winner-step3">
+                        <i class="fa fa-check-circle"></i> Finalizing Results
+                    </div>
+                </div>
+                <div class="progress mt-3" style="height: 8px;">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-warning" 
+                         style="width: 33%" id="winner-progress"></div>
+                </div>
+                <small class="text-muted mt-2 d-block" id="winner-status">
+                    Processing winner selection...
+                </small>
+            </div>
+        `,
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        showConfirmButton: false
+    });
+    
+    // Animate steps
+    setTimeout(() => {
+        $('#winner-step2').addClass('active');
+        $('#winner-progress').css('width', '66%');
+        $('#winner-status').text('Sending winner notification emails...');
+    }, 1000);
+    
+    setTimeout(() => {
+        $('#winner-step3').addClass('active');
+        $('#winner-progress').css('width', '100%');
+        $('#winner-status').text('Finalizing winner announcement...');
+    }, 2000);
+    
     $.ajax({
         url: '<?= base_url('tender_negotiation/set_winner') ?>',
         type: 'POST',
         data: formData,
         dataType: 'json',
         success: function(response) {
-            if (response && response.status) {
-                Swal.fire('Success', response.message, 'success').then((result) => {
-                    if (result.value === true || result.isConfirmed) {
-                        $('#setWinnerModal').modal('hide');
-                        $('#setWinnerForm')[0].reset();
-                        location.reload();
-                    }
-                });
-            } else {
-                Swal.fire('Error', response.message || 'Unknown error', 'error');
-            }
+            setTimeout(() => {
+                if (response && response.status) {
+                    Swal.fire({
+                        title: '🎉 Winner Set Successfully!',
+                        text: 'All vendors have been notified of the results.',
+                        icon: 'success',
+                        confirmButtonText: 'Continue',
+                        showClass: {
+                            popup: 'animate__animated animate__bounceIn'
+                        }
+                    }).then((result) => {
+                        if (result.value === true || result.isConfirmed) {
+                            $('#setWinnerModal').modal('hide');
+                            $('#setWinnerForm')[0].reset();
+                            location.reload();
+                        }
+                    });
+                } else {
+                    Swal.fire('Error', response.message || 'Unknown error', 'error');
+                }
+            }, 500);
         },
         error: function(xhr, status, error) {
-            Swal.fire('Error', 'Failed to set winner: ' + error, 'error');
+            setTimeout(() => {
+                Swal.fire('Error', 'Failed to set winner: ' + error, 'error');
+            }, 500);
         }
     });
 });

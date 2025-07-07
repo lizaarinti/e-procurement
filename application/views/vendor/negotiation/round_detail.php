@@ -396,7 +396,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 function setupFormHandlers(form, saveBtn) {
-    // Function to submit the form
+    // Function to submit the form with attractive loading animations
     function submitForm() {
         const formData = new FormData(form);
         
@@ -423,49 +423,223 @@ function setupFormHandlers(form, saveBtn) {
             }
         }
         
+        // Show attractive loading animation
+        showSubmissionLoading();
+        
         // Use XMLHttpRequest for better compatibility
         const xhr = new XMLHttpRequest();
         xhr.open('POST', '<?= base_url('vendor_negotiation/submit_response') ?>', true);
         
+        // Track upload progress for visual feedback
+        xhr.upload.addEventListener('progress', function(e) {
+            if (e.lengthComputable) {
+                const percentComplete = (e.loaded / e.total) * 100;
+                updateProgressBar(percentComplete);
+            }
+        });
+        
         xhr.onreadystatechange = function() {
             if (xhr.readyState === 4) {
+                // Hide loading animation first
+                hideSubmissionLoading();
+                
                 if (xhr.status === 200) {
                     try {
                         const result = JSON.parse(xhr.responseText);
                         if (result.status) {
-                            if (typeof Swal !== 'undefined') {
-                                Swal.fire('Success', result.message, 'success').then(() => {
-                                    location.reload();
-                                });
-                            } else {
-                                alert('Success: ' + result.message);
-                                location.reload();
-                            }
+                            // Show success animation
+                            showSuccessAnimation(result.message);
                         } else {
-                            if (typeof Swal !== 'undefined') {
-                                Swal.fire('Error', result.message, 'error');
-                            } else {
-                                alert('Error: ' + result.message);
-                            }
+                            showErrorAnimation(result.message);
                         }
                     } catch (e) {
-                        if (typeof Swal !== 'undefined') {
-                            Swal.fire('Error', 'Invalid response from server', 'error');
-                        } else {
-                            alert('Error: Invalid response from server');
-                        }
+                        showErrorAnimation('Invalid response from server');
                     }
                 } else {
-                    if (typeof Swal !== 'undefined') {
-                        Swal.fire('Error', 'Failed to save response. Please try again.', 'error');
-                    } else {
-                        alert('Error: Failed to save response. Please try again.');
-                    }
+                    showErrorAnimation('Failed to save response. Please try again.');
                 }
             }
         };
         
         xhr.send(formData);
+    }
+    
+    // Show attractive loading animation
+    function showSubmissionLoading() {
+        // Disable the submit button with loading state
+        saveBtn.disabled = true;
+        const originalButtonText = saveBtn.innerHTML;
+        saveBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i>Submitting...';
+        saveBtn.classList.add('btn-loading');
+        
+        // Check if form is final submission
+        const finalSubmission = document.querySelector('input[name="is_final_submission"]');
+        const isSubmittingFinal = finalSubmission && finalSubmission.checked;
+        
+        // Create comprehensive loading overlay
+        const loadingHtml = `
+            <div id="responseLoadingOverlay" class="response-loading-overlay">
+                <div class="loading-content">
+                    <div class="loading-animation">
+                        <div class="spinner-container">
+                            <div class="response-spinner">
+                                <div class="spinner-segment"></div>
+                                <div class="spinner-segment"></div>
+                                <div class="spinner-segment"></div>
+                                <div class="spinner-segment"></div>
+                                <div class="spinner-segment"></div>
+                                <div class="spinner-segment"></div>
+                            </div>
+                        </div>
+                        <div class="loading-icon">
+                            <i class="fa fa-file-text fa-3x text-primary"></i>
+                        </div>
+                    </div>
+                    <div class="loading-text">
+                        <h4 class="text-primary mb-3">
+                            ${isSubmittingFinal ? '📄 Submitting Final Response...' : '💾 Saving Response...'}
+                        </h4>
+                        <div class="progress mb-3" style="height: 12px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" 
+                                 role="progressbar" style="width: 0%" id="uploadProgressBar"></div>
+                        </div>
+                        <div class="status-steps">
+                            <div class="step active" id="step1">
+                                <i class="fa fa-check-circle"></i> Validating Data
+                            </div>
+                            <div class="step" id="step2">
+                                <i class="fa fa-upload"></i> Uploading Files
+                            </div>
+                            <div class="step" id="step3">
+                                <i class="fa fa-database"></i> Saving Response
+                            </div>
+                            ${isSubmittingFinal ? '<div class="step" id="step4"><i class="fa fa-envelope"></i> Sending Notifications</div>' : ''}
+                        </div>
+                        <small class="text-muted mt-3 d-block" id="loadingStatus">
+                            ${isSubmittingFinal ? 'Processing your final submission...' : 'Preparing to save your response...'}
+                        </small>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // Add overlay to form
+        form.style.position = 'relative';
+        form.insertAdjacentHTML('beforeend', loadingHtml);
+        
+        // Start step animation sequence
+        setTimeout(() => {
+            document.getElementById('step2').classList.add('active');
+            document.getElementById('loadingStatus').textContent = 'Uploading files and attachments...';
+        }, 800);
+        
+        setTimeout(() => {
+            document.getElementById('step3').classList.add('active');
+            document.getElementById('loadingStatus').textContent = 'Saving response to database...';
+        }, 1600);
+        
+        if (isSubmittingFinal) {
+            setTimeout(() => {
+                document.getElementById('step4').classList.add('active');
+                document.getElementById('loadingStatus').textContent = 'Sending email notifications...';
+            }, 2400);
+        }
+    }
+    
+    // Update progress bar during upload
+    function updateProgressBar(percentage) {
+        const progressBar = document.getElementById('uploadProgressBar');
+        if (progressBar) {
+            progressBar.style.width = percentage + '%';
+            progressBar.setAttribute('aria-valuenow', percentage);
+        }
+    }
+    
+    // Hide loading animation
+    function hideSubmissionLoading() {
+        const overlay = document.getElementById('responseLoadingOverlay');
+        if (overlay) {
+            overlay.remove();
+        }
+        
+        // Reset button state
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<i class="fa fa-save mr-2"></i>Save Response';
+        saveBtn.classList.remove('btn-loading');
+    }
+    
+    // Show success animation
+    function showSuccessAnimation(message) {
+        const finalSubmission = document.querySelector('input[name="is_final_submission"]');
+        const isSubmittedFinal = finalSubmission && finalSubmission.checked;
+        
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: isSubmittedFinal ? '🎉 Response Submitted Successfully!' : '✅ Response Saved!',
+                text: message,
+                icon: 'success',
+                confirmButtonText: 'Continue',
+                allowOutsideClick: false,
+                customClass: {
+                    popup: 'response-success-popup',
+                    title: 'response-success-title',
+                    content: 'response-success-content'
+                },
+                showClass: {
+                    popup: 'animate__animated animate__bounceIn animate__faster'
+                },
+                hideClass: {
+                    popup: 'animate__animated animate__fadeOut animate__faster'
+                }
+            }).then(() => {
+                // Reload with success animation
+                showPageReloadAnimation();
+                setTimeout(() => {
+                    location.reload();
+                }, 1000);
+            });
+        } else {
+            alert('Success: ' + message);
+            location.reload();
+        }
+    }
+    
+    // Show error animation
+    function showErrorAnimation(message) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: '❌ Submission Failed',
+                text: message,
+                icon: 'error',
+                confirmButtonText: 'Try Again',
+                customClass: {
+                    popup: 'response-error-popup'
+                },
+                showClass: {
+                    popup: 'animate__animated animate__shakeX animate__faster'
+                }
+            });
+        } else {
+            alert('Error: ' + message);
+        }
+    }
+    
+    // Show page reload animation
+    function showPageReloadAnimation() {
+        const reloadHtml = `
+            <div id="pageReloadOverlay" style="
+                position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+                background: rgba(255,255,255,0.9); z-index: 9999; 
+                display: flex; align-items: center; justify-content: center;
+                backdrop-filter: blur(3px);
+            ">
+                <div class="text-center">
+                    <div class="spinner-border text-success mb-3" style="width: 3rem; height: 3rem;"></div>
+                    <h5 class="text-success">Refreshing page...</h5>
+                </div>
+            </div>
+        `;
+        document.body.insertAdjacentHTML('beforeend', reloadHtml);
     }
     
     // Handle button click
@@ -666,3 +840,269 @@ function requestClarification() {
     });
 }
 </script>
+
+<style>
+/* Response Submission Loading Animations */
+.response-loading-overlay {
+    position: absolute !important;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.95);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(2px);
+    border-radius: 8px;
+}
+
+.loading-content {
+    text-align: center;
+    max-width: 400px;
+    padding: 30px;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    border: 1px solid #e3e6f0;
+}
+
+.loading-animation {
+    position: relative;
+    margin-bottom: 30px;
+}
+
+.spinner-container {
+    position: relative;
+    display: inline-block;
+    margin-bottom: 20px;
+}
+
+.response-spinner {
+    width: 60px;
+    height: 60px;
+    position: relative;
+    display: inline-block;
+}
+
+.spinner-segment {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: linear-gradient(45deg, #007bff, #17a2b8);
+    border-radius: 50%;
+    animation: responseSpinnerRotate 1.2s linear infinite;
+}
+
+.spinner-segment:nth-child(1) { top: 5px; left: 50%; margin-left: -4px; animation-delay: 0s; }
+.spinner-segment:nth-child(2) { top: 15px; right: 15px; animation-delay: 0.1s; }
+.spinner-segment:nth-child(3) { top: 50%; right: 5px; margin-top: -4px; animation-delay: 0.2s; }
+.spinner-segment:nth-child(4) { bottom: 15px; right: 15px; animation-delay: 0.3s; }
+.spinner-segment:nth-child(5) { bottom: 5px; left: 50%; margin-left: -4px; animation-delay: 0.4s; }
+.spinner-segment:nth-child(6) { bottom: 15px; left: 15px; animation-delay: 0.5s; }
+
+@keyframes responseSpinnerRotate {
+    0% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.3; transform: scale(0.8); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+.loading-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    animation: pulseIcon 2s ease-in-out infinite;
+}
+
+@keyframes pulseIcon {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+    50% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+}
+
+.loading-text h4 {
+    margin-bottom: 20px;
+    font-weight: 600;
+    animation: fadeInUp 0.5s ease-out;
+}
+
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.progress {
+    background-color: #f8f9fa;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.progress-bar {
+    transition: width 0.3s ease;
+    background: linear-gradient(90deg, #28a745, #20c997, #17a2b8);
+    background-size: 200% 100%;
+    animation: progressGradient 2s ease infinite;
+}
+
+@keyframes progressGradient {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+.status-steps {
+    text-align: left;
+    margin: 20px 0;
+}
+
+.step {
+    display: flex;
+    align-items: center;
+    padding: 8px 0;
+    color: #6c757d;
+    font-size: 14px;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.step.active {
+    color: #28a745;
+    font-weight: 600;
+    transform: translateX(5px);
+}
+
+.step.active i {
+    color: #28a745;
+    animation: checkPulse 0.5s ease-out;
+}
+
+@keyframes checkPulse {
+    0% { transform: scale(0.8); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+.step i {
+    margin-right: 10px;
+    width: 16px;
+    transition: all 0.3s ease;
+}
+
+#loadingStatus {
+    font-style: italic;
+    transition: all 0.3s ease;
+    animation: statusFade 1s ease-in-out infinite alternate;
+}
+
+@keyframes statusFade {
+    from { opacity: 0.7; }
+    to { opacity: 1; }
+}
+
+/* Button loading state */
+.btn-loading {
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-loading::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    animation: buttonShine 1.5s infinite;
+}
+
+@keyframes buttonShine {
+    0% { left: -100%; }
+    100% { left: 100%; }
+}
+
+/* Success Animation Enhancements */
+.response-success-popup {
+    border-radius: 15px !important;
+    border: 3px solid #28a745 !important;
+}
+
+.response-success-title {
+    color: #28a745 !important;
+    font-weight: 700 !important;
+}
+
+.response-success-content {
+    font-size: 16px !important;
+    line-height: 1.5 !important;
+}
+
+.response-error-popup {
+    border-radius: 15px !important;
+    border: 3px solid #dc3545 !important;
+}
+
+/* Additional Animation Classes */
+@keyframes bounceIn {
+    0% { transform: scale(0.3); opacity: 0; }
+    50% { transform: scale(1.05); }
+    70% { transform: scale(0.9); }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes shakeX {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+    20%, 40%, 60%, 80% { transform: translateX(5px); }
+}
+
+@keyframes fadeOut {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .loading-content {
+        max-width: 300px;
+        padding: 20px;
+    }
+    
+    .response-spinner {
+        width: 50px;
+        height: 50px;
+    }
+    
+    .loading-text h4 {
+        font-size: 18px;
+    }
+    
+    .step {
+        font-size: 13px;
+    }
+}
+
+/* Add Animate.css fallback classes if not loaded */
+.animate__animated {
+    animation-duration: 1s;
+    animation-fill-mode: both;
+}
+
+.animate__bounceIn {
+    animation-name: bounceIn;
+}
+
+.animate__shakeX {
+    animation-name: shakeX;
+}
+
+.animate__fadeOut {
+    animation-name: fadeOut;
+}
+
+.animate__faster {
+    animation-duration: 0.5s;
+}
+</style>

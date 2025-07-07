@@ -26,6 +26,7 @@ $route['vendor_negotiation/mark_messages_read/(:any)'] = 'vendor_negotiation/mar
 $route['tender_negotiation'] = 'tender_negotiation/index';
 $route['tender_negotiation/detail/(:any)'] = 'tender_negotiation/detail/$1';
 $route['tender_negotiation/round_detail/(:any)'] = 'tender_negotiation/round_detail/$1';
+$route['tender_negotiation/create_round'] = 'tender_negotiation/create_round';
 $route['tender_negotiation/complete_round/(:any)'] = 'tender_negotiation/complete_round/$1';
 $route['tender_negotiation/extend_deadline/(:any)'] = 'tender_negotiation/extend_deadline/$1';
 $route['tender_negotiation/start/(:any)'] = 'tender_negotiation/start/$1';

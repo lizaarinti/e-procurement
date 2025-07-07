@@ -28,7 +28,10 @@ class M_negotiation_message extends CI_Model
      */
     public function send_message($data)
     {
+        log_message('debug', 'M_negotiation_message::send_message called with data: ' . json_encode($data));
+        
         $message_id = $this->generate_message_id();
+        log_message('debug', 'Generated message ID: ' . $message_id);
         
         $message_data = [
             'id_message' => $message_id,
@@ -46,11 +49,15 @@ class M_negotiation_message extends CI_Model
             'attachments' => json_encode($data['attachments'] ?? []),
             'is_urgent' => $data['is_urgent'] ?? false
         ];
+        
+        log_message('debug', 'Attempting to insert message data: ' . json_encode($message_data));
 
         if ($this->db->insert($this->table, $message_data)) {
+            log_message('info', 'Message inserted successfully with ID: ' . $message_id);
             return $message_id;
         }
         
+        log_message('error', 'Failed to insert message. DB Error: ' . $this->db->error()['message']);
         return false;
     }
 

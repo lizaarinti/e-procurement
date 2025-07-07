@@ -208,6 +208,26 @@
                         </button>
                     </div>
                 </div>
+                
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <div class="alert alert-warning">
+                            <i class="fe-alert-triangle mr-2"></i>
+                            <strong>Selesaikan Tender Sekarang:</strong> Tutup submission tender lebih awal dan langsung mulai evaluasi
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 offset-md-3">
+                        <button type="button" class="btn btn-danger btn-block btn-lg" onclick="finishNow()">
+                            <i class="fe-check-circle mr-1"></i> Selesaikan Tender Sekarang
+                        </button>
+                        <small class="text-muted d-block text-center mt-2">
+                            Minimal 2 vendor harus sudah submit quotation
+                        </small>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -342,5 +362,76 @@ function extendDeadline(days) {
 
     // Trigger change event to update evaluation deadline
     $('#submission_deadline').trigger('change');
+}
+
+// Finish Now function
+function finishNow() {
+    const tenderId = $('input[name="id_tender"]').val();
+    
+    Swal.fire({
+        title: 'Konfirmasi Selesaikan Tender',
+        html: `
+            <div class="text-left">
+                <p><strong>Anda akan:</strong></p>
+                <ul>
+                    <li>Menutup submission tender <strong>SEKARANG</strong></li>
+                    <li>Mengubah deadline menjadi waktu saat ini</li>
+                    <li>Memulai proses evaluasi</li>
+                    <li>Vendor tidak dapat submit quotation lagi</li>
+                </ul>
+                <div class="alert alert-warning mt-3">
+                    <i class="fe-alert-triangle mr-2"></i>
+                    <strong>Pastikan minimal 2 vendor sudah submit quotation!</strong>
+                </div>
+            </div>
+        `,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Ya, Selesaikan Sekarang',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: '#dc3545',
+        cancelButtonColor: '#6c757d',
+        width: '500px'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            // AJAX call to finish now
+            $.ajax({
+                url: '<?= base_url("admin_tender/finish_now") ?>',
+                type: 'POST',
+                data: {
+                    id_tender: tenderId
+                },
+                dataType: 'json',
+                beforeSend: function() {
+                    Swal.fire({
+                        title: 'Memproses...',
+                        text: 'Sedang menyelesaikan tender',
+                        allowOutsideClick: false,
+                        didOpen: () => {
+                            Swal.showLoading();
+                        }
+                    });
+                },
+                success: function(response) {
+                    if (response.status === 'success') {
+                        Swal.fire({
+                            title: 'Berhasil!',
+                            text: response.message,
+                            icon: 'success',
+                            confirmButtonColor: '#5777ba'
+                        }).then(() => {
+                            window.location.href = '<?= base_url("admin_tender") ?>';
+                        });
+                    } else {
+                        Swal.fire('Error', response.message, 'error');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('AJAX Error:', xhr.responseText);
+                    Swal.fire('Error', 'Terjadi kesalahan sistem', 'error');
+                }
+            });
+        }
+    });
 }
 </script>

@@ -128,6 +128,16 @@ class M_quotation extends CI_Model
     }
 
     /**
+     * Count quotations by tender (for finish now validation)
+     */
+    public function count_quotations_by_tender($id_tender)
+    {
+        $this->db->where('id_tender', $id_tender);
+        $this->db->where('submission_status', 'submitted'); // Only count submitted quotations
+        return $this->db->count_all_results($this->table);
+    }
+
+    /**
      * Delete quotation
      */
     public function delete($id_quotation)

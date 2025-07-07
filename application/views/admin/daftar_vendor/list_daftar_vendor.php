@@ -244,6 +244,7 @@
 <!-- Page specific initialization -->
 <script>
 $(document).ready(function() {
+    
     // Initialize VendorModule dengan custom config
     VendorModule.init({
         baseUrl: window.APP_BASE_URL,
@@ -258,8 +259,6 @@ $(document).ready(function() {
         }
     });
 
-    // Custom page-specific handlers jika diperlukan
-    console.log('Daftar Vendor page loaded');
 });
 </script>
 <style>

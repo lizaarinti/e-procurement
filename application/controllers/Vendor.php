@@ -304,7 +304,7 @@ class Vendor extends CI_Controller
 
         $this->db->order_by('submission_deadline', 'ASC');
         $this->db->limit($limit);
-        return $this->db->get('tender')->result_array();
+        return $this->db->get('tender')->result();
     }
 
     private function _get_vendor_notifications($id_vendor, $limit = 5)

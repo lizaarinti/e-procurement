@@ -347,8 +347,6 @@
 <?php $this->load->view('admin/negotiation/modals/send_message_modal') ?>
 <?php $this->load->view('admin/negotiation/modals/messaging_modal') ?>
 
-<?php $this->load->view('templates/includes/footer') ?>
-
 <script>
     $(document).ready(function() {
         loadMessages();
@@ -358,7 +356,103 @@
 
         // Refresh messages every 30 seconds
         setInterval(loadMessages, 30000);
+        
+        // Initialize Create Round Form Handler
+        initializeCreateRoundForm();
     });
+    
+    function initializeCreateRoundForm() {
+        console.log('Initializing Create Round Form Handler');
+        
+        // Check if form exists
+        if ($('#createRoundForm').length > 0) {
+            console.log('Create Round Form found, binding events');
+            
+            // Unbind any existing handlers first
+            $('#createRoundForm').off('submit');
+            $('#createRoundSubmitBtn').off('click');
+            
+            // Handle submit button click
+            $('#createRoundSubmitBtn').on('click', function(e) {
+                console.log('Create Round Submit button clicked');
+                e.preventDefault();
+                e.stopPropagation();
+                
+                // Get form and validate
+                var form = $('#createRoundForm')[0];
+                if (!form.checkValidity()) {
+                    form.reportValidity();
+                    return false;
+                }
+                
+                // Get form data
+                var formData = $('#createRoundForm').serialize();
+                console.log('Form data to submit:', formData);
+                
+                // Show loading
+                Swal.fire({
+                    title: 'Creating Round...',
+                    text: 'Please wait while we create the new round',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    showConfirmButton: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+                
+                // Submit via AJAX
+                $.ajax({
+                    url: '<?= base_url('tender_negotiation/create_round') ?>',
+                    type: 'POST',
+                    data: formData,
+                    dataType: 'json',
+                    success: function(response) {
+                        console.log('Create Round AJAX Success:', response);
+                        Swal.close();
+                        
+                        if (response && response.status) {
+                            Swal.fire('Success', response.message, 'success').then((result) => {
+                                if (result.value === true || result.isConfirmed) {
+                                    $('#createRoundModal').modal('hide');
+                                    $('#createRoundForm')[0].reset();
+                                    location.reload();
+                                }
+                            });
+                        } else {
+                            Swal.fire('Error', response.message || 'Unknown error', 'error');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.log('Create Round AJAX Error:', xhr, status, error);
+                        console.log('Response Text:', xhr.responseText);
+                        Swal.close();
+                        Swal.fire('Error', 'Failed to create round: ' + error, 'error');
+                    }
+                });
+                
+                return false;
+            });
+            
+            // Also bind form submit as backup
+            $('#createRoundForm').on('submit', function(e) {
+                console.log('Create Round Form submit triggered');
+                e.preventDefault();
+                $('#createRoundSubmitBtn').trigger('click');
+                return false;
+            });
+            
+        } else {
+            console.error('Create Round Form not found in DOM!');
+            // Retry after a short delay
+            setTimeout(function() {
+                if ($('#createRoundForm').length > 0) {
+                    console.log('Create Round Form found on retry, binding events');
+                    initializeCreateRoundForm();
+                }
+            }, 500);
+        }
+    }
 
     function loadMessages() {
         $.get('<?= base_url('tender_negotiation/get_messages/' . $negotiation->id_negotiation) ?>', function(response) {
@@ -417,21 +511,79 @@
             confirmButtonText: 'Yes, start it!'
         }).then((result) => {
             if (result.value === true || result.isConfirmed) {
+                // Show enhanced loading animation
+                Swal.fire({
+                    title: '🚀 Starting Negotiation...',
+                    html: `
+                        <div class="start-loading-content">
+                            <div class="start-spinner">
+                                <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;"></div>
+                            </div>
+                            <div class="start-steps">
+                                <div class="step active" id="start-step1">
+                                    <i class="fa fa-play-circle text-primary"></i> Activating Negotiation
+                                </div>
+                                <div class="step" id="start-step2">
+                                    <i class="fa fa-envelope"></i> Sending Invitations
+                                </div>
+                                <div class="step" id="start-step3">
+                                    <i class="fa fa-users"></i> Notifying Participants
+                                </div>
+                            </div>
+                            <div class="progress mt-3" style="height: 8px;">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" 
+                                     style="width: 33%" id="start-progress"></div>
+                            </div>
+                            <small class="text-muted mt-2 d-block" id="start-status">
+                                Activating negotiation process...
+                            </small>
+                        </div>
+                    `,
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    showConfirmButton: false
+                });
+                
+                // Animate steps
+                setTimeout(() => {
+                    $('#start-step2').addClass('active');
+                    $('#start-progress').css('width', '66%');
+                    $('#start-status').text('Sending invitation emails to vendors...');
+                }, 800);
+                
+                setTimeout(() => {
+                    $('#start-step3').addClass('active');
+                    $('#start-progress').css('width', '100%');
+                    $('#start-status').text('Notifying all participants...');
+                }, 1600);
+                
                 $.ajax({
                     url: '<?= base_url('tender_negotiation/start/') ?>' + id,
                     type: 'POST',
                     dataType: 'json',
                     success: function(response) {
-                        if (response && response.status) {
-                            Swal.fire('Success', response.message, 'success').then(() => {
-                                location.reload();
-                            });
-                        } else {
-                            Swal.fire('Error', response.message || 'Unknown error', 'error');
-                        }
+                        setTimeout(() => {
+                            if (response && response.status) {
+                                Swal.fire({
+                                    title: '🎯 Negotiation Started!',
+                                    text: 'All participants have been notified and can now participate.',
+                                    icon: 'success',
+                                    confirmButtonText: 'Continue',
+                                    showClass: {
+                                        popup: 'animate__animated animate__bounceIn'
+                                    }
+                                }).then(() => {
+                                    location.reload();
+                                });
+                            } else {
+                                Swal.fire('Error', response.message || 'Unknown error', 'error');
+                            }
+                        }, 400);
                     },
                     error: function(xhr, status, error) {
-                        Swal.fire('Error', 'Failed to start negotiation: ' + error, 'error');
+                        setTimeout(() => {
+                            Swal.fire('Error', 'Failed to start negotiation: ' + error, 'error');
+                        }, 400);
                     }
                 });
             }
@@ -471,27 +623,85 @@
     function completeNegotiation(id) {
         Swal.fire({
             title: 'Complete Negotiation?',
-            text: 'This will mark the negotiation as completed.',
+            text: 'This will mark the negotiation as completed and send email notifications to all vendors.',
             icon: 'question',
             showCancelButton: true,
             confirmButtonText: 'Yes, complete it!'
         }).then((result) => {
             if (result.value === true || result.isConfirmed) {
+                // Show enhanced loading animation
+                Swal.fire({
+                    title: '🏁 Completing Negotiation...',
+                    html: `
+                        <div class="completion-loading-content">
+                            <div class="completion-spinner">
+                                <div class="spinner-border text-success mb-3" style="width: 3rem; height: 3rem;"></div>
+                            </div>
+                            <div class="completion-steps">
+                                <div class="step active" id="complete-step1">
+                                    <i class="fa fa-check-circle text-success"></i> Finalizing Results
+                                </div>
+                                <div class="step" id="complete-step2">
+                                    <i class="fa fa-envelope"></i> Sending Email Notifications
+                                </div>
+                                <div class="step" id="complete-step3">
+                                    <i class="fa fa-database"></i> Updating Records
+                                </div>
+                            </div>
+                            <div class="progress mt-3" style="height: 8px;">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" 
+                                     style="width: 33%" id="complete-progress"></div>
+                            </div>
+                            <small class="text-muted mt-2 d-block" id="complete-status">
+                                Finalizing negotiation results...
+                            </small>
+                        </div>
+                    `,
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    showConfirmButton: false
+                });
+                
+                // Animate steps
+                setTimeout(() => {
+                    $('#complete-step2').addClass('active');
+                    $('#complete-progress').css('width', '66%');
+                    $('#complete-status').text('Sending email notifications to vendors...');
+                }, 1000);
+                
+                setTimeout(() => {
+                    $('#complete-step3').addClass('active');
+                    $('#complete-progress').css('width', '100%');
+                    $('#complete-status').text('Updating database records...');
+                }, 2000);
+                
                 $.ajax({
                     url: '<?= base_url('tender_negotiation/complete/') ?>' + id,
                     type: 'POST',
                     dataType: 'json',
                     success: function(response) {
-                        if (response && response.status) {
-                            Swal.fire('Success', response.message, 'success').then(() => {
-                                location.reload();
-                            });
-                        } else {
-                            Swal.fire('Error', response.message || 'Unknown error', 'error');
-                        }
+                        setTimeout(() => {
+                            if (response && response.status) {
+                                Swal.fire({
+                                    title: '🎉 Negotiation Completed!',
+                                    text: 'All vendors have been notified of the results.',
+                                    icon: 'success',
+                                    confirmButtonText: 'Continue',
+                                    showClass: {
+                                        popup: 'animate__animated animate__bounceIn'
+                                    }
+                                }).then(() => {
+                                    location.reload();
+                                });
+                            } else {
+                                Swal.fire('Error', response.message || 'Unknown error', 'error');
+                            }
+                        }, 500);
                     },
                     error: function(xhr, status, error) {
-                        Swal.fire('Error', 'Failed to complete negotiation: ' + error, 'error');
+                        setTimeout(() => {
+                            Swal.fire('Error', 'Failed to complete negotiation: ' + error, 'error');
+                        }, 500);
                     }
                 });
             }
@@ -500,17 +710,40 @@
 
     function createNewRound() {
         console.log('createNewRound() called');
+        console.log('jQuery available:', typeof $);
         console.log('Modal element exists:', $('#createRoundModal').length);
         console.log('Bootstrap modal available:', typeof $('#createRoundModal').modal);
+        console.log('Form element exists:', $('#createRoundForm').length);
         
         if ($('#createRoundModal').length === 0) {
             alert('Error: Create Round modal not found in DOM');
             return;
         }
         
+        if ($('#createRoundForm').length === 0) {
+            alert('Error: Create Round form not found in modal');
+            return;
+        }
+        
         try {
+            // Clear any previous form data
+            $('#createRoundForm')[0].reset();
+            
+            // Show the modal
             $('#createRoundModal').modal('show');
             console.log('Modal show() called successfully');
+            
+            // After modal is shown, reinitialize form handlers and focus
+            $('#createRoundModal').on('shown.bs.modal', function() {
+                console.log('Modal is now visible, reinitializing form handlers');
+                
+                // Reinitialize form handlers
+                initializeCreateRoundForm();
+                
+                // Focus on first input
+                $('#createRoundForm input[name="title"]').focus();
+            });
+            
         } catch (e) {
             console.error('Error opening modal:', e);
             alert('Error opening modal: ' + e.message);
@@ -760,8 +993,7 @@
 <!-- Include Messaging Modal -->
 <?php $this->load->view('admin/negotiation/modals/messaging_modal'); ?>
 
-<!-- Include Create Round Modal -->
-<?php $this->load->view('admin/negotiation/modals/create_round_modal'); ?>
+<!-- Create Round Modal included above -->
 
 <!-- Include Set Winner Modal -->
 <?php $this->load->view('admin/negotiation/modals/set_winner_modal'); ?>

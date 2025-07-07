@@ -204,6 +204,9 @@ class Vendor_negotiation extends CI_Controller
                         'subject' => 'Negotiation Response Submitted',
                         'message' => 'Vendor has submitted their response for round ' . $this->get_round_number($post['id_round'])
                     ]);
+                    
+                    // Send email notification to procurement team
+                    $this->_send_response_notification_email($post['id_negotiation'], $post['id_round'], $vendor_id);
                 }
 
                 echo json_encode(['status' => true, 'message' => 'Response saved successfully']);
@@ -214,49 +217,6 @@ class Vendor_negotiation extends CI_Controller
         }
     }
 
-    /**
-     * Send message to procurement
-     */
-    public function send_message()
-    {
-        $post = $this->input->post();
-        $vendor_id = $this->data['vendor_id'];
-        
-        // Check vendor participation
-        if (!$this->check_vendor_participation($post['id_negotiation'], $vendor_id)) {
-            echo json_encode(['status' => false, 'message' => 'Unauthorized access']);
-            return;
-        }
-
-        $message_data = [
-            'id_negotiation' => $post['id_negotiation'],
-            'id_round' => $post['id_round'] ?? null,
-            'sender_type' => 'vendor',
-            'sender_id' => $vendor_id,
-            'recipient_type' => 'procurement',
-            'recipient_id' => $post['recipient_id'] ?? null,
-            'message_type' => $post['message_type'] ?? 'general',
-            'subject' => $post['subject'],
-            'message' => $post['message'],
-            'is_urgent' => $post['is_urgent'] ?? false
-        ];
-
-        // Handle file attachments
-        if (!empty($_FILES['attachments']['name'][0])) {
-            $attachments = $this->_upload_attachments();
-            if ($attachments) {
-                $message_data['attachments'] = $attachments;
-            }
-        }
-
-        $message_id = $this->message->send_message($message_data);
-
-        if ($message_id) {
-            echo json_encode(['status' => true, 'message' => 'Message sent successfully']);
-        } else {
-            echo json_encode(['status' => false, 'message' => 'Failed to send message']);
-        }
-    }
 
     /**
      * Send clarification request
@@ -641,5 +601,294 @@ class Vendor_negotiation extends CI_Controller
         }
 
         return true;
+    }
+
+    /**
+     * Send message from vendor to procurement
+     */
+    public function send_message()
+    {
+        try {
+            $post = $this->input->post();
+            $vendor_id = $this->data['vendor_id'];
+            
+            // Debug: Log incoming data
+            log_message('debug', 'Vendor send message called with data: ' . json_encode($post));
+            
+            // Validate required fields
+            if (empty($post['subject']) || empty($post['message'])) {
+                echo json_encode(['status' => false, 'message' => 'Subject and message are required']);
+                return;
+            }
+            
+            $message_data = [
+                'id_negotiation' => $post['id_negotiation'],
+                'id_round' => $post['id_round'] ?? null,
+                'sender_type' => 'vendor',
+                'sender_id' => $vendor_id,
+                'recipient_type' => 'procurement',
+                'message_type' => $post['message_type'] ?? 'general',
+                'subject' => $post['subject'],
+                'message' => $post['message'],
+                'is_urgent' => $post['is_urgent'] ?? false
+            ];
+
+            // Handle file attachments
+            if (!empty($_FILES['attachments']['name'][0])) {
+                $attachments = $this->_upload_message_attachments();
+                if ($attachments) {
+                    $message_data['attachments'] = $attachments;
+                }
+            }
+
+            // Load message model
+            $this->load->model('M_negotiation_message', 'message');
+            $message_id = $this->message->send_message($message_data);
+
+            if ($message_id) {
+                log_message('info', 'Vendor message saved successfully with ID: ' . $message_id);
+                
+                // Send email notification to procurement team
+                $this->_send_vendor_message_notification_email($post['id_negotiation'], $vendor_id, $post['subject'], $post['message']);
+                
+                echo json_encode(['status' => true, 'message' => 'Message sent successfully']);
+            } else {
+                log_message('error', 'Failed to save vendor message');
+                echo json_encode(['status' => false, 'message' => 'Failed to send message']);
+            }
+        } catch (Exception $e) {
+            log_message('error', 'Error in vendor send_message: ' . $e->getMessage());
+            echo json_encode(['status' => false, 'message' => 'Error sending message: ' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Upload message attachments for vendor
+     */
+    private function _upload_message_attachments()
+    {
+        try {
+            $this->load->library('upload');
+            
+            $upload_path = FCPATH . 'uploads/negotiation/vendor_messages/';
+            if (!is_dir($upload_path)) {
+                mkdir($upload_path, 0755, true);
+            }
+
+            $config = [
+                'upload_path' => $upload_path,
+                'allowed_types' => 'pdf|doc|docx|xls|xlsx|jpg|jpeg|png',
+                'max_size' => 5120, // 5MB
+                'encrypt_name' => true
+            ];
+
+            $files = [];
+            $file_count = count($_FILES['attachments']['name']);
+
+            for ($i = 0; $i < $file_count; $i++) {
+                if (!empty($_FILES['attachments']['name'][$i])) {
+                    $_FILES['file']['name'] = $_FILES['attachments']['name'][$i];
+                    $_FILES['file']['type'] = $_FILES['attachments']['type'][$i];
+                    $_FILES['file']['tmp_name'] = $_FILES['attachments']['tmp_name'][$i];
+                    $_FILES['file']['error'] = $_FILES['attachments']['error'][$i];
+                    $_FILES['file']['size'] = $_FILES['attachments']['size'][$i];
+
+                    $this->upload->initialize($config);
+
+                    if ($this->upload->do_upload('file')) {
+                        $upload_data = $this->upload->data();
+                        $files[] = $upload_data['file_name'];
+                    } else {
+                        log_message('error', 'Upload error: ' . $this->upload->display_errors());
+                    }
+                }
+            }
+
+            return $files;
+        } catch (Exception $e) {
+            log_message('error', 'Error uploading vendor message attachments: ' . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
+     * Send email notification to procurement when vendor sends message
+     */
+    private function _send_vendor_message_notification_email($id_negotiation, $vendor_id, $subject, $message_content)
+    {
+        try {
+            // Load required libraries and models
+            $this->load->library('email');
+            $this->load->model('M_vendor', 'vendor');
+            $this->load->model('M_negotiation', 'negotiation');
+            $this->load->model('M_tender', 'tender');
+            
+            // Load email configuration manually
+            $this->config->load('email', TRUE);
+            $email_config = $this->config->item('email');
+            
+            if (!$email_config) {
+                // Fallback to manual config if email.php failed to load
+                $email_config = array(
+                    'protocol'  => 'smtp',
+                    'smtp_host' => 'smtp.hostinger.com',
+                    'smtp_user' => 'hello@baharihari.com',
+                    'smtp_pass' => 'Seni@ti12345',
+                    'smtp_port' => 587,
+                    'smtp_crypto' => 'tls',
+                    'mailtype'  => 'html',
+                    'charset'   => 'utf-8',
+                    'newline'   => "\r\n"
+                );
+            }
+            $this->email->initialize($email_config);
+            
+            // Get data
+            $vendor = $this->vendor->get_by_id($vendor_id);
+            $negotiation = $this->negotiation->get_by_id($id_negotiation);
+            $tender = $this->tender->get_by_id($negotiation->id_tender);
+            
+            // Get procurement admin emails (default fallback)
+            $procurement_emails = [
+                'hello@baharihari.com', // Default procurement email
+                'yan.irawan1992@gmail.com' // Admin email from session data
+            ];
+            
+            log_message('info', 'Sending vendor message notification email to procurement team');
+            
+            // Prepare email data
+            $email_data = [
+                'vendor_name' => $vendor->company_name,
+                'tender_number' => $tender->tender_number,
+                'tender_name' => $tender->tender_name ?? $tender->title ?? 'Tender',
+                'subject' => $subject,
+                'message' => $message_content,
+                'negotiation_url' => base_url('tender_negotiation/detail/' . $id_negotiation),
+                'company_name' => 'Bank Tabungan Mandiri',
+                'current_year' => date('Y')
+            ];
+            
+            // Load email template
+            $email_body = $this->load->view('emails/vendor_message_notification', $email_data, TRUE);
+            
+            // Send email to each procurement team member
+            foreach ($procurement_emails as $procurement_email) {
+                // Configure email
+                $this->email->clear();
+                $this->email->from($email_config['from_email'] ?? 'hello@baharihari.com', 
+                                 $email_config['from_name'] ?? 'E-Procurement BTM System');
+                $this->email->to($procurement_email);
+                $this->email->reply_to($email_config['reply_to_email'] ?? 'hello@baharihari.com', 
+                                     $email_config['reply_to_name'] ?? 'E-Procurement BTM');
+                $this->email->subject('New Message from ' . $vendor->company_name . ' - ' . $tender->tender_number . ': ' . $subject);
+                $this->email->message($email_body);
+                
+                // Send email
+                if ($this->email->send()) {
+                    log_message('info', 'Vendor message notification email sent successfully to: ' . $procurement_email);
+                } else {
+                    log_message('error', 'Failed to send vendor message notification email to: ' . $procurement_email);
+                    log_message('error', 'Email error: ' . $this->email->print_debugger());
+                }
+            }
+            
+            return true;
+            
+        } catch (Exception $e) {
+            log_message('error', 'Error sending vendor message notification email: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Send email notification to procurement when vendor submits response
+     */
+    private function _send_response_notification_email($id_negotiation, $id_round, $vendor_id)
+    {
+        try {
+            // Load required libraries and models
+            $this->load->library('email');
+            $this->load->model('M_vendor', 'vendor');
+            $this->load->model('M_negotiation', 'negotiation');
+            $this->load->model('M_negotiation_round', 'round');
+            $this->load->model('M_tender', 'tender');
+            
+            // Load email configuration manually
+            $this->config->load('email', TRUE);
+            $email_config = $this->config->item('email');
+            
+            if (!$email_config) {
+                // Fallback to manual config if email.php failed to load
+                $email_config = array(
+                    'protocol'  => 'smtp',
+                    'smtp_host' => 'smtp.hostinger.com',
+                    'smtp_user' => 'hello@baharihari.com',
+                    'smtp_pass' => 'Seni@ti12345',
+                    'smtp_port' => 587,
+                    'smtp_crypto' => 'tls',
+                    'mailtype'  => 'html',
+                    'charset'   => 'utf-8',
+                    'newline'   => "\r\n"
+                );
+            }
+            $this->email->initialize($email_config);
+            
+            // Get data
+            $vendor = $this->vendor->get_by_id($vendor_id);
+            $negotiation = $this->negotiation->get_by_id($id_negotiation);
+            $round = $this->round->get_by_id($id_round);
+            $tender = $this->tender->get_by_id($negotiation->id_tender);
+            
+            // Get procurement admin emails (default fallback)
+            $procurement_emails = [
+                'hello@baharihari.com', // Default procurement email
+                'yan.irawan1992@gmail.com' // Admin email from session data
+            ];
+            
+            log_message('info', 'Sending response notification email to procurement team');
+            
+            // Prepare email data
+            $email_data = [
+                'vendor_name' => $vendor->company_name,
+                'tender_number' => $tender->tender_number,
+                'tender_name' => $tender->tender_name ?? $tender->title ?? 'Tender',
+                'round_number' => $round->round_number,
+                'round_title' => $round->title,
+                'negotiation_url' => base_url('tender_negotiation/round_detail/' . $id_round),
+                'vendor_detail_url' => base_url('tender_negotiation/detail/' . $id_negotiation),
+                'company_name' => 'Bank Tabungan Mandiri',
+                'current_year' => date('Y')
+            ];
+            
+            // Load email template
+            $email_body = $this->load->view('emails/vendor_response_notification', $email_data, TRUE);
+            
+            // Send email to each procurement team member
+            foreach ($procurement_emails as $procurement_email) {
+                // Configure email
+                $this->email->clear();
+                $this->email->from($email_config['from_email'] ?? 'hello@baharihari.com', 
+                                 $email_config['from_name'] ?? 'E-Procurement BTM System');
+                $this->email->to($procurement_email);
+                $this->email->reply_to($email_config['reply_to_email'] ?? 'hello@baharihari.com', 
+                                     $email_config['reply_to_name'] ?? 'E-Procurement BTM');
+                $this->email->subject('New Response Submitted - ' . $tender->tender_number . ' by ' . $vendor->company_name);
+                $this->email->message($email_body);
+                
+                // Send email
+                if ($this->email->send()) {
+                    log_message('info', 'Response notification email sent successfully to: ' . $procurement_email);
+                } else {
+                    log_message('error', 'Failed to send response notification email to: ' . $procurement_email);
+                    log_message('error', 'Email error: ' . $this->email->print_debugger());
+                }
+            }
+            
+            return true;
+            
+        } catch (Exception $e) {
+            log_message('error', 'Error sending response notification email: ' . $e->getMessage());
+            return false;
+        }
     }
 }

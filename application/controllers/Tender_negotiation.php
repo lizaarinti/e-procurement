@@ -320,7 +320,12 @@ class Tender_negotiation extends CI_Controller
         try {
             $post = $this->input->post();
             
-            if ($this->_validate_round()) {
+            // Validate round data first
+            if (!$this->_validate_round()) {
+                // Validation already outputs error response, so just return
+                return;
+            }
+            
             $round_number = $this->round->get_next_round_number($post['id_negotiation']);
             
             $round_data = [
@@ -355,7 +360,6 @@ class Tender_negotiation extends CI_Controller
                 echo json_encode(['status' => true, 'message' => 'Round created successfully']);
             } else {
                 echo json_encode(['status' => false, 'message' => 'Failed to create round']);
-            }
             }
         } catch (Exception $e) {
             echo json_encode(['status' => false, 'message' => 'Error: ' . $e->getMessage()]);
@@ -406,6 +410,11 @@ class Tender_negotiation extends CI_Controller
         $this->data['comparison'] = $this->response->get_comparison_data($id_round);
         $this->data['statistics'] = $this->round->get_round_stats($id_round);
         $this->data['messages'] = $this->message->get_round_messages($id_round);
+        
+        // Add participants and rounds data for send message modal
+        $this->data['participants'] = $this->negotiation->get_participants($round->id_negotiation);
+        $this->data['rounds'] = $this->negotiation->get_rounds($round->id_negotiation);
+        $this->data['negotiation'] = $this->negotiation->get_by_id($round->id_negotiation);
         // Load the view content
         $this->data['contents'] = $this->load->view('admin/negotiation/round_detail', $this->data, TRUE);
         
@@ -510,11 +519,12 @@ class Tender_negotiation extends CI_Controller
         try {
             $post = $this->input->post();
             
-            // Debug log
-            log_message('debug', 'Send message POST data: ' . json_encode($post));
+            // Debug: Log incoming data
+            log_message('debug', 'Send message called with data: ' . json_encode($post));
             
             // Validate required fields
             if (empty($post['subject']) || empty($post['message'])) {
+                log_message('error', 'Send message validation failed: missing subject or message');
                 echo json_encode(['status' => false, 'message' => 'Subject and message are required']);
                 return;
             }
@@ -540,11 +550,40 @@ class Tender_negotiation extends CI_Controller
                 }
             }
 
-            log_message('debug', 'Message data to send: ' . json_encode($message_data));
+            
+            // Debug: Log message data before sending
+            log_message('debug', 'Attempting to save message with data: ' . json_encode($message_data));
             
             $message_id = $this->message->send_message($message_data);
 
             if ($message_id) {
+                log_message('info', 'Message saved successfully with ID: ' . $message_id);
+                
+                // Send email notification
+                log_message('debug', 'Checking email conditions - recipient_type: ' . $post['recipient_type'] . ', recipient_id: ' . ($post['recipient_id'] ?? 'null'));
+                
+                if ($post['recipient_type'] == 'vendor' && !empty($post['recipient_id'])) {
+                    // Send email to specific vendor
+                    log_message('info', 'Email conditions met for specific vendor, attempting to send notification email');
+                    $email_result = $this->_send_message_notification_email(
+                        $post['id_negotiation'],
+                        $post['recipient_id'],
+                        $post['subject'],
+                        $post['message']
+                    );
+                    log_message('info', 'Email sending result: ' . ($email_result ? 'SUCCESS' : 'FAILED'));
+                } elseif ($post['recipient_type'] == 'all_participants') {
+                    // Send email to all participants
+                    log_message('info', 'Email conditions met for all participants, attempting to send notification emails');
+                    $this->_send_message_to_all_participants(
+                        $post['id_negotiation'],
+                        $post['subject'],
+                        $post['message']
+                    );
+                } else {
+                    log_message('info', 'Email conditions not met - recipient_type: ' . $post['recipient_type'] . ', recipient_id: ' . ($post['recipient_id'] ?? 'null'));
+                }
+                
                 echo json_encode(['status' => true, 'message' => 'Message sent successfully']);
             } else {
                 echo json_encode(['status' => false, 'message' => 'Failed to send message']);
@@ -1067,8 +1106,6 @@ class Tender_negotiation extends CI_Controller
                 return;
             }
             
-            // Debug log
-            log_message('debug', 'Response data: ' . json_encode($response));
 
         // Build HTML content for modal
         $html = '<div class="row">
@@ -1284,6 +1321,19 @@ class Tender_negotiation extends CI_Controller
                 'message' => 'Your response for round ' . $response->round_number . ' has been ' . $post['status'] . '.' . 
                            ($post['review_notes'] ? "\n\nReview Notes: " . $post['review_notes'] : '')
             ]);
+            
+            // Send email notification to vendor
+            $email_result = $this->_send_response_review_email(
+                $post['id_response'],
+                $post['status'],
+                $post['review_notes'] ?? null
+            );
+            
+            if ($email_result) {
+                log_message('info', 'Response review email notification sent successfully');
+            } else {
+                log_message('warning', 'Response review email notification failed to send');
+            }
 
             echo json_encode(['status' => true, 'message' => 'Response ' . $post['status'] . ' successfully']);
         } else {
@@ -1427,7 +1477,6 @@ class Tender_negotiation extends CI_Controller
             
             // Save document message
             $user_id = $this->session->userdata('user_id');
-            log_message('debug', 'Current user_id from session: ' . $user_id);
             
             $message_data = [
                 'id_negotiation' => $id_negotiation,
@@ -1444,7 +1493,6 @@ class Tender_negotiation extends CI_Controller
                 'is_urgent' => true
             ];
             
-            log_message('debug', 'Message data: ' . json_encode($message_data));
             
             $message_id = $this->message->send_message($message_data);
             
@@ -1523,8 +1571,6 @@ class Tender_negotiation extends CI_Controller
         // For now, just log the notification
         log_message('info', "Document {$document_type} #{$document_number} sent to vendor {$winner->company_name}");
         
-        // TODO: Implement email notification
-        // $this->send_document_email($winner, $document_type, $document_number);
     }
     
     /**
@@ -1640,15 +1686,49 @@ class Tender_negotiation extends CI_Controller
     private function _send_negotiation_invitation_email($negotiation, $participant)
     {
         try {
-            // Load email configuration
-            $this->email->initialize();
+            // Load email configuration manually
+            $this->config->load('email', TRUE);
+            $email_config = $this->config->item('email');
+            
+            if (!$email_config) {
+                // Fallback to manual config if email.php failed to load
+                $email_config = array(
+                    'protocol'  => 'smtp',
+                    'smtp_host' => 'smtp.hostinger.com',
+                    'smtp_user' => 'hello@baharihari.com',
+                    'smtp_pass' => 'Seni@ti12345',
+                    'smtp_port' => 587,
+                    'smtp_crypto' => 'tls',
+                    'mailtype'  => 'html',
+                    'charset'   => 'utf-8',
+                    'newline'   => "\r\n"
+                );
+            }
+            $this->email->initialize($email_config);
             
             // Get vendor details
             $vendor = $this->vendor->get_by_id($participant->id_vendor);
-            if (!$vendor || empty($vendor->email)) {
-                log_message('error', 'Vendor email not found for participant: ' . $participant->id_vendor);
+            
+            // Debug: Log vendor data
+            log_message('debug', 'Vendor data: ' . json_encode($vendor));
+            
+            // Check multiple email fields (vendor.email or user.email)
+            $vendor_email = null;
+            if ($vendor) {
+                if (!empty($vendor->email)) {
+                    $vendor_email = $vendor->email;
+                } elseif (!empty($vendor->user_email)) {
+                    $vendor_email = $vendor->user_email;
+                }
+            }
+            
+            if (!$vendor || empty($vendor_email)) {
+                log_message('error', 'Vendor email not found for participant: ' . $participant->id_vendor . 
+                           ' - Vendor data: ' . json_encode($vendor));
                 return false;
             }
+            
+            log_message('info', 'Sending email to vendor: ' . $vendor_email);
             
             // Get tender details
             $tender = $this->tender->get_by_id($negotiation->id_tender);
@@ -1671,18 +1751,25 @@ class Tender_negotiation extends CI_Controller
             $email_body = $this->load->view('emails/negotiation_invitation', $email_data, TRUE);
             
             // Configure email
-            $this->email->from($this->config->item('from_email'), $this->config->item('from_name'));
-            $this->email->to($vendor->email);
-            $this->email->reply_to($this->config->item('reply_to_email'), $this->config->item('reply_to_name'));
+            $this->email->from($this->config->item('from_email') ?: 'hello@baharihari.com', 
+                             $this->config->item('from_name') ?: 'E-Procurement BTM');
+            $this->email->to($vendor_email);
+            $this->email->reply_to($this->config->item('reply_to_email') ?: 'hello@baharihari.com', 
+                                 $this->config->item('reply_to_name') ?: 'Procurement BTM');
             $this->email->subject('Undangan Negosiasi - ' . $tender->tender_number);
             $this->email->message($email_body);
             
+            // Debug: Log email configuration being used
+            log_message('debug', 'Email config: ' . json_encode($email_config));
+            log_message('debug', 'Sending email from: ' . ($this->config->item('from_email') ?: 'hello@baharihari.com'));
+            log_message('debug', 'Sending email to: ' . $vendor_email);
+            
             // Send email
             if ($this->email->send()) {
-                log_message('info', 'Negotiation invitation email sent to: ' . $vendor->email);
+                log_message('info', 'Negotiation invitation email sent successfully to: ' . $vendor_email);
                 return true;
             } else {
-                log_message('error', 'Failed to send negotiation invitation email to: ' . $vendor->email);
+                log_message('error', 'Failed to send negotiation invitation email to: ' . $vendor_email);
                 log_message('error', 'Email error: ' . $this->email->print_debugger());
                 return false;
             }
@@ -1694,60 +1781,256 @@ class Tender_negotiation extends CI_Controller
     }
     
     /**
+     * Test email configuration (Admin only)
+     */
+    public function test_email()
+    {
+        // Only allow admin to test email
+        if ($this->session->userdata('role_id') != 1) {
+            show_404();
+            return;
+        }
+        
+        header('Content-Type: application/json');
+        
+        try {
+            // Load email configuration manually
+            $this->config->load('email', TRUE);
+            $email_config = $this->config->item('email');
+            
+            if (!$email_config) {
+                $email_config = array(
+                    'protocol'  => 'smtp',
+                    'smtp_host' => 'smtp.hostinger.com',
+                    'smtp_user' => 'hello@baharihari.com',
+                    'smtp_pass' => 'Seni@ti12345',
+                    'smtp_port' => 587,
+                    'smtp_crypto' => 'tls',
+                    'mailtype'  => 'html',
+                    'charset'   => 'utf-8',
+                    'newline'   => "\r\n"
+                );
+            }
+            $this->email->initialize($email_config);
+            
+            // Send test email
+            $test_email = $this->input->post('email') ?: 'test@example.com';
+            
+            $this->email->from($this->config->item('from_email') ?: 'hello@baharihari.com', 
+                             $this->config->item('from_name') ?: 'E-Procurement BTM');
+            $this->email->to($test_email);
+            $this->email->subject('Test Email - E-Procurement BTM');
+            $this->email->message('<h2>Test Email</h2><p>Email configuration is working correctly!</p><p>Sent at: ' . date('Y-m-d H:i:s') . '</p>');
+            
+            if ($this->email->send()) {
+                echo json_encode([
+                    'status' => 'success',
+                    'message' => 'Test email sent successfully to: ' . $test_email,
+                    'config' => $email_config
+                ]);
+            } else {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Failed to send test email',
+                    'debug' => $this->email->print_debugger(),
+                    'config' => $email_config
+                ]);
+            }
+        } catch (Exception $e) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Email test failed: ' . $e->getMessage()
+            ]);
+        }
+    }
+    
+    /**
+     * Debug vendor email (Admin only)
+     */
+    public function debug_vendor_email($id_vendor = null)
+    {
+        // Only allow admin to debug
+        if ($this->session->userdata('role_id') != 1) {
+            show_404();
+            return;
+        }
+        
+        header('Content-Type: application/json');
+        
+        if (!$id_vendor) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Vendor ID required'
+            ]);
+            return;
+        }
+        
+        try {
+            $vendor = $this->vendor->get_by_id($id_vendor);
+            
+            echo json_encode([
+                'status' => 'success',
+                'vendor_data' => $vendor,
+                'has_email' => !empty($vendor->email),
+                'has_user_email' => !empty($vendor->user_email),
+                'email_value' => $vendor->email ?? 'NULL',
+                'user_email_value' => $vendor->user_email ?? 'NULL'
+            ]);
+        } catch (Exception $e) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Error getting vendor data: ' . $e->getMessage()
+            ]);
+        }
+    }
+    
+    /**
      * Send new round notification email
      */
     private function _send_new_round_email($round)
     {
         try {
+            log_message('debug', 'Starting _send_new_round_email for round: ' . $round->id_round);
+            
+            // Load email library
+            $this->load->library('email');
+            log_message('debug', 'Email library loaded successfully');
+            
+            // Load email configuration manually
+            $this->config->load('email', TRUE);
+            $email_config = $this->config->item('email');
+            log_message('debug', 'Email config loaded: ' . json_encode($email_config));
+            
+            if (!$email_config) {
+                log_message('warning', 'Email config not found, using fallback configuration');
+                $email_config = array(
+                    'protocol'  => 'smtp',
+                    'smtp_host' => 'smtp.hostinger.com',
+                    'smtp_user' => 'hello@baharihari.com',
+                    'smtp_pass' => 'Seni@ti12345',
+                    'smtp_port' => 587,
+                    'smtp_crypto' => 'tls',
+                    'mailtype'  => 'html',
+                    'charset'   => 'utf-8',
+                    'newline'   => "\r\n"
+                );
+            }
+            $this->email->initialize($email_config);
+            log_message('debug', 'Email initialized with config');
+            
             // Get negotiation and participants
             $negotiation = $this->negotiation->get_by_id($round->id_negotiation);
+            if (!$negotiation) {
+                log_message('error', 'Negotiation not found for round: ' . $round->id_negotiation);
+                return;
+            }
+            
             $participants = $this->negotiation->get_participants($round->id_negotiation);
+            log_message('info', 'Found ' . count($participants) . ' participants for new round notification');
+            
             $tender = $this->tender->get_by_id($negotiation->id_tender);
+            if (!$tender) {
+                log_message('error', 'Tender not found for negotiation: ' . $negotiation->id_tender);
+                return;
+            }
+            
+            $success_count = 0;
+            $fail_count = 0;
             
             foreach ($participants as $participant) {
-                // Get vendor details
-                $vendor = $this->vendor->get_by_id($participant->id_vendor);
-                if (!$vendor || empty($vendor->email)) {
+                // Skip non-active participants
+                if ($participant->participation_status !== 'accepted') {
+                    log_message('info', 'Skipping participant ' . $participant->id_vendor . ' - status: ' . $participant->participation_status);
                     continue;
                 }
+                
+                // Get vendor details
+                $vendor = $this->vendor->get_by_id($participant->id_vendor);
+                
+                // Debug: Log vendor data
+                log_message('debug', 'Vendor data for new round notification: ' . json_encode($vendor));
+                
+                // Check multiple email fields (vendor.email or user.email)
+                $vendor_email = null;
+                if ($vendor) {
+                    if (!empty($vendor->email)) {
+                        $vendor_email = $vendor->email;
+                    } elseif (!empty($vendor->user_email)) {
+                        $vendor_email = $vendor->user_email;
+                    }
+                }
+                
+                if (!$vendor || empty($vendor_email)) {
+                    log_message('error', 'Vendor email not found for new round notification: ' . $participant->id_vendor . 
+                               ' - Vendor data: ' . json_encode($vendor));
+                    $fail_count++;
+                    continue;
+                }
+                
+                log_message('info', 'Sending new round notification to vendor: ' . $vendor_email);
                 
                 // Prepare email data
                 $email_data = [
                     'vendor_name' => $vendor->company_name,
                     'tender_number' => $tender->tender_number,
+                    'tender_name' => $tender->tender_name ?? $tender->title ?? 'Tender',
                     'tender_title' => $tender->title,
                     'round_number' => $round->round_number,
-                    'round_type' => $round->round_type,
+                    'round_title' => $round->title,
+                    'round_type' => ucwords(str_replace('_', ' ', $round->round_type)),
                     'round_start_date' => $round->start_date,
                     'round_end_date' => $round->deadline,
                     'round_description' => $round->description,
                     'current_position' => $participant->current_rank ?? 'N/A',
                     'last_price' => $participant->last_price ?? 0,
                     'requirements' => isset($round->requirements) ? json_decode($round->requirements, true) : [],
-                    'round_url' => base_url('vendor_negotiation/round/' . $round->id_round)
+                    'parameters' => isset($round->parameters) ? json_decode($round->parameters, true) : [],
+                    'round_url' => base_url('vendor_negotiation/round_detail/' . $round->id_round),
+                    'negotiation_url' => base_url('vendor_negotiation/detail/' . $round->id_negotiation),
+                    'company_name' => $this->config->item('company_name') ?: 'Bank Tabungan Mandiri',
+                    'current_year' => date('Y')
                 ];
+                
+                log_message('debug', 'Email data prepared: ' . json_encode($email_data));
                 
                 // Load email template
                 $email_body = $this->load->view('emails/negotiation_new_round', $email_data, TRUE);
+                log_message('debug', 'Email template loaded successfully');
                 
                 // Configure email
                 $this->email->clear();
-                $this->email->from($this->config->item('from_email'), $this->config->item('from_name'));
-                $this->email->to($vendor->email);
-                $this->email->reply_to($this->config->item('reply_to_email'), $this->config->item('reply_to_name'));
-                $this->email->subject('Round Negosiasi Baru - ' . $tender->tender_number);
+                
+                $from_email = $this->config->item('from_email') ?: 'hello@baharihari.com';
+                $from_name = $this->config->item('from_name') ?: 'E-Procurement BTM';
+                $reply_to_email = $this->config->item('reply_to_email') ?: 'hello@baharihari.com';
+                $reply_to_name = $this->config->item('reply_to_name') ?: 'Procurement BTM';
+                $email_subject = 'Round ' . $round->round_number . ' Dimulai - ' . $tender->tender_number;
+                
+                log_message('debug', 'Configuring email - From: ' . $from_email . ', To: ' . $vendor_email . ', Subject: ' . $email_subject);
+                
+                $this->email->from($from_email, $from_name);
+                $this->email->to($vendor_email);
+                $this->email->reply_to($reply_to_email, $reply_to_name);
+                $this->email->subject($email_subject);
                 $this->email->message($email_body);
                 
                 // Send email
+                log_message('debug', 'Attempting to send new round email...');
                 if ($this->email->send()) {
-                    log_message('info', 'New round email sent to: ' . $vendor->email);
+                    log_message('info', 'New round email sent successfully to: ' . $vendor_email);
+                    $success_count++;
                 } else {
-                    log_message('error', 'Failed to send new round email to: ' . $vendor->email);
+                    log_message('error', 'Failed to send new round email to: ' . $vendor_email);
+                    log_message('error', 'Email error: ' . $this->email->print_debugger());
+                    $fail_count++;
                 }
             }
             
+            log_message('info', 'New round email notification completed. Success: ' . $success_count . ', Failed: ' . $fail_count);
+            
         } catch (Exception $e) {
             log_message('error', 'Error sending new round emails: ' . $e->getMessage());
+            log_message('error', 'Exception trace: ' . $e->getTraceAsString());
         }
     }
     
@@ -1757,6 +2040,25 @@ class Tender_negotiation extends CI_Controller
     private function _send_negotiation_completed_email($negotiation, $participant, $is_winner = false)
     {
         try {
+            // Load email configuration manually
+            $this->config->load('email', TRUE);
+            $email_config = $this->config->item('email');
+            
+            if (!$email_config) {
+                $email_config = array(
+                    'protocol'  => 'smtp',
+                    'smtp_host' => 'smtp.hostinger.com',
+                    'smtp_user' => 'hello@baharihari.com',
+                    'smtp_pass' => 'Seni@ti12345',
+                    'smtp_port' => 587,
+                    'smtp_crypto' => 'tls',
+                    'mailtype'  => 'html',
+                    'charset'   => 'utf-8',
+                    'newline'   => "\r\n"
+                );
+            }
+            $this->email->initialize($email_config);
+            
             // Get vendor details
             $vendor = $this->vendor->get_by_id($participant->id_vendor);
             if (!$vendor || empty($vendor->email)) {
@@ -1815,6 +2117,383 @@ class Tender_negotiation extends CI_Controller
             
         } catch (Exception $e) {
             log_message('error', 'Error sending negotiation completed email: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Send message notification email to vendor
+     */
+    private function _send_message_notification_email($id_negotiation, $vendor_id, $subject, $message_content)
+    {
+        try {
+            log_message('debug', 'Starting _send_message_notification_email for vendor_id: ' . $vendor_id);
+            
+            // Load email library
+            $this->load->library('email');
+            log_message('debug', 'Email library loaded successfully');
+            
+            // Load email configuration manually
+            $this->config->load('email', TRUE);
+            $email_config = $this->config->item('email');
+            log_message('debug', 'Email config loaded: ' . json_encode($email_config));
+            
+            if (!$email_config) {
+                log_message('warning', 'Email config not found, using fallback configuration');
+                // Fallback to manual config if email.php failed to load
+                $email_config = array(
+                    'protocol'  => 'smtp',
+                    'smtp_host' => 'smtp.hostinger.com',
+                    'smtp_user' => 'hello@baharihari.com',
+                    'smtp_pass' => 'Seni@ti12345',
+                    'smtp_port' => 587,
+                    'smtp_crypto' => 'tls',
+                    'mailtype'  => 'html',
+                    'charset'   => 'utf-8',
+                    'newline'   => "\r\n"
+                );
+            }
+            $this->email->initialize($email_config);
+            log_message('debug', 'Email initialized with config');
+            
+            // Get vendor details
+            $this->load->model('M_vendor', 'vendor');
+            $vendor = $this->vendor->get_by_id($vendor_id);
+            
+            // Debug: Log vendor data
+            log_message('debug', 'Vendor data for message notification: ' . json_encode($vendor));
+            
+            // Check multiple email fields (vendor.email or user.email)
+            $vendor_email = null;
+            if ($vendor) {
+                if (!empty($vendor->email)) {
+                    $vendor_email = $vendor->email;
+                } elseif (!empty($vendor->user_email)) {
+                    $vendor_email = $vendor->user_email;
+                }
+            }
+            
+            if (!$vendor || empty($vendor_email)) {
+                log_message('error', 'Vendor email not found for message notification: ' . $vendor_id . 
+                           ' - Vendor data: ' . json_encode($vendor));
+                return false;
+            }
+            
+            log_message('info', 'Sending message notification email to vendor: ' . $vendor_email);
+            
+            // Get negotiation details
+            log_message('debug', 'Loading negotiation details for ID: ' . $id_negotiation);
+            $negotiation = $this->negotiation->get_by_id($id_negotiation);
+            if (!$negotiation) {
+                log_message('error', 'Negotiation not found for ID: ' . $id_negotiation);
+                return false;
+            }
+            
+            log_message('debug', 'Loading tender details for ID: ' . $negotiation->id_tender);
+            $tender = $this->tender->get_by_id($negotiation->id_tender);
+            if (!$tender) {
+                log_message('error', 'Tender not found for ID: ' . $negotiation->id_tender);
+                return false;
+            }
+            
+            log_message('debug', 'Negotiation and tender loaded successfully');
+            
+            // Prepare email body
+            $email_data = [
+                'vendor_name' => $vendor->company_name,
+                'tender_number' => $tender->tender_number,
+                'tender_name' => $tender->tender_name ?? $tender->title ?? 'Tender',
+                'subject' => $subject,
+                'message' => $message_content,
+                'negotiation_url' => base_url('vendor_negotiation/detail/' . $id_negotiation),
+                'company_name' => $this->config->item('company_name') ?: 'Bank Tabungan Mandiri',
+                'current_year' => date('Y')
+            ];
+            
+            // Load email template
+            log_message('debug', 'Loading email template with data: ' . json_encode($email_data));
+            $email_body = $this->load->view('emails/message_notification', $email_data, TRUE);
+            log_message('debug', 'Email template loaded successfully');
+            
+            // Configure email
+            $from_email = $this->config->item('from_email') ?: 'hello@baharihari.com';
+            $from_name = $this->config->item('from_name') ?: 'E-Procurement BTM';
+            $reply_to_email = $this->config->item('reply_to_email') ?: 'hello@baharihari.com';
+            $reply_to_name = $this->config->item('reply_to_name') ?: 'Procurement BTM';
+            $email_subject = 'Pesan Baru - ' . $tender->tender_number . ': ' . $subject;
+            
+            log_message('debug', 'Configuring email - From: ' . $from_email . ', To: ' . $vendor_email . ', Subject: ' . $email_subject);
+            
+            $this->email->from($from_email, $from_name);
+            $this->email->to($vendor_email);
+            $this->email->reply_to($reply_to_email, $reply_to_name);
+            $this->email->subject($email_subject);
+            $this->email->message($email_body);
+            
+            log_message('debug', 'Email configured successfully');
+            
+            // Debug: Log email configuration being used
+            log_message('debug', 'Email config for message notification: ' . json_encode($email_config));
+            log_message('debug', 'Sending message notification email from: ' . ($this->config->item('from_email') ?: 'hello@baharihari.com'));
+            log_message('debug', 'Sending message notification email to: ' . $vendor_email);
+            
+            // Send email
+            log_message('debug', 'Attempting to send email...');
+            if ($this->email->send()) {
+                log_message('info', 'Message notification email sent successfully to: ' . $vendor_email);
+                return true;
+            } else {
+                log_message('error', 'Failed to send message notification email to: ' . $vendor_email);
+                log_message('error', 'Email error: ' . $this->email->print_debugger());
+                return false;
+            }
+            
+        } catch (Exception $e) {
+            log_message('error', 'Error sending message notification email: ' . $e->getMessage());
+            log_message('error', 'Exception trace: ' . $e->getTraceAsString());
+            return false;
+        }
+    }
+    
+    /**
+     * Send message notification to all participants
+     */
+    private function _send_message_to_all_participants($id_negotiation, $subject, $message_content)
+    {
+        try {
+            log_message('info', 'Sending message to all participants in negotiation: ' . $id_negotiation);
+            
+            // Get all participants for this negotiation
+            $participants = $this->negotiation->get_participants($id_negotiation);
+            
+            if (empty($participants)) {
+                log_message('warning', 'No participants found for negotiation: ' . $id_negotiation);
+                return false;
+            }
+            
+            log_message('info', 'Found ' . count($participants) . ' participants to notify');
+            
+            $success_count = 0;
+            $total_count = count($participants);
+            
+            foreach ($participants as $participant) {
+                log_message('debug', 'Sending email to participant: ' . $participant->id_vendor . ' - ' . $participant->company_name);
+                
+                $result = $this->_send_message_notification_email(
+                    $id_negotiation,
+                    $participant->id_vendor,
+                    $subject,
+                    $message_content
+                );
+                
+                if ($result) {
+                    $success_count++;
+                    log_message('info', 'Email sent successfully to: ' . $participant->company_name);
+                } else {
+                    log_message('error', 'Failed to send email to: ' . $participant->company_name);
+                }
+            }
+            
+            log_message('info', 'Email sending completed: ' . $success_count . '/' . $total_count . ' emails sent successfully');
+            
+            return $success_count > 0;
+            
+        } catch (Exception $e) {
+            log_message('error', 'Error sending message to all participants: ' . $e->getMessage());
+            log_message('error', 'Exception trace: ' . $e->getTraceAsString());
+            return false;
+        }
+    }
+
+    /**
+     * Test email functionality
+     */
+    public function test_message_email()
+    {
+        try {
+            log_message('info', 'Test message email endpoint called');
+            
+            // Test data
+            $test_data = [
+                'id_negotiation' => 'NEG0001',
+                'vendor_id' => 12,
+                'subject' => 'Test Email Subject',
+                'message' => 'This is a test email message.'
+            ];
+            
+            // Send test email
+            $result = $this->_send_message_notification_email(
+                $test_data['id_negotiation'],
+                $test_data['vendor_id'],
+                $test_data['subject'],
+                $test_data['message']
+            );
+            
+            // Return result
+            echo json_encode([
+                'status' => $result,
+                'message' => $result ? 'Test email sent successfully' : 'Test email failed',
+                'data' => $test_data
+            ]);
+            
+        } catch (Exception $e) {
+            log_message('error', 'Error in test_message_email: ' . $e->getMessage());
+            echo json_encode([
+                'status' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
+    }
+    
+    /**
+     * Send response review notification email to vendor
+     */
+    private function _send_response_review_email($id_response, $review_status, $review_notes = null)
+    {
+        try {
+            log_message('debug', 'Starting _send_response_review_email for response_id: ' . $id_response);
+            
+            // Load email library
+            $this->load->library('email');
+            log_message('debug', 'Email library loaded successfully');
+            
+            // Load email configuration manually
+            $this->config->load('email', TRUE);
+            $email_config = $this->config->item('email');
+            log_message('debug', 'Email config loaded: ' . json_encode($email_config));
+            
+            if (!$email_config) {
+                log_message('warning', 'Email config not found, using fallback configuration');
+                // Fallback to manual config if email.php failed to load
+                $email_config = array(
+                    'protocol'  => 'smtp',
+                    'smtp_host' => 'smtp.hostinger.com',
+                    'smtp_user' => 'hello@baharihari.com',
+                    'smtp_pass' => 'Seni@ti12345',
+                    'smtp_port' => 587,
+                    'smtp_crypto' => 'tls',
+                    'mailtype'  => 'html',
+                    'charset'   => 'utf-8',
+                    'newline'   => "\r\n"
+                );
+            }
+            $this->email->initialize($email_config);
+            log_message('debug', 'Email initialized with config');
+            
+            // Get response details
+            $response = $this->response->get_by_id($id_response);
+            if (!$response) {
+                log_message('error', 'Response not found for ID: ' . $id_response);
+                return false;
+            }
+            
+            // Get vendor details
+            $this->load->model('M_vendor', 'vendor');
+            $vendor = $this->vendor->get_by_id($response->id_vendor);
+            
+            // Debug: Log vendor data
+            log_message('debug', 'Vendor data for response review notification: ' . json_encode($vendor));
+            
+            // Check multiple email fields (vendor.email or user.email)
+            $vendor_email = null;
+            if ($vendor) {
+                if (!empty($vendor->email)) {
+                    $vendor_email = $vendor->email;
+                } elseif (!empty($vendor->user_email)) {
+                    $vendor_email = $vendor->user_email;
+                }
+            }
+            
+            if (!$vendor || empty($vendor_email)) {
+                log_message('error', 'Vendor email not found for response review notification: ' . $response->id_vendor . 
+                           ' - Vendor data: ' . json_encode($vendor));
+                return false;
+            }
+            
+            log_message('info', 'Sending response review notification email to vendor: ' . $vendor_email);
+            
+            // Get negotiation details
+            log_message('debug', 'Loading negotiation details for ID: ' . $response->id_negotiation);
+            $negotiation = $this->negotiation->get_by_id($response->id_negotiation);
+            if (!$negotiation) {
+                log_message('error', 'Negotiation not found for ID: ' . $response->id_negotiation);
+                return false;
+            }
+            
+            // Get round details
+            log_message('debug', 'Loading round details for ID: ' . $response->id_round);
+            $round = $this->round->get_by_id($response->id_round);
+            if (!$round) {
+                log_message('error', 'Round not found for ID: ' . $response->id_round);
+                return false;
+            }
+            
+            log_message('debug', 'Loading tender details for ID: ' . $negotiation->id_tender);
+            $tender = $this->tender->get_by_id($negotiation->id_tender);
+            if (!$tender) {
+                log_message('error', 'Tender not found for ID: ' . $negotiation->id_tender);
+                return false;
+            }
+            
+            log_message('debug', 'All details loaded successfully');
+            
+            // Prepare email body
+            $email_data = [
+                'vendor_name' => $vendor->company_name,
+                'tender_number' => $tender->tender_number,
+                'tender_name' => $tender->tender_name ?? $tender->title ?? 'Tender',
+                'round_number' => $round->round_number,
+                'round_title' => $round->title,
+                'review_status' => $review_status,
+                'review_notes' => $review_notes,
+                'negotiation_url' => base_url('vendor_negotiation/detail/' . $response->id_negotiation),
+                'company_name' => $this->config->item('company_name') ?: 'Bank Tabungan Mandiri',
+                'current_year' => date('Y')
+            ];
+            
+            // Load email template
+            log_message('debug', 'Loading email template with data: ' . json_encode($email_data));
+            $email_body = $this->load->view('emails/response_review_notification', $email_data, TRUE);
+            log_message('debug', 'Email template loaded successfully');
+            
+            // Configure email
+            $from_email = $this->config->item('from_email') ?: 'hello@baharihari.com';
+            $from_name = $this->config->item('from_name') ?: 'E-Procurement BTM';
+            $reply_to_email = $this->config->item('reply_to_email') ?: 'hello@baharihari.com';
+            $reply_to_name = $this->config->item('reply_to_name') ?: 'Procurement BTM';
+            
+            $status_text = $review_status === 'accepted' ? 'Diterima' : 'Perlu Revisi';
+            $email_subject = 'Hasil Review Response ' . $status_text . ' - ' . $tender->tender_number;
+            
+            log_message('debug', 'Configuring email - From: ' . $from_email . ', To: ' . $vendor_email . ', Subject: ' . $email_subject);
+            
+            $this->email->from($from_email, $from_name);
+            $this->email->to($vendor_email);
+            $this->email->reply_to($reply_to_email, $reply_to_name);
+            $this->email->subject($email_subject);
+            $this->email->message($email_body);
+            
+            log_message('debug', 'Email configured successfully');
+            
+            // Debug: Log email configuration being used
+            log_message('debug', 'Email config for response review notification: ' . json_encode($email_config));
+            log_message('debug', 'Sending response review notification email from: ' . $from_email);
+            log_message('debug', 'Sending response review notification email to: ' . $vendor_email);
+            
+            // Send email
+            log_message('debug', 'Attempting to send email...');
+            if ($this->email->send()) {
+                log_message('info', 'Response review notification email sent successfully to: ' . $vendor_email);
+                return true;
+            } else {
+                log_message('error', 'Failed to send response review notification email to: ' . $vendor_email);
+                log_message('error', 'Email error: ' . $this->email->print_debugger());
+                return false;
+            }
+            
+        } catch (Exception $e) {
+            log_message('error', 'Error sending response review notification email: ' . $e->getMessage());
+            log_message('error', 'Exception trace: ' . $e->getTraceAsString());
             return false;
         }
     }
