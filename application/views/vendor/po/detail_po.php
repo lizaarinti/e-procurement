@@ -470,6 +470,16 @@ function showSimpleDeliveryForm(poId) {
 function updateDeliveryModal(poId) {
     console.log('updateDeliveryModal function called with PO ID:', poId);
     
+    // Get existing delivery data from PHP
+    var existingData = {
+        delivery_status: '<?= $po->delivery->delivery_status ?? '' ?>',
+        tracking_number: '<?= $po->delivery->tracking_number ?? '' ?>',
+        courier_name: '<?= $po->delivery->courier_name ?? '' ?>',
+        notes: '<?= $po->delivery->notes ?? '' ?>'
+    };
+    
+    console.log('Existing delivery data:', existingData);
+    
     // Test if SweetAlert is available
     if (typeof Swal === 'undefined') {
         alert('SweetAlert not loaded! Using simple form instead.');
@@ -487,25 +497,30 @@ function updateDeliveryModal(poId) {
                     <label><strong>Delivery Status</strong></label>
                     <select class="form-control" id="delivery_status">
                         <option value="">Select Status</option>
-                        <option value="pending">Pending (Sedang dipersiapkan)</option>
-                        <option value="shipped">Shipped (Sudah dikirim)</option>
-                        <option value="in_transit">In Transit (Dalam perjalanan)</option>
-                        <option value="delivered">Delivered (Sudah sampai)</option>
+                        <option value="pending" ${existingData.delivery_status === 'pending' ? 'selected' : ''}>Pending (Sedang dipersiapkan)</option>
+                        <option value="shipped" ${existingData.delivery_status === 'shipped' ? 'selected' : ''}>Shipped (Sudah dikirim)</option>
+                        <option value="in_transit" ${existingData.delivery_status === 'in_transit' ? 'selected' : ''}>In Transit (Dalam perjalanan)</option>
+                        <option value="delivered" ${existingData.delivery_status === 'delivered' ? 'selected' : ''}>Delivered (Sudah sampai)</option>
                     </select>
                 </div>
                 <div class="form-group">
                     <label><strong>Nomor Resi / Tracking Number</strong></label>
-                    <input type="text" class="form-control" id="tracking_number" placeholder="Contoh: JNE1234567890">
+                    <input type="text" class="form-control" id="tracking_number" 
+                           placeholder="Contoh: JNE1234567890" 
+                           value="${existingData.tracking_number}">
                     <small class="text-muted">Nomor resi dari jasa kirim untuk tracking</small>
                 </div>
                 <div class="form-group">
                     <label><strong>Jasa Kirim / Courier Service</strong></label>
-                    <input type="text" class="form-control" id="courier_service" placeholder="Contoh: JNE, TIKI, J&T, SiCepat, POS Indonesia">
+                    <input type="text" class="form-control" id="courier_service" 
+                           placeholder="Contoh: JNE, TIKI, J&T, SiCepat, POS Indonesia"
+                           value="${existingData.courier_name}">
                     <small class="text-muted">Nama jasa pengiriman yang digunakan</small>
                 </div>
                 <div class="form-group">
                     <label>Catatan Pengiriman (opsional)</label>
-                    <textarea class="form-control" id="vendor_notes" rows="2" placeholder="Informasi tambahan tentang pengiriman..."></textarea>
+                    <textarea class="form-control" id="vendor_notes" rows="2" 
+                              placeholder="Informasi tambahan tentang pengiriman...">${existingData.notes}</textarea>
                 </div>
                 <div class="alert alert-info mt-3">
                     <i class="fa fa-info-circle"></i> Admin akan menggunakan nomor resi untuk tracking langsung di website jasa kirim.
