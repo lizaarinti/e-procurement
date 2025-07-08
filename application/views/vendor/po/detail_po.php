@@ -237,7 +237,7 @@
                 <?php endif; ?>
 
                 <?php if (in_array($po->status, ['sent_to_vendor', 'acknowledged', 'in_progress'])): ?>
-                <button class="btn btn-info btn-block" onclick="updateDeliveryModal(<?= $po->id_po ?>)">
+                <button class="btn btn-info btn-block" onclick="console.log('Update Delivery clicked for PO:', <?= $po->id_po ?>); updateDeliveryModal(<?= $po->id_po ?>);">
                     <i class="fa fa-truck"></i> Update Delivery
                 </button>
                 <?php endif; ?>
@@ -411,7 +411,60 @@ function acknowledgePO(poId) {
     });
 }
 
+function showSimpleDeliveryForm(poId) {
+    var trackingNumber = prompt('Masukkan Nomor Resi:');
+    if (!trackingNumber) return;
+    
+    var courierName = prompt('Masukkan Nama Jasa Kirim (contoh: JNE, TIKI):');
+    if (!courierName) return;
+    
+    var status = prompt('Status Pengiriman (preparing/shipped/delivered):');
+    if (!status) status = 'preparing';
+    
+    console.log('Sending delivery update:', {
+        tracking_number: trackingNumber,
+        courier_name: courierName,
+        delivery_status: status
+    });
+    
+    $.ajax({
+        url: '<?= base_url('vendor_po/update_delivery/') ?>' + poId,
+        type: 'POST',
+        data: {
+            tracking_number: trackingNumber,
+            courier_name: courierName,
+            delivery_status: status,
+            notes: 'Updated via simple form'
+        },
+        dataType: 'json',
+        success: function(response) {
+            console.log('Response:', response);
+            if (response.status === 'success') {
+                alert('Delivery information updated successfully!');
+                location.reload();
+            } else {
+                alert('Error: ' + response.message);
+            }
+        },
+        error: function(xhr, status, error) {
+            console.log('AJAX Error:', xhr.responseText);
+            alert('Failed to update delivery information. Check console for details.');
+        }
+    });
+}
+
 function updateDeliveryModal(poId) {
+    console.log('updateDeliveryModal function called with PO ID:', poId);
+    
+    // Test if SweetAlert is available
+    if (typeof Swal === 'undefined') {
+        alert('SweetAlert not loaded! Using simple form instead.');
+        showSimpleDeliveryForm(poId);
+        return;
+    }
+    
+    console.log('SweetAlert is available, proceeding with modal...');
+    
     Swal.fire({
         title: 'Update Delivery Information',
         html: `
