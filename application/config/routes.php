@@ -9,9 +9,7 @@ $route['purchase_order/create_from_quotation/(:num)'] = 'purchase_order/create_f
 $route['purchase_order/update_status/(:num)'] = 'purchase_order/update_status/$1';
 $route['purchase_order/send_to_vendor/(:num)'] = 'purchase_order/send_to_vendor/$1';
 $route['purchase_order/process_approval/(:num)'] = 'purchase_order/process_approval/$1';
-$route['purchase_order/generate_pdf/(:num)'] = 'purchase_order/generate_pdf/$1';
 $route['purchase_order/upload_document/(:num)'] = 'purchase_order/upload_document/$1';
-$route['purchase_order/download_document/(:num)'] = 'purchase_order/download_document/$1';
 
 // Vendor Purchase Order routes
 $route['vendor_po'] = 'vendor_po/index';
@@ -19,7 +17,6 @@ $route['vendor_po/ajax_list'] = 'vendor_po/ajax_list';
 $route['vendor_po/detail/(:num)'] = 'vendor_po/detail/$1';
 $route['vendor_po/acknowledge/(:num)'] = 'vendor_po/acknowledge/$1';
 $route['vendor_po/update_delivery/(:num)'] = 'vendor_po/update_delivery/$1';
-$route['vendor_po/download_po/(:num)'] = 'vendor_po/download_po/$1';
 $route['vendor_po/upload_document/(:num)'] = 'vendor_po/upload_document/$1';
 
 // Daftar Vendor routes

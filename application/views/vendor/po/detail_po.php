@@ -28,12 +28,6 @@
                 <h5 class="card-title mb-0">
                     <i class="fa fa-info-circle"></i> Purchase Order Details
                 </h5>
-                <div class="card-tools">
-                    <a href="<?= base_url('vendor_po/download_po/' . $po->id_po) ?>" 
-                       class="btn btn-sm btn-primary" target="_blank">
-                        <i class="fa fa-download"></i> Download PO
-                    </a>
-                </div>
             </div>
             <div class="card-body">
                 <div class="row">
@@ -253,10 +247,6 @@
                     <i class="fa fa-upload"></i> Upload Document
                 </button>
 
-                <a href="<?= base_url('vendor_po/download_po/' . $po->id_po) ?>" 
-                   class="btn btn-secondary btn-block" target="_blank">
-                    <i class="fa fa-download"></i> Download PO PDF
-                </a>
             </div>
         </div>
 
@@ -610,15 +600,6 @@ function uploadProofModal(poId) {
         html: `
             <div class="text-left">
                 <div class="form-group">
-                    <label>Delivery Status</label>
-                    <select class="form-control" id="proof_delivery_status" required>
-                        <option value="">Select Status</option>
-                        <option value="shipped">Shipped</option>
-                        <option value="in_transit">In Transit</option>
-                        <option value="delivered">Delivered</option>
-                    </select>
-                </div>
-                <div class="form-group">
                     <label>Proof Image</label>
                     <input type="file" class="form-control-file" id="proof_image" accept="image/*" required>
                     <small class="text-muted">Upload photo as delivery proof (JPG, PNG max 2MB)</small>
@@ -627,43 +608,51 @@ function uploadProofModal(poId) {
                     <label>Notes</label>
                     <textarea class="form-control" id="proof_notes" rows="3" placeholder="Describe the proof image..."></textarea>
                 </div>
+                <div class="alert alert-info">
+                    <i class="fa fa-info-circle"></i> <strong>Info:</strong> Untuk mengubah status pengiriman, gunakan tombol "Update Delivery" terlebih dahulu.
+                </div>
             </div>
         `,
         showCancelButton: true,
         confirmButtonText: 'Upload',
         cancelButtonText: 'Cancel',
         preConfirm: () => {
-            const deliveryStatus = document.getElementById('proof_delivery_status').value;
             const proofImage = document.getElementById('proof_image').files[0];
             const notes = document.getElementById('proof_notes').value;
-
-            if (!deliveryStatus) {
-                Swal.showValidationMessage('Please select delivery status');
-                return false;
-            }
 
             if (!proofImage) {
                 Swal.showValidationMessage('Please select an image file');
                 return false;
             }
 
-            return { deliveryStatus, proofImage, notes };
+            return { proofImage, notes };
         }
     }).then((result) => {
-        if (result.isConfirmed) {
+        console.log('Upload Proof SweetAlert result:', result);
+        console.log('result.isConfirmed:', result.isConfirmed);
+        console.log('result.value:', result.value);
+        
+        // Handle different SweetAlert versions for upload proof
+        if (result.isConfirmed === true || result.value || (result && typeof result === 'object' && result.value)) {
+            console.log('User confirmed upload proof, sending request...');
+            
+            const resultData = result.value || result;
             const formData = new FormData();
-            formData.append('delivery_status', result.value.deliveryStatus);
-            formData.append('proof_image', result.value.proofImage);
-            formData.append('vendor_notes', result.value.notes);
+            formData.append('proof_image', resultData.proofImage);
+            formData.append('vendor_notes', resultData.notes);
 
             $.ajax({
-                url: '<?= base_url('vendor_po/update_delivery/') ?>' + poId,
+                url: '<?= base_url('index.php/vendor_po/update_delivery/') ?>' + poId,
                 type: 'POST',
                 data: formData,
                 processData: false,
                 contentType: false,
                 dataType: 'json',
+                beforeSend: function() {
+                    console.log('Upload Proof AJAX beforeSend triggered');
+                },
                 success: function(response) {
+                    console.log('Upload Proof AJAX Success:', response);
                     if (response.status === 'success') {
                         Swal.fire('Success', response.message, 'success').then(() => {
                             location.reload();
@@ -672,10 +661,13 @@ function uploadProofModal(poId) {
                         Swal.fire('Error', response.message, 'error');
                     }
                 },
-                error: function() {
-                    Swal.fire('Error', 'Failed to upload proof', 'error');
+                error: function(xhr, status, error) {
+                    console.log('Upload Proof AJAX Error:', xhr.responseText);
+                    Swal.fire('Error', 'Failed to upload proof. Check console for details.', 'error');
                 }
             });
+        } else {
+            console.log('Upload proof cancelled by user');
         }
     });
 }
@@ -837,5 +829,14 @@ function uploadDocumentModal(poId) {
     font-weight: 600;
     margin-bottom: 0.5rem;
     display: block;
+}
+
+/* Center text in SweetAlert success/error modals */
+.swal2-title {
+    text-align: center !important;
+}
+
+.swal2-content {
+    text-align: center !important;
 }
 </style>

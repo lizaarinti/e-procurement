@@ -139,7 +139,6 @@ class Vendor_po extends CI_Controller
                     $actions .= '<button class="btn btn-warning" onclick="updateDelivery(' . $po->id_po . ')" title="Update Delivery"><i class="fa fa-truck"></i></button>';
                 }
                 
-                $actions .= '<a href="' . base_url('vendor_po/download_po/' . $po->id_po) . '" class="btn btn-primary" title="Download PO" target="_blank"><i class="fa fa-download"></i></a>';
                 $actions .= '</div>';
                 $row[] = $actions;
 
@@ -387,27 +386,6 @@ class Vendor_po extends CI_Controller
         }
     }
 
-    /**
-     * Download PO Document
-     */
-    public function download_po($id_po)
-    {
-        $vendor_id = $this->get_vendor_id();
-        
-        // Verify PO belongs to vendor
-        $this->db->select('*');
-        $this->db->from('purchase_orders po');
-        $this->db->where('po.id_po', $id_po);
-        $this->db->where('po.id_vendor', $vendor_id);
-        $po = $this->db->get()->row();
-
-        if (!$po) {
-            show_404();
-        }
-
-        // Redirect to admin PO PDF generation
-        redirect('purchase_order/generate_pdf/' . $id_po);
-    }
 
     /**
      * Upload Invoice/BAST Document

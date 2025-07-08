@@ -28,12 +28,6 @@
                 <h5 class="card-title mb-0">
                     <i class="fa fa-info-circle"></i> Purchase Order Information
                 </h5>
-                <div class="card-tools">
-                    <a href="<?= base_url('purchase_order/generate_pdf/' . $po->id_po) ?>" 
-                       class="btn btn-sm btn-primary" target="_blank">
-                        <i class="fa fa-download"></i> Download PDF
-                    </a>
-                </div>
             </div>
             <div class="card-body">
                 <div class="row">
@@ -214,9 +208,7 @@
                 </div>
                 <?php endif; ?>
 
-                <?php // Note: proof_image column not available in current database schema ?>
-                <?php /* 
-                if (isset($po->delivery->proof_image) && $po->delivery->proof_image && file_exists($po->delivery->proof_image)): ?>
+                <?php if (isset($po->delivery->proof_image) && $po->delivery->proof_image && file_exists($po->delivery->proof_image)): ?>
                 <div class="mt-3">
                     <strong>Delivery Proof:</strong><br>
                     <img src="<?= base_url($po->delivery->proof_image) ?>" 
@@ -225,8 +217,7 @@
                          style="max-width: 300px; cursor: pointer;"
                          onclick="showImageModal('<?= base_url($po->delivery->proof_image) ?>')">
                 </div>
-                <?php endif; 
-                */ ?>
+                <?php endif; ?>
             </div>
         </div>
         <?php endif; ?>
@@ -347,10 +338,9 @@
                 <div class="d-flex align-items-center mb-2">
                     <i class="fa fa-file-<?= strpos($doc->document_name, '.pdf') ? 'pdf' : 'o' ?> text-muted mr-2"></i>
                     <div class="flex-grow-1">
-                        <a href="<?= base_url('purchase_order/download_document/' . $doc->id_document) ?>" 
-                           class="text-decoration-none">
+                        <span class="text-muted">
                             <?= $doc->document_name ?>
-                        </a>
+                        </span>
                         <br>
                         <small class="text-muted">
                             <?= ucwords($doc->document_type) ?> - 

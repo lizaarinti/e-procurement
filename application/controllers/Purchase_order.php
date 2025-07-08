@@ -97,7 +97,6 @@ class Purchase_order extends CI_Controller
                     $actions .= '<button class="btn btn-success" onclick="sendToVendor(' . $po->id_po . ')" title="Send to Vendor"><i class="fa fa-send"></i></button>';
                 }
                 
-                $actions .= '<a href="' . base_url('purchase_order/generate_pdf/' . $po->id_po) . '" class="btn btn-primary" title="Download PDF" target="_blank"><i class="fa fa-download"></i></a>';
                 $actions .= '</div>';
                 $row[] = $actions;
 
@@ -334,24 +333,6 @@ class Purchase_order extends CI_Controller
         }
     }
 
-    /**
-     * Generate PO PDF
-     */
-    public function generate_pdf($id_po)
-    {
-        $po = $this->po->get_po_with_details($id_po);
-        
-        if (!$po) {
-            show_404();
-        }
-
-        // Load PDF library (assuming you have TCPDF or similar)
-        $this->load->library('pdf');
-        
-        $html = $this->load->view('admin/purchase_order/po_pdf_template', ['po' => $po], TRUE);
-        
-        $this->pdf->createPDF($html, 'PO_' . $po->po_number, false);
-    }
 
     /**
      * Process Approval
@@ -515,21 +496,5 @@ class Purchase_order extends CI_Controller
         }
     }
 
-    /**
-     * Download Document
-     */
-    public function download_document($id_document)
-    {
-        $this->db->select('*');
-        $this->db->from('po_documents');
-        $this->db->where('id_document', $id_document);
-        $document = $this->db->get()->row();
-
-        if (!$document || !file_exists($document->file_path)) {
-            show_404();
-        }
-
-        force_download($document->document_name, file_get_contents($document->file_path));
-    }
 }
 ?>
