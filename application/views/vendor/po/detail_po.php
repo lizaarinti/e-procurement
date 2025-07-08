@@ -428,7 +428,7 @@ function showSimpleDeliveryForm(poId) {
     });
     
     $.ajax({
-        url: '<?= base_url('vendor_po/update_delivery/') ?>' + poId,
+        url: '<?= base_url('index.php/vendor_po/update_delivery/') ?>' + poId,
         type: 'POST',
         data: {
             tracking_number: trackingNumber,
@@ -520,13 +520,27 @@ function updateDeliveryModal(poId) {
             };
         }
     }).then((result) => {
+        console.log('SweetAlert then() called with result:', result);
+        console.log('result.isConfirmed:', result.isConfirmed);
+        console.log('result.value:', result.value);
+        
         if (result.isConfirmed) {
+            console.log('User confirmed, sending AJAX request...');
+            console.log('Data to send:', result.value);
+            
+            var ajaxUrl = '<?= base_url('index.php/vendor_po/update_delivery/') ?>' + poId;
+            console.log('AJAX URL:', ajaxUrl);
+            
             $.ajax({
-                url: '<?= base_url('vendor_po/update_delivery/') ?>' + poId,
+                url: ajaxUrl,
                 type: 'POST',
                 data: result.value,
                 dataType: 'json',
+                beforeSend: function() {
+                    console.log('AJAX beforeSend triggered');
+                },
                 success: function(response) {
+                    console.log('AJAX Success Response:', response);
                     if (response.status === 'success') {
                         Swal.fire('Success', response.message, 'success').then(() => {
                             location.reload();
@@ -535,11 +549,21 @@ function updateDeliveryModal(poId) {
                         Swal.fire('Error', response.message, 'error');
                     }
                 },
-                error: function() {
-                    Swal.fire('Error', 'Failed to update delivery information', 'error');
+                error: function(xhr, status, error) {
+                    console.log('AJAX Error Details:');
+                    console.log('XHR:', xhr);
+                    console.log('Status:', status);
+                    console.log('Error:', error);
+                    console.log('Response Text:', xhr.responseText);
+                    Swal.fire('Error', 'Failed to update delivery information. Check console for details.', 'error');
                 }
             });
+        } else {
+            console.log('User cancelled or modal dismissed');
         }
+    }).catch(function(error) {
+        console.log('SweetAlert catch() called with error:', error);
+        alert('SweetAlert error: ' + error);
     });
 }
 
