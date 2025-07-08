@@ -210,7 +210,7 @@
                             </tr>
                             <tr>
                                 <td><strong>Courier Service:</strong></td>
-                                <td><?= $po->delivery->courier_service ?: '-' ?></td>
+                                <td><?= $po->delivery->courier_name ?: '-' ?></td>
                             </tr>
                         </table>
                     </div>
@@ -226,20 +226,20 @@
                             </tr>
                             <tr>
                                 <td><strong>Received By:</strong></td>
-                                <td><?= $po->delivery->received_by ?: '-' ?></td>
+                                <td><?= $po->delivery->recipient_name ?: '-' ?></td>
                             </tr>
                         </table>
                     </div>
                 </div>
 
-                <?php if ($po->delivery->vendor_notes): ?>
+                <?php if ($po->delivery->notes): ?>
                 <div class="mt-3">
-                    <strong>Your Notes:</strong>
-                    <p class="text-muted"><?= nl2br($po->delivery->vendor_notes) ?></p>
+                    <strong>Delivery Notes:</strong>
+                    <p class="text-muted"><?= nl2br($po->delivery->notes) ?></p>
                 </div>
                 <?php endif; ?>
 
-                <?php if ($po->delivery->proof_image && file_exists($po->delivery->proof_image)): ?>
+                <?php if (isset($po->delivery->proof_image) && $po->delivery->proof_image && file_exists($po->delivery->proof_image)): ?>
                 <div class="mt-3">
                     <strong>Delivery Proof:</strong><br>
                     <img src="<?= base_url($po->delivery->proof_image) ?>" 
