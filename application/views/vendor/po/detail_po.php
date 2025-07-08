@@ -524,17 +524,19 @@ function updateDeliveryModal(poId) {
         console.log('result.isConfirmed:', result.isConfirmed);
         console.log('result.value:', result.value);
         
-        if (result.isConfirmed) {
+        // Handle different SweetAlert versions
+        if (result.isConfirmed === true || result.value || (result && typeof result === 'object' && result.value)) {
             console.log('User confirmed, sending AJAX request...');
-            console.log('Data to send:', result.value);
+            console.log('Data to send:', result.value || result);
             
+            var dataToSend = result.value || result;
             var ajaxUrl = '<?= base_url('index.php/vendor_po/update_delivery/') ?>' + poId;
             console.log('AJAX URL:', ajaxUrl);
             
             $.ajax({
                 url: ajaxUrl,
                 type: 'POST',
-                data: result.value,
+                data: dataToSend,
                 dataType: 'json',
                 beforeSend: function() {
                     console.log('AJAX beforeSend triggered');
