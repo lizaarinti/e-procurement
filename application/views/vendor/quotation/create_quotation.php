@@ -5,7 +5,7 @@ if (!isset($tender) || empty($tender)) {
 }
 
 // Determine PR data source (keekonomian for investment, direct for non-investment)
-$pr_data = $tender->pr_keekonomian ?: $tender;
+$pr_data = isset($tender->pr_keekonomian) ? $tender->pr_keekonomian : $tender;
 
 
 // Helper functions
@@ -54,6 +54,34 @@ if (isset($quotation_data)) {
     $existing_items = $quotation_data['items'];
 }
 ?>
+
+<style>
+/* Fix for SweetAlert2 modal centering */
+.swal2-container {
+    z-index: 9999 !important;
+}
+
+.swal2-popup {
+    font-family: inherit;
+}
+
+.swal2-confirm, .swal2-cancel {
+    min-width: 100px;
+}
+
+/* Ensure text is centered in success modals */
+.swal2-popup.swal2-modal {
+    text-align: center !important;
+}
+
+.swal2-title {
+    text-align: center !important;
+}
+
+.swal2-content {
+    text-align: center !important;
+}
+</style>
 
 <!-- Page Header -->
 <div class="row">
@@ -762,17 +790,49 @@ $(document).ready(function() {
                 return false;
             }
             
-            // Confirm submission
-            if (!confirm('Apakah Anda yakin ingin submit quotation ini? Setelah disubmit, quotation tidak dapat diubah.')) {
-                e.preventDefault();
-                return false;
+            // Confirm submission with SweetAlert
+            e.preventDefault();
+            
+            const form = this;
+            const $submitBtn = $('button[type="submit"]:focus');
+            
+            // Use SweetAlert if available, fallback to confirm
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: 'Submit Quotation',
+                    text: 'Apakah Anda yakin ingin submit quotation ini? Data tidak dapat diubah setelah disubmit.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Submit!',
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: '#28a745',
+                    cancelButtonColor: '#6c757d'
+                }).then((result) => {
+                    if (result.value || result.isConfirmed) {
+                        // Show loading indicator
+                        $submitBtn.prop('disabled', true);
+                        $submitBtn.html('<i class="fa fa-spinner fa-spin"></i> Processing...');
+                        
+                        // Submit form
+                        form.submit();
+                    }
+                });
+            } else {
+                // Fallback to confirm dialog
+                if (confirm('Apakah Anda yakin ingin submit quotation ini? Data tidak dapat diubah setelah disubmit.')) {
+                    // Show loading indicator
+                    $submitBtn.prop('disabled', true);
+                    $submitBtn.html('<i class="fa fa-spinner fa-spin"></i> Processing...');
+                } else {
+                    return false;
+                }
             }
+        } else {
+            // For draft action, just show loading
+            const $submitBtn = $('button[type="submit"]:focus');
+            $submitBtn.prop('disabled', true);
+            $submitBtn.html('<i class="fa fa-spinner fa-spin"></i> Processing...');
         }
-        
-        // Show loading indicator
-        const $submitBtn = $('button[type="submit"]:focus');
-        $submitBtn.prop('disabled', true);
-        $submitBtn.html('<i class="fa fa-spinner fa-spin"></i> Processing...');
     });
     
     // File upload validation

@@ -1075,15 +1075,16 @@ class M_tender extends CI_Model
 
     // Kolom untuk DataTables Admin
     var $column_order_admin = array(
-        'tender.id_tender',
-        'tender.tender_number',
-        'tender.title',
-        'pr_non.pr_number',        // PR Number
-        'tender.jenis_pengadaan',  // Kategori
-        'tender.estimated_budget', // Budget
-        'tender.submission_deadline', // Deadline
-        'tender.status',           // Status
-        'tender.created_at'        // Dibuat
+        'tender.id_tender',        // No (0)
+        'tender.tender_number',    // Tender (1)
+        'pr_non.pr_number',        // PR Number (2)
+        'tender.jenis_pengadaan',  // Kategori (3)
+        'tender.estimated_budget', // Budget (4)
+        'tender.submission_deadline', // Deadline (5)
+        'tender.id_tender',        // Penawaran (6) - not sortable
+        'tender.status',           // Status (7)
+        'tender.created_at',       // Dibuat (8)
+        'tender.id_tender'         // Aksi (9) - not sortable
     );
 
     var $column_search_admin = array(
@@ -1105,10 +1106,21 @@ class M_tender extends CI_Model
                 $this->db->limit($_POST['length'], $_POST['start']);
             }
             $query = $this->db->get();
-            return $query->result();
+            
+            // Check for database errors
+            if ($this->db->error()['code'] != 0) {
+                $error = $this->db->error();
+                log_message('error', 'Database error in get_datatables_admin: ' . $error['message']);
+                throw new Exception('Database error: ' . $error['message']);
+            }
+            
+            $result = $query->result();
+            log_message('debug', 'get_datatables_admin query: ' . $this->db->last_query());
+            return $result;
         } catch (Exception $e) {
             // Fallback ke query simple jika error
             log_message('error', 'get_datatables_admin error: ' . $e->getMessage());
+            log_message('error', 'Falling back to simple query');
             return $this->get_datatables_admin_simple();
         }
     }
@@ -1142,13 +1154,26 @@ class M_tender extends CI_Model
     private function _get_datatables_query_admin()
     {
         // Select dengan JOIN yang aman - hanya gunakan tabel yang pasti ada
-        $this->db->select('
-            tender.*,
+        $this->db->select("
+            tender.id_tender,
+            tender.tender_number,
+            tender.title,
+            tender.jenis_pengadaan,
+            tender.estimated_budget,
+            tender.submission_deadline,
+            COALESCE(tender.status, 'draft') as status,
+            tender.created_at,
+            tender.created_by,
+            tender.updated_at,
+            tender.id_pengajuan_pembelian_non_investasi,
+            tender.id_pengajuan_pembelian_investasi,
+            tender.source_type,
+            tender.is_public,
             pr_non.pr_number,
             pr_non.document_date as pr_date,
             pr_non.total_pengajuan,
             user.nama as created_by_name
-        ');
+        ");
 
         $this->db->from($this->table);
 
@@ -1230,12 +1255,27 @@ class M_tender extends CI_Model
      */
     public function get_datatables_admin_simple()
     {
-        $this->_get_datatables_query_admin_simple();
-        if ($_POST['length'] != -1) {
-            $this->db->limit($_POST['length'], $_POST['start']);
+        try {
+            $this->_get_datatables_query_admin_simple();
+            if ($_POST['length'] != -1) {
+                $this->db->limit($_POST['length'], $_POST['start']);
+            }
+            $query = $this->db->get();
+            
+            // Check for database errors
+            if ($this->db->error()['code'] != 0) {
+                $error = $this->db->error();
+                log_message('error', 'Database error in get_datatables_admin_simple: ' . $error['message']);
+                return array(); // Return empty array on error
+            }
+            
+            $result = $query->result();
+            log_message('debug', 'get_datatables_admin_simple query: ' . $this->db->last_query());
+            return $result;
+        } catch (Exception $e) {
+            log_message('error', 'get_datatables_admin_simple error: ' . $e->getMessage());
+            return array(); // Return empty array on error
         }
-        $query = $this->db->get();
-        return $query->result();
     }
 
     public function count_filtered_admin_simple()
@@ -1248,7 +1288,27 @@ class M_tender extends CI_Model
     private function _get_datatables_query_admin_simple()
     {
         // Query tanpa JOIN - hanya tabel tender
-        $this->db->select('tender.*');
+        // Add fallback values for fields that might be null
+        $this->db->select("
+            tender.id_tender,
+            tender.tender_number,
+            tender.title,
+            tender.jenis_pengadaan,
+            tender.estimated_budget,
+            tender.submission_deadline,
+            COALESCE(tender.status, 'draft') as status,
+            tender.created_at,
+            tender.created_by,
+            tender.updated_at,
+            tender.id_pengajuan_pembelian_non_investasi,
+            tender.id_pengajuan_pembelian_investasi,
+            tender.source_type,
+            tender.is_public,
+            '' as pr_number,
+            tender.created_at as pr_date,
+            0 as total_pengajuan,
+            'System' as created_by_name
+        ");
         $this->db->from($this->table);
 
         // Apply filters
@@ -1314,14 +1374,20 @@ class M_tender extends CI_Model
      */
     public function count_quotations($id_tender)
     {
-        // Cek apakah tabel vendor_quotations ada
-        if ($this->db->table_exists('vendor_quotations')) {
+        // Cek apakah tabel vendor_quotation ada (tanpa 's')
+        if ($this->db->table_exists('vendor_quotation')) {
             $this->db->where('id_tender', $id_tender);
             $this->db->where('submission_status', 'submitted');
-            return $this->db->count_all_results('vendor_quotations');
+            $count = $this->db->count_all_results('vendor_quotation');
+            
+            // Debug logging
+            log_message('debug', 'Count quotations for tender ' . $id_tender . ': ' . $count);
+            
+            return $count;
         }
 
-        // Jika tabel tidak ada, return 0
+        // Jika tabel tidak ada, log warning
+        log_message('warning', 'Table vendor_quotation does not exist');
         return 0;
     }
 

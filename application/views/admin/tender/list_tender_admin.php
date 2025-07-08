@@ -1,5 +1,37 @@
 <!-- Load jQuery dan DataTables di bagian atas -->
 
+<style>
+/* Fix for SweetAlert2 modal centering */
+.swal2-container {
+    z-index: 9999 !important;
+}
+
+.swal2-popup {
+    font-family: inherit;
+}
+
+.swal2-confirm, .swal2-cancel {
+    min-width: 100px;
+}
+
+/* Ensure text is centered in success modals */
+.swal2-popup.swal2-modal {
+    text-align: center !important;
+}
+
+.swal2-title {
+    text-align: center !important;
+}
+
+.swal2-html-container {
+    text-align: center !important;
+}
+
+.swal2-content {
+    text-align: center !important;
+}
+</style>
+
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap4.min.css">
 <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
@@ -691,7 +723,7 @@
             cancelButtonColor: '#6c757d',
             reverseButtons: true
         }).then((result) => {
-            if (result.isConfirmed) {
+            if (result.value || result.isConfirmed) {
                 // Show loading
                 Swal.fire({
                     title: 'Mempublikasi Tender...',
@@ -757,7 +789,7 @@
             cancelButtonColor: '#6c757d',
             reverseButtons: true
         }).then((result) => {
-            if (result.isConfirmed) {
+            if (result.value || result.isConfirmed) {
                 // Show loading
                 Swal.fire({
                     title: 'Membatalkan Tender...',
@@ -886,7 +918,7 @@
                 document.getElementById('swal_deadline').focus();
             }
         }).then((result) => {
-            if (result.isConfirmed) {
+            if (result.value || result.isConfirmed) {
                 saveQuickEditDeadlineWithSwal(id, result.value);
             }
         });

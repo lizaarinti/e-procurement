@@ -5,6 +5,38 @@
  */
 ?>
 
+<style>
+/* Fix for SweetAlert2 modal centering */
+.swal2-container {
+    z-index: 9999 !important;
+}
+
+.swal2-popup {
+    font-family: inherit;
+}
+
+.swal2-confirm, .swal2-cancel {
+    min-width: 100px;
+}
+
+/* Ensure text is centered in success modals */
+.swal2-popup.swal2-modal {
+    text-align: center !important;
+}
+
+.swal2-title {
+    text-align: center !important;
+}
+
+.swal2-html-container {
+    text-align: center !important;
+}
+
+.swal2-content {
+    text-align: center !important;
+}
+</style>
+
 <!-- Breadcrumb & Page Title -->
 <div class="row">
     <div class="col-12">
@@ -413,7 +445,7 @@
             confirmButtonText: 'Yes, Generate',
             cancelButtonText: 'Cancel'
         }).then((result) => {
-            if (result.isConfirmed) {
+            if (result.value || result.isConfirmed) {
                 window.location.href = '<?= base_url('tender_evaluation/export_pdf/' . $quotation->id_quotation) ?>';
             }
         });

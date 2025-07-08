@@ -5,6 +5,47 @@
  */
 ?>
 
+<style>
+/* Fix for SweetAlert2 modal centering */
+.swal2-container {
+    z-index: 9999 !important;
+}
+
+.swal2-popup {
+    font-family: inherit;
+}
+
+.swal2-confirm, .swal2-cancel {
+    min-width: 100px;
+}
+
+/* Ensure text is centered in success modals */
+.swal2-popup.swal2-modal {
+    text-align: center !important;
+}
+
+.swal2-title {
+    text-align: center !important;
+}
+
+.swal2-html-container {
+    text-align: center !important;
+}
+
+.swal2-content {
+    text-align: center !important;
+}
+
+/* Exception for left-aligned content in confirmation modal */
+.swal2-html-container .text-left {
+    text-align: left !important;
+}
+
+.swal2-html-container .text-left ul {
+    text-align: left !important;
+}
+</style>
+
 <!-- Breadcrumb & Page Title -->
 <div class="row">
     <div class="col-12">
@@ -295,7 +336,7 @@ $(document).ready(function() {
             cancelButtonText: 'Batal',
             confirmButtonColor: '#5777ba'
         }).then((result) => {
-            if (result.isConfirmed) {
+            if (result.value || result.isConfirmed) {
                 updateDeadline();
             }
         });
@@ -393,7 +434,7 @@ function finishNow() {
         cancelButtonColor: '#6c757d',
         width: '500px'
     }).then((result) => {
-        if (result.isConfirmed) {
+        if (result.value || result.isConfirmed) {
             // AJAX call to finish now
             $.ajax({
                 url: '<?= base_url("admin_tender/finish_now") ?>',

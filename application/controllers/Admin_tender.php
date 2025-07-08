@@ -8,10 +8,18 @@ class Admin_tender extends CI_Controller
     public function __construct()
     {
         parent::__construct();
-        is_logged_in();
+        
+        // For AJAX requests, don't use is_logged_in() helper
+        $is_ajax = $this->input->is_ajax_request() || 
+                   strpos($this->uri->uri_string(), 'ajax_') !== false;
+        
+        if (!$is_ajax) {
+            is_logged_in();
+        }
 
-        // Only allow admin (role_id = 1)
-        if ($this->session->userdata('role_id') != 1) {
+        // Only allow admin (role_id = 1) - for non-AJAX, this will 404
+        // For AJAX, this will be handled in the ajax_list method
+        if (!$is_ajax && $this->session->userdata('role_id') != 1) {
             show_404();
         }
 
@@ -41,22 +49,43 @@ class Admin_tender extends CI_Controller
      */
     public function ajax_list()
     {
+        // Set proper content type dan encoding first
+        header('Content-Type: application/json; charset=utf-8');
+        
+        // Check authentication for AJAX request
+        if (!$this->session->userdata('user_id') || $this->session->userdata('role_id') != 1) {
+            echo json_encode(array(
+                "draw" => isset($_POST['draw']) ? intval($_POST['draw']) : 1,
+                "recordsTotal" => 0,
+                "recordsFiltered" => 0,
+                "data" => array(),
+                "error" => "Unauthorized access"
+            ));
+            return;
+        }
+        
         // Set default POST values jika tidak ada
         if (!isset($_POST['start'])) $_POST['start'] = 0;
         if (!isset($_POST['length'])) $_POST['length'] = 10;
         if (!isset($_POST['draw'])) $_POST['draw'] = 1;
         if (!isset($_POST['search'])) $_POST['search'] = array('value' => '');
 
-        // Set proper content type dan encoding
-        header('Content-Type: application/json; charset=utf-8');
-
         try {
+            // Enable error reporting for debugging
+            error_reporting(E_ALL);
+            ini_set('display_errors', 0);
+            
             // Check if method exists
             if (!method_exists($this->M_tender, 'get_datatables_admin')) {
                 throw new Exception('Method get_datatables_admin() tidak ditemukan di M_tender');
             }
 
             $list = $this->M_tender->get_datatables_admin();
+            
+            // Check if list is false or null
+            if ($list === false || $list === null) {
+                throw new Exception('Failed to get tender list from database');
+            }
             
             // DEBUG: Log data yang diambil
             log_message('info', 'Admin_tender ajax_list: Found ' . count($list) . ' tenders');
@@ -69,6 +98,11 @@ class Admin_tender extends CI_Controller
             foreach ($list as $tender) {
                 $no++;
                 $row = array();
+                
+                // Debug first tender data
+                if ($no == 1) {
+                    log_message('debug', 'First tender data: ' . json_encode($tender));
+                }
 
                 // No
                 $row[] = $no;
@@ -128,10 +162,15 @@ class Admin_tender extends CI_Controller
                         $row[] = '<span class="text-muted">Belum ada</span>';
                     }
                 } catch (Exception $e) {
-                    $row[] = '<span class="text-muted">-</span>';
+                    log_message('error', 'Error counting quotations for tender ' . $tender->id_tender . ': ' . $e->getMessage());
+                    $row[] = '<span class="text-muted">Error</span>';
                 }
 
                 // Status - RAW HTML
+                // Debug: Log the status value
+                if (empty($tender->status)) {
+                    log_message('warning', 'Empty status for tender ID: ' . $tender->id_tender);
+                }
                 $row[] = $this->_get_status_badge($tender->status);
 
                 // Created Date - RAW HTML
@@ -165,6 +204,7 @@ class Admin_tender extends CI_Controller
 
             // Output tanpa encoding tambahan
             echo json_encode($output, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            exit; // Ensure clean exit
         } catch (Exception $e) {
             $output = array(
                 "draw" => intval($_POST['draw']),
@@ -177,6 +217,7 @@ class Admin_tender extends CI_Controller
             // Log error untuk debugging
             log_message('error', 'Admin_tender ajax_list error: ' . $e->getMessage());
             echo json_encode($output, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            exit; // Ensure clean exit
         }
     }
 
@@ -327,16 +368,24 @@ class Admin_tender extends CI_Controller
      */
     private function _get_status_badge($status)
     {
+        // Handle empty/null status
+        if (empty($status)) {
+            return '<span class="badge badge-secondary">No Status</span>';
+        }
+        
         $badges = [
             'draft' => '<span class="badge badge-secondary">Draft</span>',
             'published' => '<span class="badge badge-primary">Published</span>',
             'submission_open' => '<span class="badge badge-success">Open</span>',
             'evaluation' => '<span class="badge badge-warning">Evaluasi</span>',
             'awarded' => '<span class="badge badge-info">Awarded</span>',
-            'cancelled' => '<span class="badge badge-danger">Cancelled</span>'
+            'cancelled' => '<span class="badge badge-danger">Cancelled</span>',
+            'closed' => '<span class="badge badge-dark">Closed</span>',
+            'completed' => '<span class="badge badge-success">Completed</span>'
         ];
 
-        return isset($badges[$status]) ? $badges[$status] : '<span class="badge badge-info">' . ucfirst($status) . '</span>';
+        // Default to showing the status with proper casing if not in predefined list
+        return isset($badges[$status]) ? $badges[$status] : '<span class="badge badge-info">' . ucfirst(str_replace('_', ' ', $status)) . '</span>';
     }
 
     /**

@@ -21,65 +21,75 @@
 <div class="row">
     <div class="col-md-2">
         <div class="card widget-box-one">
-            <div class="card-body">
-                <div class="float-right avatar-lg rounded-circle bg-primary">
-                    <i class="fa fa-shopping-cart avatar-title font-22 text-white"></i>
+            <div class="card-body d-flex align-items-center">
+                <div class="widget-content flex-fill">
+                    <h3 class="text-primary mb-1"><?= $stats['total'] ?></h3>
+                    <p class="text-muted mb-0 small">Total POs</p>
                 </div>
-                <div class="overflow-hidden">
-                    <h3 class="text-primary"><?= $stats['total'] ?></h3>
-                    <p class="text-muted mb-0">Total POs</p>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-2">
-        <div class="card widget-box-one">
-            <div class="card-body">
-                <div class="float-right avatar-lg rounded-circle bg-warning">
-                    <i class="fa fa-clock avatar-title font-22 text-white"></i>
-                </div>
-                <div class="overflow-hidden">
-                    <h3 class="text-warning"><?= $stats['pending_approval'] ?></h3>
-                    <p class="text-muted mb-0">Pending Approval</p>
+                <div class="widget-icon">
+                    <div class="avatar-lg rounded-circle bg-primary d-flex align-items-center justify-content-center">
+                        <i class="fa fa-shopping-cart font-22 text-white"></i>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
     <div class="col-md-2">
         <div class="card widget-box-one">
-            <div class="card-body">
-                <div class="float-right avatar-lg rounded-circle bg-success">
-                    <i class="fa fa-check avatar-title font-22 text-white"></i>
+            <div class="card-body d-flex align-items-center">
+                <div class="widget-content flex-fill">
+                    <h3 class="text-warning mb-1"><?= $stats['pending_approval'] ?></h3>
+                    <p class="text-muted mb-0 small">Pending Approval</p>
                 </div>
-                <div class="overflow-hidden">
-                    <h3 class="text-success"><?= $stats['approved'] ?></h3>
-                    <p class="text-muted mb-0">Approved</p>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-2">
-        <div class="card widget-box-one">
-            <div class="card-body">
-                <div class="float-right avatar-lg rounded-circle bg-info">
-                    <i class="fa fa-truck avatar-title font-22 text-white"></i>
-                </div>
-                <div class="overflow-hidden">
-                    <h3 class="text-info"><?= $stats['in_progress'] ?></h3>
-                    <p class="text-muted mb-0">In Progress</p>
+                <div class="widget-icon">
+                    <div class="avatar-lg rounded-circle bg-warning d-flex align-items-center justify-content-center">
+                        <i class="fa fa-clock font-22 text-white"></i>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
     <div class="col-md-2">
         <div class="card widget-box-one">
-            <div class="card-body">
-                <div class="float-right avatar-lg rounded-circle bg-primary">
-                    <i class="fa fa-flag-checkered avatar-title font-22 text-white"></i>
+            <div class="card-body d-flex align-items-center">
+                <div class="widget-content flex-fill">
+                    <h3 class="text-success mb-1"><?= $stats['approved'] ?></h3>
+                    <p class="text-muted mb-0 small">Approved</p>
                 </div>
-                <div class="overflow-hidden">
-                    <h3 class="text-primary"><?= $stats['completed'] ?></h3>
-                    <p class="text-muted mb-0">Completed</p>
+                <div class="widget-icon">
+                    <div class="avatar-lg rounded-circle bg-success d-flex align-items-center justify-content-center">
+                        <i class="fa fa-check font-22 text-white"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card widget-box-one">
+            <div class="card-body d-flex align-items-center">
+                <div class="widget-content flex-fill">
+                    <h3 class="text-info mb-1"><?= $stats['in_progress'] ?></h3>
+                    <p class="text-muted mb-0 small">In Progress</p>
+                </div>
+                <div class="widget-icon">
+                    <div class="avatar-lg rounded-circle bg-info d-flex align-items-center justify-content-center">
+                        <i class="fa fa-truck font-22 text-white"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card widget-box-one">
+            <div class="card-body d-flex align-items-center">
+                <div class="widget-content flex-fill">
+                    <h3 class="text-purple mb-1"><?= $stats['completed'] ?></h3>
+                    <p class="text-muted mb-0 small">Completed</p>
+                </div>
+                <div class="widget-icon">
+                    <div class="avatar-lg rounded-circle bg-purple d-flex align-items-center justify-content-center">
+                        <i class="fa fa-flag-checkered font-22 text-white"></i>
+                    </div>
                 </div>
             </div>
         </div>
@@ -380,29 +390,52 @@ function createPOFromQuotation(quotationId) {
 
 <style>
 .widget-box-one {
-    border-left: 4px solid #007bff;
-    transition: all 0.3s ease;
+    border-left: 4px solid #007bff !important;
+    transition: all 0.3s ease !important;
+    min-height: 100px !important;
+    margin-bottom: 1rem !important;
 }
 
 .widget-box-one:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    transform: translateY(-2px) !important;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1) !important;
 }
 
-.avatar-lg {
-    height: 4rem;
-    width: 4rem;
+/* Border colors for different widgets */
+.row .col-md-2:nth-child(1) .widget-box-one { border-left-color: #007bff !important; }
+.row .col-md-2:nth-child(2) .widget-box-one { border-left-color: #ffc107 !important; }
+.row .col-md-2:nth-child(3) .widget-box-one { border-left-color: #28a745 !important; }
+.row .col-md-2:nth-child(4) .widget-box-one { border-left-color: #17a2b8 !important; }
+.row .col-md-2:nth-child(5) .widget-box-one { border-left-color: #6f42c1 !important; }
+
+.widget-box-one .card-body {
+    padding: 1.25rem !important;
+    min-height: 80px !important;
 }
 
-.avatar-title {
-    align-items: center;
-    background-color: #007bff;
-    display: flex;
-    font-weight: 500;
-    height: 100%;
-    justify-content: center;
-    width: 100%;
+.widget-content h3 {
+    font-size: 1.75rem !important;
+    font-weight: 700 !important;
+    margin-bottom: 0.25rem !important;
+    line-height: 1.2 !important;
 }
+
+.widget-content p {
+    font-size: 0.8rem !important;
+    margin-bottom: 0 !important;
+    line-height: 1.2 !important;
+    font-weight: 500 !important;
+}
+
+.widget-icon .avatar-lg {
+    height: 3.5rem !important;
+    width: 3.5rem !important;
+    flex-shrink: 0 !important;
+}
+
+/* Custom colors */
+.text-purple { color: #6f42c1 !important; }
+.bg-purple { background-color: #6f42c1 !important; }
 
 #po-table th {
     background-color: #f8f9fa;

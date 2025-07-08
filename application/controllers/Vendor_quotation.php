@@ -1679,8 +1679,8 @@ class Vendor_quotation extends CI_Controller
             redirect('vendor_quotation');
         }
 
-        // Get tender detail
-        $tender = $this->M_tender->get_by_id($quotation_data['quotation']->id_tender);
+        // Get tender detail with complete PR data
+        $tender = $this->M_tender->get_tender_detail_for_vendor($quotation_data['quotation']->id_tender, $vendor->id_vendor);
         if (!$tender) {
             show_404();
         }

@@ -26,7 +26,7 @@
         <div class="card">
             <div class="card-header">
                 <h5 class="card-title mb-0">
-                    <i class="fa fa-info-circle"></i> Purchase Order Information
+                    <i class="fa fa-info-circle mr-2"></i> Purchase Order Information
                 </h5>
             </div>
             <div class="card-body">
@@ -94,7 +94,7 @@
         <div class="card">
             <div class="card-header">
                 <h5 class="card-title mb-0">
-                    <i class="fa fa-list"></i> Order Items
+                    <i class="fa fa-list mr-2"></i> Order Items
                 </h5>
             </div>
             <div class="card-body">
@@ -150,7 +150,7 @@
         <div class="card">
             <div class="card-header">
                 <h5 class="card-title mb-0">
-                    <i class="fa fa-truck"></i> Delivery Information
+                    <i class="fa fa-truck mr-2"></i> Delivery Information
                 </h5>
             </div>
             <div class="card-body">
@@ -229,7 +229,7 @@
         <div class="card">
             <div class="card-header">
                 <h5 class="card-title mb-0">
-                    <i class="fa fa-building"></i> Vendor Information
+                    <i class="fa fa-building mr-2"></i> Vendor Information
                 </h5>
             </div>
             <div class="card-body">
@@ -266,7 +266,7 @@
         <div class="card">
             <div class="card-header">
                 <h5 class="card-title mb-0">
-                    <i class="fa fa-check-circle"></i> Approval Workflow
+                    <i class="fa fa-check-circle mr-2"></i> Approval Workflow
                 </h5>
             </div>
             <div class="card-body">
@@ -300,26 +300,23 @@
         <div class="card">
             <div class="card-header">
                 <h5 class="card-title mb-0">
-                    <i class="fa fa-cogs"></i> Actions
+                    <i class="fa fa-cogs mr-2"></i> Actions
                 </h5>
             </div>
             <div class="card-body">
                 <?php if ($po->status == 'draft'): ?>
-                <button class="btn btn-success btn-block" onclick="testButton(<?= $po->id_po ?>);">
-                    <i class="fa fa-send"></i> Send to Vendor
+                <button class="btn btn-success btn-block mb-2" onclick="testButton(<?= $po->id_po ?>);">
+                    <i class="fa fa-send mr-2"></i> Send to Vendor
                 </button>
                 <?php endif; ?>
 
-                <?php // Approval workflow removed - direct send to vendor ?>
-
-                <hr>
-                <button class="btn btn-info btn-block" onclick="uploadDocument(<?= $po->id_po ?>)">
-                    <i class="fa fa-upload"></i> Upload Document
+                <button class="btn btn-info btn-block mb-2" onclick="uploadDocument(<?= $po->id_po ?>)">
+                    <i class="fa fa-upload mr-2"></i> Upload Document
                 </button>
 
                 <?php if ($po->status == 'delivered'): ?>
                 <button class="btn btn-primary btn-block" onclick="completePO(<?= $po->id_po ?>)">
-                    <i class="fa fa-flag-checkered"></i> Mark as Completed
+                    <i class="fa fa-flag-checkered mr-2"></i> Mark as Completed
                 </button>
                 <?php endif; ?>
             </div>
@@ -330,7 +327,7 @@
         <div class="card">
             <div class="card-header">
                 <h5 class="card-title mb-0">
-                    <i class="fa fa-file"></i> Documents
+                    <i class="fa fa-file mr-2"></i> Documents
                 </h5>
             </div>
             <div class="card-body">

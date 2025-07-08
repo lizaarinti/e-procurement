@@ -6,6 +6,38 @@
  */
 ?>
 
+<style>
+/* Fix for SweetAlert2 modal centering */
+.swal2-container {
+    z-index: 9999 !important;
+}
+
+.swal2-popup {
+    font-family: inherit;
+}
+
+.swal2-confirm, .swal2-cancel {
+    min-width: 100px;
+}
+
+/* Ensure text is centered in success modals */
+.swal2-popup.swal2-modal {
+    text-align: center !important;
+}
+
+.swal2-title {
+    text-align: center !important;
+}
+
+.swal2-html-container {
+    text-align: center !important;
+}
+
+.swal2-content {
+    text-align: center !important;
+}
+</style>
+
 <!-- Breadcrumb & Page Title -->
 <div class="row">
     <div class="col-12">
@@ -627,8 +659,41 @@
 
 <script>
 function submit_quotation(id_tender) {
-    if (confirm('Apakah Anda yakin ingin submit quotation untuk tender ini?')) {
-        window.location.href = '<?= base_url('vendors/quotation/create/') ?>' + id_tender;
+    // Get tender number from the page
+    var tenderNumber = '<?= isset($tender->tender_number) ? $tender->tender_number : "Tender ini" ?>';
+    
+    // Use SweetAlert if available, fallback to confirm
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            title: 'Submit Quotation',
+            html: 'Anda akan membuat quotation untuk:<br><strong>' + tenderNumber + '</strong>',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: '<i class="fas fa-paper-plane"></i> Ya, Lanjutkan',
+            cancelButtonText: '<i class="fas fa-times"></i> Batal',
+            confirmButtonColor: '#28a745',
+            cancelButtonColor: '#6c757d'
+        }).then((result) => {
+            if (result.value || result.isConfirmed) {
+                // Show loading
+                Swal.fire({
+                    title: 'Loading...',
+                    text: 'Mempersiapkan form quotation',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+                
+                // Redirect to quotation create page
+                window.location.href = '<?= base_url('vendors/quotation/create/') ?>' + id_tender;
+            }
+        });
+    } else {
+        // Fallback to confirm dialog
+        if (confirm('Apakah Anda yakin ingin submit quotation untuk tender ini?')) {
+            window.location.href = '<?= base_url('vendors/quotation/create/') ?>' + id_tender;
+        }
     }
 }
 
