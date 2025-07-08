@@ -260,17 +260,12 @@ class M_PurchaseOrder extends CI_Model
 
         $this->db->trans_start();
 
-        // Update PO status
+        // Update PO status - only use existing columns
         $update_data = ['status' => $new_status];
         
-        // Skip approval workflow - direct transitions
-        if ($new_status == 'sent_to_vendor') {
-            $update_data['sent_date'] = date('Y-m-d H:i:s');
-            // Auto-approve when sending to vendor
-            $update_data['approved_by'] = $user_id;
-            $update_data['approved_date'] = date('Y-m-d H:i:s');
-        } elseif ($new_status == 'acknowledged') {
-            $update_data['acknowledged_date'] = date('Y-m-d H:i:s');
+        // Add notes if provided
+        if (!empty($notes)) {
+            $update_data['notes'] = $notes;
         }
 
         $this->db->where('id_po', $id_po);

@@ -313,7 +313,7 @@
             </div>
             <div class="card-body">
                 <?php if ($po->status == 'draft'): ?>
-                <button class="btn btn-success btn-block" onclick="sendToVendor(<?= $po->id_po ?>)">
+                <button class="btn btn-success btn-block" onclick="testButton(<?= $po->id_po ?>);">
                     <i class="fa fa-send"></i> Send to Vendor
                 </button>
                 <?php endif; ?>
@@ -428,24 +428,69 @@
 <?php $this->load->view('templates/includes/footer') ?>
 
 <script>
+function testButton(poId) {
+    console.log('testButton called with ID:', poId);
+    alert('Button test - PO ID: ' + poId);
+    
+    // Test jQuery
+    if (typeof $ === 'undefined') {
+        alert('jQuery not loaded!');
+        return;
+    } else {
+        console.log('jQuery loaded successfully');
+    }
+    
+    // Test SweetAlert
+    if (typeof Swal === 'undefined') {
+        alert('SweetAlert not loaded!');
+        return;
+    } else {
+        console.log('SweetAlert loaded successfully');
+    }
+    
+    // Now call the actual function
+    sendToVendor(poId);
+}
+
 function showImageModal(imageSrc) {
     $('#modalImage').attr('src', imageSrc);
     $('#imageModal').modal('show');
 }
 
 function sendToVendor(poId) {
+    console.log('sendToVendor function called with ID:', poId);
+    
+    // Test simple alert first
+    if (typeof Swal === 'undefined') {
+        alert('SweetAlert not loaded! Using basic alert.');
+        if (confirm('Send to Vendor? This will send the PO directly to the vendor for processing')) {
+            updatePOStatus(poId, 'sent_to_vendor', 'PO sent directly to vendor');
+        }
+        return;
+    }
+    
     Swal.fire({
         title: 'Send to Vendor?',
         text: 'This will send the PO directly to the vendor for processing',
-        icon: 'question',
+        type: 'question',
         showCancelButton: true,
-        confirmButtonText: 'Yes, Send!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            console.log('Sending PO ID:', poId);
-            // Use update_status method instead of send_to_vendor
+        confirmButtonText: 'Yes, Send!',
+        cancelButtonText: 'Cancel'
+    }).then(function(result) {
+        console.log('SweetAlert result:', result);
+        console.log('result.isConfirmed:', result.isConfirmed);
+        console.log('result.value:', result.value);
+        console.log('typeof result:', typeof result);
+        
+        // Try multiple conditions for different SweetAlert versions
+        if (result === true || result.isConfirmed === true || result.value === true || (result && result.value === true)) {
+            console.log('Confirmed! Sending PO ID:', poId);
             updatePOStatus(poId, 'sent_to_vendor', 'PO sent directly to vendor');
+        } else {
+            console.log('Cancelled by user');
         }
+    }, function(dismiss) {
+        console.log('SweetAlert dismissed:', dismiss);
     });
 }
 
@@ -490,15 +535,24 @@ function processApproval(poId, status) {
 }
 
 function updatePOStatus(poId, status, notes) {
+    console.log('updatePOStatus called with:', poId, status, notes);
+    
+    var ajaxUrl = '<?= base_url('purchase_order/update_status/') ?>' + poId;
+    console.log('AJAX URL:', ajaxUrl);
+    
     $.ajax({
-        url: '<?= base_url('purchase_order/update_status/') ?>' + poId,
+        url: ajaxUrl,
         type: 'POST',
         data: {
             status: status,
             notes: notes
         },
         dataType: 'json',
+        beforeSend: function() {
+            console.log('Sending AJAX request to update status...');
+        },
         success: function(response) {
+            console.log('AJAX Success Response:', response);
             if (response.status === 'success') {
                 Swal.fire('Success', response.message, 'success').then(() => {
                     location.reload();
@@ -507,8 +561,11 @@ function updatePOStatus(poId, status, notes) {
                 Swal.fire('Error', response.message, 'error');
             }
         },
-        error: function() {
-            Swal.fire('Error', 'Failed to update status', 'error');
+        error: function(xhr, status, error) {
+            console.log('AJAX Error:', xhr.responseText);
+            console.log('Status:', status);
+            console.log('Error:', error);
+            Swal.fire('Error', 'Failed to update status: ' + error, 'error');
         }
     });
 }

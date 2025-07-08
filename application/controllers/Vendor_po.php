@@ -10,8 +10,8 @@ class Vendor_po extends CI_Controller
         parent::__construct();
         is_logged_in();
         
-        // Check if user is vendor
-        if ($this->session->userdata('role_id') != 4) {
+        // Check if user is vendor (role_id = 5)
+        if ($this->session->userdata('role_id') != 5) {
             redirect('auth/blocked');
         }
         
