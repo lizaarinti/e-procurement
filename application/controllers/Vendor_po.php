@@ -272,6 +272,9 @@ class Vendor_po extends CI_Controller
         
         try {
             $vendor_id = $this->get_vendor_id();
+            
+            // Debug: Log all POST data
+            log_message('info', 'Update delivery POST data: ' . json_encode($this->input->post()));
 
             // Verify PO belongs to vendor
             $this->db->select('*');
@@ -348,8 +351,14 @@ class Vendor_po extends CI_Controller
                 ]);
                 return;
             }
+            
+            // Debug: Log delivery data before saving
+            log_message('info', 'Delivery data to save: ' . json_encode($delivery_data));
 
             $result = $this->po->update_delivery($id_po, $delivery_data);
+            
+            // Debug: Log update result
+            log_message('info', 'Update delivery result: ' . ($result ? 'success' : 'failed'));
 
             if ($result) {
                 // Update PO status if delivered
