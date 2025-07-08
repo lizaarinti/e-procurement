@@ -442,23 +442,9 @@ function sendToVendor(poId) {
         confirmButtonText: 'Yes, Send!'
     }).then((result) => {
         if (result.isConfirmed) {
-            $.ajax({
-                url: '<?= base_url('purchase_order/send_to_vendor/') ?>' + poId,
-                type: 'POST',
-                dataType: 'json',
-                success: function(response) {
-                    if (response.status === 'success') {
-                        Swal.fire('Success', response.message, 'success').then(() => {
-                            location.reload();
-                        });
-                    } else {
-                        Swal.fire('Error', response.message, 'error');
-                    }
-                },
-                error: function() {
-                    Swal.fire('Error', 'Failed to send PO to vendor', 'error');
-                }
-            });
+            console.log('Sending PO ID:', poId);
+            // Use update_status method instead of send_to_vendor
+            updatePOStatus(poId, 'sent_to_vendor', 'PO sent directly to vendor');
         }
     });
 }

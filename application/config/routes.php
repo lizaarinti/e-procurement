@@ -7,6 +7,7 @@ $route['purchase_order/ajax_list'] = 'purchase_order/ajax_list';
 $route['purchase_order/detail/(:num)'] = 'purchase_order/detail/$1';
 $route['purchase_order/create_from_quotation/(:num)'] = 'purchase_order/create_from_quotation/$1';
 $route['purchase_order/update_status/(:num)'] = 'purchase_order/update_status/$1';
+$route['purchase_order/send_to_vendor/(:num)'] = 'purchase_order/send_to_vendor/$1';
 $route['purchase_order/process_approval/(:num)'] = 'purchase_order/process_approval/$1';
 $route['purchase_order/generate_pdf/(:num)'] = 'purchase_order/generate_pdf/$1';
 $route['purchase_order/upload_document/(:num)'] = 'purchase_order/upload_document/$1';
