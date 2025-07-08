@@ -386,15 +386,26 @@ function acknowledgePO(poId) {
         confirmButtonText: 'Yes, Acknowledge!',
         confirmButtonColor: '#28a745'
     }).then((result) => {
-        if (result.isConfirmed) {
+        console.log('Acknowledge SweetAlert result:', result);
+        console.log('result.isConfirmed:', result.isConfirmed);
+        console.log('result.value:', result.value);
+        
+        // Handle different SweetAlert versions for acknowledge
+        if (result.isConfirmed === true || result.value !== undefined || (result && typeof result === 'object')) {
+            console.log('User confirmed acknowledge, sending request...');
+            
             $.ajax({
-                url: '<?= base_url('vendor_po/acknowledge/') ?>' + poId,
+                url: '<?= base_url('index.php/vendor_po/acknowledge/') ?>' + poId,
                 type: 'POST',
                 data: {
                     notes: result.value || ''
                 },
                 dataType: 'json',
+                beforeSend: function() {
+                    console.log('Acknowledge AJAX beforeSend triggered');
+                },
                 success: function(response) {
+                    console.log('Acknowledge AJAX Success:', response);
                     if (response.status === 'success') {
                         Swal.fire('Success', response.message, 'success').then(() => {
                             location.reload();
@@ -403,10 +414,13 @@ function acknowledgePO(poId) {
                         Swal.fire('Error', response.message, 'error');
                     }
                 },
-                error: function() {
-                    Swal.fire('Error', 'Failed to acknowledge PO', 'error');
+                error: function(xhr, status, error) {
+                    console.log('Acknowledge AJAX Error:', xhr.responseText);
+                    Swal.fire('Error', 'Failed to acknowledge PO. Check console for details.', 'error');
                 }
             });
+        } else {
+            console.log('Acknowledge cancelled by user');
         }
     });
 }
@@ -473,8 +487,9 @@ function updateDeliveryModal(poId) {
                     <label><strong>Delivery Status</strong></label>
                     <select class="form-control" id="delivery_status">
                         <option value="">Select Status</option>
-                        <option value="preparing">Preparing (Sedang dipersiapkan)</option>
+                        <option value="pending">Pending (Sedang dipersiapkan)</option>
                         <option value="shipped">Shipped (Sudah dikirim)</option>
+                        <option value="in_transit">In Transit (Dalam perjalanan)</option>
                         <option value="delivered">Delivered (Sudah sampai)</option>
                     </select>
                 </div>
@@ -512,12 +527,17 @@ function updateDeliveryModal(poId) {
                 return false;
             }
 
-            return {
+            var dataToReturn = {
                 delivery_status: deliveryStatus,
                 tracking_number: trackingNumber,
                 courier_name: courierService, // Match database column name
                 notes: vendorNotes // Match database column name
             };
+            
+            console.log('Form data to return:', dataToReturn);
+            alert('Data yang akan dikirim: ' + JSON.stringify(dataToReturn));
+            
+            return dataToReturn;
         }
     }).then((result) => {
         console.log('SweetAlert then() called with result:', result);
