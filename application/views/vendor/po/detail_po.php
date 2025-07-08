@@ -156,42 +156,15 @@
             </div>
         </div>
 
-        <!-- Delivery Progress -->
+        <!-- Delivery Information -->
         <?php if ($po->delivery): ?>
         <div class="card">
             <div class="card-header">
                 <h5 class="card-title mb-0">
-                    <i class="fa fa-truck"></i> Delivery Progress
+                    <i class="fa fa-truck"></i> Delivery Information
                 </h5>
             </div>
             <div class="card-body">
-                <!-- Progress Steps -->
-                <div class="progress-steps mb-4">
-                    <div class="step <?= in_array($po->delivery->delivery_status, ['preparing', 'shipped', 'in_transit', 'delivered']) ? 'completed' : '' ?>">
-                        <div class="step-icon">
-                            <i class="fa fa-box"></i>
-                        </div>
-                        <div class="step-text">Preparing</div>
-                    </div>
-                    <div class="step <?= in_array($po->delivery->delivery_status, ['shipped', 'in_transit', 'delivered']) ? 'completed' : '' ?>">
-                        <div class="step-icon">
-                            <i class="fa fa-truck"></i>
-                        </div>
-                        <div class="step-text">Shipped</div>
-                    </div>
-                    <div class="step <?= in_array($po->delivery->delivery_status, ['in_transit', 'delivered']) ? 'completed' : '' ?>">
-                        <div class="step-icon">
-                            <i class="fa fa-road"></i>
-                        </div>
-                        <div class="step-text">In Transit</div>
-                    </div>
-                    <div class="step <?= $po->delivery->delivery_status == 'delivered' ? 'completed' : '' ?>">
-                        <div class="step-icon">
-                            <i class="fa fa-check"></i>
-                        </div>
-                        <div class="step-text">Delivered</div>
-                    </div>
-                </div>
 
                 <div class="row">
                     <div class="col-md-12">
@@ -672,58 +645,7 @@ function uploadDocumentModal(poId) {
 </script>
 
 <style>
-.progress-steps {
-    display: flex;
-    justify-content: space-between;
-    position: relative;
-}
-
-.progress-steps::before {
-    content: '';
-    position: absolute;
-    top: 20px;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background-color: #e0e0e0;
-    z-index: 1;
-}
-
-.step {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    position: relative;
-    z-index: 2;
-}
-
-.step-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background-color: #e0e0e0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 8px;
-    transition: all 0.3s;
-}
-
-.step.completed .step-icon {
-    background-color: #28a745;
-    color: white;
-}
-
-.step-text {
-    font-size: 12px;
-    text-align: center;
-    color: #666;
-}
-
-.step.completed .step-text {
-    color: #28a745;
-    font-weight: 600;
-}
+/* Progress steps CSS removed - using simplified delivery info */
 
 .info-item {
     display: flex;
