@@ -236,10 +236,13 @@
                 <hr>
                 <?php endif; ?>
 
-                <?php if (in_array($po->status, ['acknowledged', 'in_progress'])): ?>
+                <?php if (in_array($po->status, ['sent_to_vendor', 'acknowledged', 'in_progress'])): ?>
                 <button class="btn btn-info btn-block" onclick="updateDeliveryModal(<?= $po->id_po ?>)">
                     <i class="fa fa-truck"></i> Update Delivery
                 </button>
+                <?php endif; ?>
+
+                <?php if (in_array($po->status, ['acknowledged', 'in_progress'])): ?>
                 <button class="btn btn-warning btn-block" onclick="uploadProofModal(<?= $po->id_po ?>)">
                     <i class="fa fa-camera"></i> Upload Proof
                 </button>
