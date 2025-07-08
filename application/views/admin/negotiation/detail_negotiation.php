@@ -988,17 +988,179 @@
         var date = new Date(dateString);
         return date.toLocaleDateString('id-ID') + ' ' + date.toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'});
     }
+
+    $(document).ready(function() {
+        console.log('Document ready, jQuery loaded:', typeof $);
+        console.log('SweetAlert loaded:', typeof Swal);
+        console.log('Bootstrap loaded:', typeof $().modal);
+        
+        // Initialize send message modal functionality
+        $('#recipientType').on('change', function() {
+            var type = $(this).val();
+            console.log('Recipient type changed to:', type);
+            
+            if (type === 'vendor') {
+                $('#specificVendorGroup').show();
+                $('#recipientId').prop('required', true);
+            } else {
+                $('#specificVendorGroup').hide();
+                $('#recipientId').prop('required', false).val('');
+            }
+        });
+        
+        // Handle form submission
+        $('#sendMessageForm').on('submit', function(e) {
+            e.preventDefault();
+            console.log('Form submitted');
+            
+            var formData = new FormData(this);
+            var $btn = $('#sendMessageBtn');
+            var $btnText = $btn.find('.btn-text');
+            var $btnLoading = $btn.find('.btn-loading');
+            
+            // Show loading state
+            $btn.prop('disabled', true);
+            $btnText.addClass('d-none');
+            $btnLoading.removeClass('d-none');
+            
+            // Send AJAX request
+            $.ajax({
+                url: '<?= base_url('tender_negotiation/send_message') ?>',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                dataType: 'json',
+                success: function(response) {
+                    console.log('Response:', response);
+                    
+                    if (response && response.status) {
+                        // Success
+                        $('#sendMessageModal').modal('hide');
+                        
+                        // Reset form
+                        $('#sendMessageForm')[0].reset();
+                        $('#specificVendorGroup').hide();
+                        
+                        // Reset button
+                        $btn.prop('disabled', false);
+                        $btnText.removeClass('d-none');
+                        $btnLoading.addClass('d-none');
+                        
+                        // Show success message
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Success!',
+                                text: response.message || 'Message sent successfully!',
+                                timer: 3000,
+                                showConfirmButton: false
+                            });
+                        } else {
+                            alert('Success: ' + (response.message || 'Message sent successfully!'));
+                        }
+                        
+                        // Reload messages
+                        loadMessages();
+                    } else {
+                        // Error
+                        $btn.prop('disabled', false);
+                        $btnText.removeClass('d-none');
+                        $btnLoading.addClass('d-none');
+                        
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error!',
+                                text: response.message || 'Failed to send message'
+                            });
+                        } else {
+                            alert('Error: ' + (response.message || 'Failed to send message'));
+                        }
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('AJAX Error:', status, error);
+                    console.error('XHR Response Text:', xhr.responseText);
+                    
+                    // Reset button
+                    $btn.prop('disabled', false);
+                    $btnText.removeClass('d-none');
+                    $btnLoading.addClass('d-none');
+                    
+                    var errorMessage = 'Failed to send message. Please try again.';
+                    if (status === 'timeout') {
+                        errorMessage = 'Request timed out. Please try again.';
+                    } else if (xhr.status === 0) {
+                        errorMessage = 'Network error. Please check your connection.';
+                    }
+                    
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error!',
+                            text: errorMessage
+                        });
+                    } else {
+                        alert('Error: ' + errorMessage);
+                    }
+                }
+            });
+            
+            return false;
+        });
+        
+        // Modal events
+        $('#sendMessageModal').on('shown.bs.modal', function() {
+            console.log('Send message modal shown');
+            $('#recipientType').trigger('change');
+        });
+        
+        $('#sendMessageModal').on('hidden.bs.modal', function() {
+            // Reset form and button state
+            $('#sendMessageForm')[0].reset();
+            $('#specificVendorGroup').hide();
+            var $btn = $('#sendMessageBtn');
+            $btn.prop('disabled', false);
+            $btn.find('.btn-text').removeClass('d-none');
+            $btn.find('.btn-loading').addClass('d-none');
+        });
+        
+        loadMessages();
+        // Refresh messages every 30 seconds
+        setInterval(loadMessages, 30000);
+    });
+
+    // Global function untuk toggle vendor dropdown
+    function toggleVendorDropdown() {
+        var recipientType = document.getElementById('recipientType');
+        var vendorGroup = document.getElementById('specificVendorGroup');
+        var vendorSelect = document.getElementById('recipientId');
+        
+        console.log('toggleVendorDropdown called, value:', recipientType.value);
+        
+        if (recipientType.value === 'vendor') {
+            vendorGroup.style.display = 'block';
+            vendorSelect.setAttribute('required', 'required');
+            console.log('Vendor dropdown shown');
+        } else {
+            vendorGroup.style.display = 'none';
+            vendorSelect.removeAttribute('required');
+            vendorSelect.value = '';
+            console.log('Vendor dropdown hidden');
+        }
+    }
 </script>
 
-<!-- Include Messaging Modal -->
-<?php $this->load->view('admin/negotiation/modals/messaging_modal'); ?>
+<\!-- Include Messaging Modal -->
+<?php $this->load->view("admin/negotiation/modals/messaging_modal"); ?>
 
-<!-- Create Round Modal included above -->
+<\!-- Create Round Modal included above -->
 
-<!-- Include Set Winner Modal -->
-<?php $this->load->view('admin/negotiation/modals/set_winner_modal'); ?>
+<\!-- Include Set Winner Modal -->
+<?php $this->load->view("admin/negotiation/modals/set_winner_modal"); ?>
 
-<!-- Include Upload Document Modal -->
+<\!-- Include Upload Document Modal -->
 <?php if (isset($winner) && $winner): ?>
-<?php $this->load->view('admin/negotiation/modals/upload_document_modal'); ?>
+<?php $this->load->view("admin/negotiation/modals/upload_document_modal"); ?>
 <?php endif; ?>

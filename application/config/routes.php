@@ -1,6 +1,35 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
 
+// Purchase Order routes (Admin)
+$route['purchase_order'] = 'purchase_order/index';
+$route['purchase_order/ajax_list'] = 'purchase_order/ajax_list';
+$route['purchase_order/detail/(:num)'] = 'purchase_order/detail/$1';
+$route['purchase_order/create_from_quotation/(:num)'] = 'purchase_order/create_from_quotation/$1';
+$route['purchase_order/update_status/(:num)'] = 'purchase_order/update_status/$1';
+$route['purchase_order/process_approval/(:num)'] = 'purchase_order/process_approval/$1';
+$route['purchase_order/generate_pdf/(:num)'] = 'purchase_order/generate_pdf/$1';
+$route['purchase_order/upload_document/(:num)'] = 'purchase_order/upload_document/$1';
+$route['purchase_order/download_document/(:num)'] = 'purchase_order/download_document/$1';
+
+// Vendor Purchase Order routes
+$route['vendor_po'] = 'vendor_po/index';
+$route['vendor_po/ajax_list'] = 'vendor_po/ajax_list';
+$route['vendor_po/detail/(:num)'] = 'vendor_po/detail/$1';
+$route['vendor_po/acknowledge/(:num)'] = 'vendor_po/acknowledge/$1';
+$route['vendor_po/update_delivery/(:num)'] = 'vendor_po/update_delivery/$1';
+$route['vendor_po/download_po/(:num)'] = 'vendor_po/download_po/$1';
+$route['vendor_po/upload_document/(:num)'] = 'vendor_po/upload_document/$1';
+
+// Daftar Vendor routes
+$route['daftar_vendor'] = 'daftar_vendor/index';
+$route['daftar_vendor/ajax_list'] = 'daftar_vendor/ajax_list';
+$route['daftar_vendor/get_by_id/(:num)'] = 'daftar_vendor/get_by_id/$1';
+$route['daftar_vendor/approve_vendor/(:num)'] = 'daftar_vendor/approve_vendor/$1';
+$route['daftar_vendor/reject_vendor/(:num)'] = 'daftar_vendor/reject_vendor/$1';
+$route['daftar_vendor/get_vendor_documents/(:num)'] = 'daftar_vendor/get_vendor_documents/$1';
+$route['daftar_vendor/download_document/(:num)'] = 'daftar_vendor/download_document/$1';
+
 // Direct vendor_quotation routes (high priority)
 $route['vendor_quotation'] = 'vendor_quotation/index';
 $route['vendor_quotation/ajax_list'] = 'vendor_quotation/ajax_list';
@@ -157,6 +186,8 @@ $route['quotation/detail/(:num)'] = 'quotation/detail/$1';
 $route['quotation/evaluate'] = 'quotation/evaluate';
 $route['quotation/set_winner'] = 'quotation/set_winner';
 $route['quotation/export'] = 'quotation/export_excel';
+$route['quotation/create_po_from_quotation/(:num)'] = 'quotation/create_po_from_quotation/$1';
+$route['quotation/create_po_from_quotation'] = 'quotation/create_po_from_quotation';
 
 // Admin Quotation Management (with admin prefix)
 $route['admin/quotation'] = 'quotation/index';

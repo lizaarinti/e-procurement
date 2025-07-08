@@ -47,7 +47,7 @@ class M_negotiation_message extends CI_Model
             'subject' => $data['subject'],
             'message' => $data['message'],
             'attachments' => json_encode($data['attachments'] ?? []),
-            'is_urgent' => $data['is_urgent'] ?? false
+            'is_urgent' => isset($data['is_urgent']) ? ($data['is_urgent'] ? 1 : 0) : 0
         ];
         
         log_message('debug', 'Attempting to insert message data: ' . json_encode($message_data));
@@ -57,7 +57,9 @@ class M_negotiation_message extends CI_Model
             return $message_id;
         }
         
-        log_message('error', 'Failed to insert message. DB Error: ' . $this->db->error()['message']);
+        $db_error = $this->db->error();
+        log_message('error', 'Failed to insert message. DB Error: ' . json_encode($db_error));
+        log_message('error', 'Last Query: ' . $this->db->last_query());
         return false;
     }
 

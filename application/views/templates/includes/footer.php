@@ -105,7 +105,21 @@
 <script src="<?= base_url('templates/') ?>assets/libs/raphael/raphael.min.js"></script>
 
 <!-- Init js -->
-<script src="<?= base_url('templates/') ?>assets/js/pages/morris.init.js"></script>
+<script>
+// Safe Morris initialization - only load if charts exist
+$(document).ready(function() {
+    // Check if any Morris chart containers exist before initializing
+    var hasCharts = $('#morris-line-example, #morris-area-example, #morris-area-with-dotted, #morris-bar-example, #morris-bar-stacked, #morris-donut-example').length > 0;
+    
+    if (hasCharts) {
+        // Load morris init only if chart containers exist
+        $.getScript('<?= base_url('templates/') ?>assets/js/pages/morris.init.js')
+        .fail(function() {
+            console.warn('Morris charts script failed to load');
+        });
+    }
+});
+</script>
 
 
 <script>

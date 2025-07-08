@@ -18,7 +18,9 @@ function is_logged_in()
                 'dashboard',        // Dashboard umum
                 'vendor_quotation', // Quotation (future)
                 'vendors',          // Fix: Add vendors for vendors/quotation route
-                'test_vendor_tender' // Testing
+                'test_vendor_tender', // Testing
+                'vendor_po',        // Vendor Purchase Orders
+                'vendor_negotiation' // Vendor Negotiation
             ];
             
             if (in_array($menu, $vendor_allowed_menus)) {

@@ -516,11 +516,17 @@ class Tender_negotiation extends CI_Controller
      */
     public function send_message()
     {
+        // Log that method was called
+        log_message('info', 'send_message() method called');
+        log_message('info', 'Request Method: ' . $this->input->method());
+        log_message('info', 'Raw Input: ' . $this->input->raw_input_stream);
+        
         try {
             $post = $this->input->post();
             
             // Debug: Log incoming data
-            log_message('debug', 'Send message called with data: ' . json_encode($post));
+            log_message('debug', 'Send message called with POST data: ' . json_encode($post));
+            log_message('debug', 'FILES data: ' . json_encode($_FILES));
             
             // Validate required fields
             if (empty($post['subject']) || empty($post['message'])) {
@@ -531,15 +537,15 @@ class Tender_negotiation extends CI_Controller
             
             $message_data = [
                 'id_negotiation' => $post['id_negotiation'],
-                'id_round' => $post['id_round'] ?? null,
+                'id_round' => !empty($post['id_round']) ? $post['id_round'] : null,
                 'sender_type' => 'procurement',
                 'sender_id' => $this->session->userdata('user_id'),
                 'recipient_type' => $post['recipient_type'],
-                'recipient_id' => $post['recipient_id'] ?? null,
+                'recipient_id' => !empty($post['recipient_id']) ? $post['recipient_id'] : null,
                 'message_type' => $post['message_type'] ?? 'general',
                 'subject' => $post['subject'],
                 'message' => $post['message'],
-                'is_urgent' => $post['is_urgent'] ?? false
+                'is_urgent' => isset($post['is_urgent']) && $post['is_urgent'] ? true : false
             ];
 
             // Handle file attachments

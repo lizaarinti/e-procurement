@@ -17,9 +17,14 @@ class M_DaftarVendor extends CI_Model
     {
         $this->db->from($this->table);
 
+        // Apply status filter if provided
+        if (isset($_POST['status']) && !empty($_POST['status'])) {
+            $this->db->where('registration_status', $_POST['status']);
+        }
+
         $i = 0;
         foreach ($this->column_search as $item) {
-            if ($_POST['search']['value']) {
+            if (isset($_POST['search']['value']) && $_POST['search']['value']) {
                 if ($i === 0) {
                     $this->db->group_start();
                     $this->db->like($item, $_POST['search']['value']);
@@ -52,8 +57,9 @@ class M_DaftarVendor extends CI_Model
     public function get_datatables()
     {
         $this->_get_datatables_query();
-        if ($_POST['length'] != -1) {
-            $this->db->limit($_POST['length'], $_POST['start']);
+        if (isset($_POST['length']) && $_POST['length'] != -1) {
+            $start = isset($_POST['start']) ? $_POST['start'] : 0;
+            $this->db->limit($_POST['length'], $start);
         }
         $query = $this->db->get();
         return $query->result();

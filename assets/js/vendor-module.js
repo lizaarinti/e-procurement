@@ -65,6 +65,10 @@ var VendorModule = (function() {
             ajax: {
                 url: config.baseUrl + config.endpoints.ajax_list,
                 type: 'POST',
+                beforeSend: function() {
+                    log('AJAX URL: ' + config.baseUrl + config.endpoints.ajax_list);
+                    log('Making AJAX request...');
+                },
                 data: function(d) {
                     d.status = $('#filter_status').val();
                 },
@@ -402,9 +406,7 @@ function approve_vendor(id) {
 }
 
 function reject_vendor(id) {
-    
-    try {
-        Swal.fire({
+    Swal.fire({
             title: 'Konfirmasi Penolakan',
             text: 'Apakah Anda yakin ingin menolak vendor ini?',
             icon: 'warning',

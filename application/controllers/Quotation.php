@@ -435,4 +435,103 @@ class Quotation extends CI_Controller
         
         return $this->db->affected_rows() > 0;
     }
+
+    /**
+     * Create PO from winning quotation
+     */
+    public function create_po_from_quotation($id_quotation = null)
+    {
+        header('Content-Type: application/json');
+        
+        try {
+            if (!$id_quotation) {
+                $id_quotation = $this->input->post('id_quotation');
+            }
+
+            if (!$id_quotation) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Quotation ID is required'
+                ]);
+                return;
+            }
+
+            // Check if quotation exists and is winner
+            $this->db->select('vq.*, t.title as tender_title, v.company_name');
+            $this->db->from('vendor_quotation vq');
+            $this->db->join('tender t', 't.id_tender = vq.id_tender');
+            $this->db->join('vendor v', 'v.id_vendor = vq.id_vendor');
+            $this->db->where('vq.id_quotation', $id_quotation);
+            $this->db->where('vq.status', 'won');
+            $quotation = $this->db->get()->row();
+
+            if (!$quotation) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Quotation not found or not marked as winner'
+                ]);
+                return;
+            }
+
+            // Check if PO already exists for this quotation
+            $this->db->select('id_po, po_number');
+            $this->db->from('purchase_orders');
+            $this->db->where('id_quotation', $id_quotation);
+            $existing_po = $this->db->get()->row();
+
+            if ($existing_po) {
+                echo json_encode([
+                    'status' => 'warning',
+                    'message' => 'Purchase Order already exists for this quotation',
+                    'po_id' => $existing_po->id_po,
+                    'po_number' => $existing_po->po_number,
+                    'redirect_url' => base_url('purchase_order/detail/' . $existing_po->id_po)
+                ]);
+                return;
+            }
+
+            // Load PO model and create PO
+            $this->load->model('M_PurchaseOrder', 'po');
+            $created_by = $this->session->userdata('user_id');
+            $po_id = $this->po->create_from_quotation($id_quotation, $created_by);
+
+            if ($po_id) {
+                // Update tender status to indicate PO created
+                $this->db->where('id_tender', $quotation->id_tender);
+                $this->db->update('tender', [
+                    'po_created' => 1, 
+                    'po_created_date' => date('Y-m-d H:i:s'),
+                    'updated_at' => date('Y-m-d H:i:s')
+                ]);
+
+                // Get PO number for response
+                $this->db->select('po_number');
+                $this->db->from('purchase_orders');
+                $this->db->where('id_po', $po_id);
+                $po = $this->db->get()->row();
+
+                echo json_encode([
+                    'status' => 'success',
+                    'message' => 'Purchase Order created successfully',
+                    'po_id' => $po_id,
+                    'po_number' => $po ? $po->po_number : 'PO-' . $po_id,
+                    'tender_title' => $quotation->tender_title,
+                    'vendor_name' => $quotation->company_name,
+                    'redirect_url' => base_url('purchase_order/detail/' . $po_id)
+                ]);
+            } else {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Failed to create Purchase Order'
+                ]);
+            }
+
+        } catch (Exception $e) {
+            log_message('error', 'Create PO from quotation error: ' . $e->getMessage());
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'System error: ' . $e->getMessage()
+            ]);
+        }
+    }
 }

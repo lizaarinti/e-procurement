@@ -95,6 +95,17 @@ function get_score_badge($score)
                                 </button>
                             <?php endif; ?>
 
+                            <?php if ($quotation->is_winner ?? false): ?>
+                                <button type="button" class="btn btn-warning" onclick="createPOFromQuotation(<?= $quotation->id_quotation ?>)">
+                                    <i class="fa fa-shopping-cart"></i> Create PO
+                                </button>
+                                
+                                <!-- Test button for debugging -->
+                                <button type="button" class="btn btn-secondary" onclick="console.log('Test button clicked'); alert('JavaScript is working!');">
+                                    <i class="fa fa-bug"></i> Test JS
+                                </button>
+                            <?php endif; ?>
+
                             <button type="button" class="btn btn-info" onclick="printQuotation()">
                                 <i class="fa fa-print"></i> Print
                             </button>
@@ -811,6 +822,23 @@ function get_score_badge($score)
     // Initialize tooltips
     $(document).ready(function() {
         $('[data-toggle="tooltip"]').tooltip();
+        
+        // Test if SweetAlert2 is loaded
+        console.log('SweetAlert2 available:', typeof Swal !== 'undefined');
+        console.log('jQuery available:', typeof $ !== 'undefined');
+        
+        // Test if Create PO button exists
+        var createPOButton = $('button[onclick*="createPOFromQuotation"]');
+        console.log('Create PO button found:', createPOButton.length);
+        
+        if (createPOButton.length > 0) {
+            console.log('Create PO button HTML:', createPOButton[0].outerHTML);
+            
+            // Add click event listener for debugging
+            createPOButton.on('click', function() {
+                console.log('Create PO button clicked - alternative listener');
+            });
+        }
 
         // Check if URL contains #evaluation and auto-open evaluation modal
         if (window.location.hash === '#evaluation') {
@@ -853,6 +881,83 @@ function get_score_badge($score)
 
     function exportQuotation(id) {
         window.location.href = '<?= base_url("quotation/export_pdf/") ?>' + id;
+    }
+
+    function createPOFromQuotation(quotationId) {
+        console.log('createPOFromQuotation called with ID:', quotationId);
+        
+        // Check if SweetAlert2 is available
+        if (typeof Swal === 'undefined') {
+            alert('SweetAlert2 library not loaded');
+            return;
+        }
+        
+        Swal.fire({
+            title: 'Konfirmasi Create PO',
+            text: 'Apakah Anda yakin ingin membuat Purchase Order dari quotation pemenang ini?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#28a745',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: '<i class="fa fa-shopping-cart"></i> Ya, Buat PO',
+            cancelButtonText: '<i class="fa fa-times"></i> Batal',
+            reverseButtons: true
+        }).then((result) => {
+            console.log('SweetAlert result:', result);
+            if (result.value === true || result.isConfirmed) {
+                console.log('User confirmed, starting AJAX call...');
+                // Show loading
+                Swal.fire({
+                    title: 'Membuat Purchase Order...',
+                    text: 'Mohon tunggu sebentar',
+                    icon: 'info',
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+
+                $.ajax({
+                    url: '<?= base_url("purchase_order/create_from_quotation") ?>',
+                    type: 'POST',
+                    data: {
+                        id_quotation: quotationId
+                    },
+                    dataType: 'json',
+                    success: function(response) {
+                        console.log('PO Creation Response:', response);
+                        if (response.status === 'success') {
+                            Swal.fire({
+                                title: 'Success!',
+                                text: 'Purchase Order created successfully with number: ' + response.po_number,
+                                icon: 'success',
+                                showCancelButton: true,
+                                confirmButtonText: 'View PO',
+                                cancelButtonText: 'Stay Here',
+                                confirmButtonColor: '#28a745',
+                                cancelButtonColor: '#6c757d',
+                                reverseButtons: true
+                            }).then((result) => {
+                                if (result.value === true || result.isConfirmed) {
+                                    window.location.href = '<?= base_url("purchase_order/detail/") ?>' + response.id_po;
+                                } else {
+                                    location.reload();
+                                }
+                            });
+                        } else {
+                            Swal.fire('Error', response.message || 'Gagal membuat Purchase Order', 'error');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('AJAX Error:', error);
+                        console.error('Response Text:', xhr.responseText);
+                        console.error('Status:', xhr.status);
+                        Swal.fire('Error', 'Gagal membuat Purchase Order: ' + error, 'error');
+                    }
+                });
+            }
+        });
     }
 
     // Handle form evaluation

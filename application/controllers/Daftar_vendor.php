@@ -26,13 +26,33 @@ class Daftar_vendor extends CI_Controller
         $data['m']      = 'Master Vendor';
         $data['ml']     = 'Daftar Vendor';
 
-        $this->template->load('templates/master', 'admin/daftar_vendor/list_daftar_vendor', $data);
+        $data['contents'] = $this->load->view('admin/daftar_vendor/list_daftar_vendor', $data, TRUE);
+        $this->load->view('templates/master', $data);
     }
 
     public function ajax_list()
     {
+        header('Content-Type: application/json');
+        
         try {
+            log_message('info', 'Daftar_vendor ajax_list called');
+            log_message('info', 'POST data: ' . json_encode($_POST));
+            log_message('info', 'Session user_id: ' . ($this->session->userdata('user_id') ?: 'NOT SET'));
+            
+            // Simulate POST data if not set (for direct access testing)
+            if (empty($_POST)) {
+                $_POST = [
+                    'draw' => 1,
+                    'start' => 0,
+                    'length' => 25,
+                    'search' => ['value' => ''],
+                    'order' => [['column' => 5, 'dir' => 'desc']]
+                ];
+                log_message('info', 'Simulated POST data for testing');
+            }
+            
             $list = $this->M_DaftarVendor->get_datatables();
+            log_message('info', 'Vendor list count: ' . count($list));
             $data = array();
             $no = isset($_POST['start']) ? $_POST['start'] : 0;
 
@@ -92,10 +112,12 @@ class Daftar_vendor extends CI_Controller
                 "data" => $data,
             );
 
+            log_message('info', 'Final output: ' . json_encode($output));
             echo json_encode($output);
         } catch (Exception $e) {
             // Log error
             log_message('error', 'Daftar_vendor ajax_list error: ' . $e->getMessage());
+            log_message('error', 'Stack trace: ' . $e->getTraceAsString());
             
             // Return error response
             $output = array(
@@ -437,5 +459,26 @@ class Daftar_vendor extends CI_Controller
         }
 
         echo json_encode($response);
+    }
+
+    public function test_direct()
+    {
+        echo "Controller Daftar_vendor berhasil diakses!<br>";
+        echo "Model M_DaftarVendor: " . (class_exists('M_DaftarVendor') ? 'OK' : 'NOT FOUND') . "<br>";
+        
+        try {
+            $count = $this->M_DaftarVendor->count_all();
+            echo "Total vendor di database: " . $count . "<br>";
+            
+            $vendors = $this->M_DaftarVendor->get_datatables();
+            echo "Vendor dari get_datatables: " . count($vendors) . "<br>";
+            
+            if (count($vendors) > 0) {
+                echo "Contoh vendor pertama:<br>";
+                echo "<pre>" . print_r($vendors[0], true) . "</pre>";
+            }
+        } catch (Exception $e) {
+            echo "Error: " . $e->getMessage() . "<br>";
+        }
     }
 }
