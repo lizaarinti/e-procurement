@@ -194,41 +194,33 @@
                 </div>
 
                 <div class="row">
-                    <div class="col-md-6">
+                    <div class="col-md-12">
                         <table class="table table-borderless">
                             <tr>
-                                <td><strong>Current Status:</strong></td>
+                                <td width="30%"><strong>Delivery Status:</strong></td>
                                 <td>
-                                    <span class="badge badge-<?= $po->delivery->delivery_status == 'delivered' ? 'success' : 'info' ?>">
+                                    <span class="badge badge-<?= $po->delivery->delivery_status == 'delivered' ? 'success' : ($po->delivery->delivery_status == 'shipped' ? 'info' : 'secondary') ?>">
                                         <?= ucwords($po->delivery->delivery_status) ?>
                                     </span>
                                 </td>
                             </tr>
                             <tr>
-                                <td><strong>Tracking Number:</strong></td>
+                                <td><strong>Tracking Number (No. Resi):</strong></td>
                                 <td><?= $po->delivery->tracking_number ?: '-' ?></td>
                             </tr>
                             <tr>
-                                <td><strong>Courier Service:</strong></td>
+                                <td><strong>Courier Service (Jasa Kirim):</strong></td>
                                 <td><?= $po->delivery->courier_name ?: '-' ?></td>
                             </tr>
-                        </table>
-                    </div>
-                    <div class="col-md-6">
-                        <table class="table table-borderless">
                             <tr>
                                 <td><strong>Shipped Date:</strong></td>
-                                <td><?= $po->delivery->shipped_date ? date('d/m/Y H:i', strtotime($po->delivery->shipped_date)) : '-' ?></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Delivered Date:</strong></td>
-                                <td><?= $po->delivery->delivered_date ? date('d/m/Y H:i', strtotime($po->delivery->delivered_date)) : '-' ?></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Received By:</strong></td>
-                                <td><?= $po->delivery->recipient_name ?: '-' ?></td>
+                                <td><?= $po->delivery->shipped_date ? date('d/m/Y', strtotime($po->delivery->shipped_date)) : '-' ?></td>
                             </tr>
                         </table>
+                        <div class="alert alert-info">
+                            <i class="fa fa-info-circle"></i> 
+                            <strong>Info:</strong> Admin dapat melacak pengiriman langsung melalui website jasa kirim menggunakan nomor resi yang Anda berikan.
+                        </div>
                     </div>
                 </div>
 
@@ -367,15 +359,15 @@
                 </div>
                 <div class="guideline-item">
                     <i class="fa fa-truck text-info"></i>
-                    <span>Update tracking number when shipped</span>
-                </div>
-                <div class="guideline-item">
-                    <i class="fa fa-camera text-warning"></i>
-                    <span>Upload delivery proof photos</span>
+                    <span>Update nomor resi & jasa kirim saat dikirim</span>
                 </div>
                 <div class="guideline-item">
                     <i class="fa fa-file-text text-primary"></i>
-                    <span>Submit invoice and BAST documents</span>
+                    <span>Upload dokumen invoice dan BAST</span>
+                </div>
+                <div class="alert alert-info mt-3">
+                    <i class="fa fa-info-circle"></i>
+                    <strong>Catatan:</strong> Admin akan melacak pengiriman langsung melalui website jasa kirim menggunakan nomor resi yang Anda berikan.
                 </div>
             </div>
         </div>
