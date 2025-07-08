@@ -295,8 +295,8 @@ class Vendor_po extends CI_Controller
                 $delivery_data['tracking_number'] = $this->input->post('tracking_number');
             }
             
-            if ($this->input->post('courier_service')) {
-                $delivery_data['courier_service'] = $this->input->post('courier_service');
+            if ($this->input->post('courier_name')) {
+                $delivery_data['courier_name'] = $this->input->post('courier_name');
             }
             
             if ($this->input->post('delivery_status')) {
@@ -307,12 +307,12 @@ class Vendor_po extends CI_Controller
                     $delivery_data['shipped_date'] = date('Y-m-d H:i:s');
                 } elseif ($this->input->post('delivery_status') == 'delivered') {
                     $delivery_data['delivered_date'] = date('Y-m-d H:i:s');
-                    $delivery_data['received_by'] = $this->input->post('received_by');
+                    $delivery_data['recipient_name'] = $this->input->post('recipient_name');
                 }
             }
             
-            if ($this->input->post('vendor_notes')) {
-                $delivery_data['vendor_notes'] = $this->input->post('vendor_notes');
+            if ($this->input->post('notes')) {
+                $delivery_data['notes'] = $this->input->post('notes');
             }
 
             // Handle proof image upload

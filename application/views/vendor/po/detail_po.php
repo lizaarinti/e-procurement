@@ -414,55 +414,53 @@ function updateDeliveryModal(poId) {
         html: `
             <div class="text-left">
                 <div class="form-group">
-                    <label>Delivery Status</label>
+                    <label><strong>Delivery Status</strong></label>
                     <select class="form-control" id="delivery_status">
                         <option value="">Select Status</option>
-                        <option value="preparing">Preparing</option>
-                        <option value="shipped">Shipped</option>
-                        <option value="in_transit">In Transit</option>
-                        <option value="delivered">Delivered</option>
+                        <option value="preparing">Preparing (Sedang dipersiapkan)</option>
+                        <option value="shipped">Shipped (Sudah dikirim)</option>
+                        <option value="delivered">Delivered (Sudah sampai)</option>
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>Tracking Number / Resi</label>
-                    <input type="text" class="form-control" id="tracking_number" placeholder="Enter tracking/resi number">
+                    <label><strong>Nomor Resi / Tracking Number</strong></label>
+                    <input type="text" class="form-control" id="tracking_number" placeholder="Contoh: JNE1234567890">
+                    <small class="text-muted">Nomor resi dari jasa kirim untuk tracking</small>
                 </div>
                 <div class="form-group">
-                    <label>Courier Service</label>
-                    <input type="text" class="form-control" id="courier_service" placeholder="e.g., JNE, TIKI, J&T, SiCepat">
+                    <label><strong>Jasa Kirim / Courier Service</strong></label>
+                    <input type="text" class="form-control" id="courier_service" placeholder="Contoh: JNE, TIKI, J&T, SiCepat, POS Indonesia">
+                    <small class="text-muted">Nama jasa pengiriman yang digunakan</small>
                 </div>
                 <div class="form-group">
-                    <label>Received By (if delivered)</label>
-                    <input type="text" class="form-control" id="received_by" placeholder="Name of receiver">
+                    <label>Catatan Pengiriman (opsional)</label>
+                    <textarea class="form-control" id="vendor_notes" rows="2" placeholder="Informasi tambahan tentang pengiriman..."></textarea>
                 </div>
-                <div class="form-group">
-                    <label>Notes</label>
-                    <textarea class="form-control" id="vendor_notes" rows="3" placeholder="Additional delivery notes..."></textarea>
+                <div class="alert alert-info mt-3">
+                    <i class="fa fa-info-circle"></i> Admin akan menggunakan nomor resi untuk tracking langsung di website jasa kirim.
                 </div>
             </div>
         `,
         showCancelButton: true,
-        confirmButtonText: 'Update',
+        confirmButtonText: 'Update Delivery Info',
         cancelButtonText: 'Cancel',
         width: '600px',
         preConfirm: () => {
             const deliveryStatus = document.getElementById('delivery_status').value;
             const trackingNumber = document.getElementById('tracking_number').value;
             const courierService = document.getElementById('courier_service').value;
-            const receivedBy = document.getElementById('received_by').value;
             const vendorNotes = document.getElementById('vendor_notes').value;
 
-            if (!deliveryStatus && !trackingNumber) {
-                Swal.showValidationMessage('Please provide delivery status or tracking number');
+            if (!deliveryStatus && !trackingNumber && !courierService) {
+                Swal.showValidationMessage('Please provide at least delivery status, tracking number, or courier service');
                 return false;
             }
 
             return {
                 delivery_status: deliveryStatus,
                 tracking_number: trackingNumber,
-                courier_service: courierService,
-                received_by: receivedBy,
-                vendor_notes: vendorNotes
+                courier_name: courierService, // Match database column name
+                notes: vendorNotes // Match database column name
             };
         }
     }).then((result) => {
