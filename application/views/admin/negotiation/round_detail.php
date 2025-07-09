@@ -1,4 +1,39 @@
 <style>
+/* Fix for SweetAlert2 modal centering */
+.swal2-container {
+    z-index: 9999 !important;
+}
+
+.swal2-popup {
+    font-family: inherit;
+}
+
+.swal2-confirm, .swal2-cancel {
+    min-width: 100px;
+}
+
+/* Ensure text is centered in success modals */
+.swal2-popup.swal2-modal {
+    text-align: center !important;
+}
+
+.swal2-title {
+    text-align: center !important;
+}
+
+.swal2-html-container {
+    text-align: center !important;
+}
+
+.swal2-content {
+    text-align: center !important;
+}
+
+/* Exception for left-aligned form content */
+.swal2-html-container .form-group {
+    text-align: left !important;
+}
+
 /* Button Animation Effects */
 .btn-hover-effect {
     transform: translateY(-2px);
@@ -50,6 +85,249 @@
     }
     100% {
         box-shadow: 0 0 0 0 rgba(220, 53, 69, 0);
+    }
+}
+
+/* Send Message Loading Animation Styles */
+.send-message-loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, rgba(0, 123, 255, 0.9), rgba(40, 167, 69, 0.9));
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    animation: overlayFadeIn 0.5s ease-out;
+}
+
+.send-message-loading-content {
+    background: white;
+    border-radius: 20px;
+    padding: 40px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    text-align: center;
+    max-width: 400px;
+    width: 90%;
+    animation: contentSlideUp 0.6s ease-out;
+}
+
+.loading-animation-container {
+    position: relative;
+    height: 120px;
+    margin-bottom: 20px;
+}
+
+/* Message Bubble Animation */
+.message-bubble-animation {
+    position: absolute;
+    top: 50%;
+    left: 20%;
+    transform: translateY(-50%);
+}
+
+.bubble {
+    width: 12px;
+    height: 12px;
+    background: #007bff;
+    border-radius: 50%;
+    position: absolute;
+    animation: bubbleFloat 1.5s ease-in-out infinite;
+}
+
+.bubble-1 {
+    animation-delay: 0s;
+    left: 0;
+}
+
+.bubble-2 {
+    animation-delay: 0.3s;
+    left: 20px;
+    background: #28a745;
+}
+
+.bubble-3 {
+    animation-delay: 0.6s;
+    left: 40px;
+    background: #ffc107;
+}
+
+/* Paper Plane Animation */
+.paper-plane-animation {
+    position: absolute;
+    top: 50%;
+    right: 20%;
+    transform: translateY(-50%);
+    font-size: 2.5rem;
+    color: #007bff;
+    animation: planeFly 2s ease-in-out infinite;
+}
+
+.paper-plane-animation.success {
+    color: #28a745;
+    animation: planeSuccess 0.8s ease-out;
+}
+
+/* Loading Steps */
+.loading-steps {
+    text-align: left;
+    margin: 20px 0;
+}
+
+.loading-steps .step {
+    display: flex;
+    align-items: center;
+    padding: 8px 0;
+    color: #6c757d;
+    font-size: 14px;
+    transition: all 0.3s ease;
+    opacity: 0.5;
+}
+
+.loading-steps .step.active {
+    color: #007bff;
+    font-weight: 600;
+    opacity: 1;
+    transform: translateX(10px);
+}
+
+.loading-steps .step i {
+    margin-right: 10px;
+    width: 20px;
+    transition: all 0.3s ease;
+}
+
+.loading-steps .step.active i {
+    animation: iconPulse 0.6s ease-out;
+    color: #007bff;
+}
+
+.loading-title {
+    color: #2c3e50;
+    font-weight: 600;
+    margin-bottom: 20px;
+    animation: titlePulse 2s ease-in-out infinite;
+}
+
+/* Enhanced Progress Bar */
+.progress {
+    height: 8px;
+    background: #e9ecef;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.progress-bar {
+    background: linear-gradient(90deg, #007bff, #28a745, #17a2b8);
+    background-size: 200% 100%;
+    animation: progressGradient 1.5s ease infinite;
+    transition: width 0.6s ease;
+}
+
+/* Keyframe Animations */
+@keyframes overlayFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes contentSlideUp {
+    from { 
+        opacity: 0; 
+        transform: translateY(50px) scale(0.9); 
+    }
+    to { 
+        opacity: 1; 
+        transform: translateY(0) scale(1); 
+    }
+}
+
+@keyframes bubbleFloat {
+    0%, 100% { 
+        transform: translateY(0) scale(1); 
+        opacity: 0.7;
+    }
+    50% { 
+        transform: translateY(-20px) scale(1.2); 
+        opacity: 1;
+    }
+}
+
+@keyframes planeFly {
+    0% { 
+        transform: translateY(-50%) translateX(0) rotate(0deg); 
+    }
+    25% { 
+        transform: translateY(-50%) translateX(10px) rotate(15deg); 
+    }
+    75% { 
+        transform: translateY(-50%) translateX(-5px) rotate(-10deg); 
+    }
+    100% { 
+        transform: translateY(-50%) translateX(0) rotate(0deg); 
+    }
+}
+
+@keyframes planeSuccess {
+    0% { 
+        transform: translateY(-50%) scale(1) rotate(0deg); 
+    }
+    50% { 
+        transform: translateY(-50%) scale(1.3) rotate(360deg); 
+    }
+    100% { 
+        transform: translateY(-50%) scale(1.1) rotate(360deg); 
+    }
+}
+
+@keyframes iconPulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.3); }
+    100% { transform: scale(1); }
+}
+
+@keyframes titlePulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.8; }
+}
+
+@keyframes progressGradient {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* Success State */
+.message-bubble-animation.success .bubble {
+    background: #28a745;
+    animation: bubbleSuccess 0.8s ease-out;
+}
+
+@keyframes bubbleSuccess {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.5); }
+    100% { transform: scale(1); }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .send-message-loading-content {
+        padding: 30px 20px;
+        margin: 20px;
+    }
+    
+    .loading-animation-container {
+        height: 80px;
+    }
+    
+    .paper-plane-animation {
+        font-size: 2rem;
+    }
+    
+    .loading-steps .step {
+        font-size: 13px;
     }
 }
 </style>
@@ -779,7 +1057,7 @@
                 }
             }
         }).then((result) => {
-            if (result.value && (result.isConfirmed !== false)) {
+            if ((result.value || result.isConfirmed) && (result.isConfirmed !== false)) {
                 var formData = {
                     id_negotiation: '<?= $round->id_negotiation ?>',
                     id_round: '<?= $round->id_round ?>',
@@ -849,7 +1127,153 @@
                 $(this).removeClass('btn-click-effect');
             }, 200);
         });
+        
+        // Handle send message modal form submission
+        $('#sendMessageForm').on('submit', function(e) {
+            e.preventDefault();
+            
+            var formData = new FormData(this);
+            var $btn = $('#sendMessageBtn');
+            var $btnText = $btn.find('.btn-text');
+            var $btnLoading = $btn.find('.btn-loading');
+            
+            // Show loading state
+            $btnText.addClass('d-none');
+            $btnLoading.removeClass('d-none');
+            $btn.prop('disabled', true);
+            
+            // Show fancy loading overlay
+            showSendMessageLoading();
+            
+            $.ajax({
+                url: '<?= base_url('tender_negotiation/send_message') ?>',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                dataType: 'json',
+                success: function(response) {
+                    if (response.status) {
+                        // Update loading to success state
+                        updateLoadingToSuccess();
+                        
+                        setTimeout(function() {
+                            hideSendMessageLoading();
+                            $('#sendMessageModal').modal('hide');
+                            $('#sendMessageForm')[0].reset();
+                            
+                            // Show success notification
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Message Sent!',
+                                text: 'Your message has been delivered successfully',
+                                showConfirmButton: false,
+                                timer: 2000,
+                                toast: true,
+                                position: 'top-end'
+                            });
+                            
+                            // Auto refresh messages and page content
+                            loadRoundMessages();
+                            
+                            // Refresh page content after a short delay
+                            setTimeout(function() {
+                                location.reload();
+                            }, 1500);
+                        }, 1500);
+                    } else {
+                        hideSendMessageLoading();
+                        Swal.fire('Error', response.message || 'Failed to send message', 'error');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    hideSendMessageLoading();
+                    Swal.fire('Error', 'Failed to send message. Please try again.', 'error');
+                },
+                complete: function() {
+                    // Reset button state
+                    $btnText.removeClass('d-none');
+                    $btnLoading.addClass('d-none');
+                    $btn.prop('disabled', false);
+                }
+            });
+        });
     });
+    
+    // Fancy loading functions for send message
+    function showSendMessageLoading() {
+        var loadingHTML = `
+            <div id="sendMessageLoadingOverlay" class="send-message-loading-overlay">
+                <div class="send-message-loading-content">
+                    <div class="loading-animation-container">
+                        <div class="message-bubble-animation">
+                            <div class="bubble bubble-1"></div>
+                            <div class="bubble bubble-2"></div>
+                            <div class="bubble bubble-3"></div>
+                        </div>
+                        <div class="paper-plane-animation">
+                            <i class="fas fa-paper-plane"></i>
+                        </div>
+                    </div>
+                    <h5 class="loading-title">Sending Message...</h5>
+                    <div class="loading-steps">
+                        <div class="step active" id="step-1">
+                            <i class="fas fa-edit"></i> Processing message content
+                        </div>
+                        <div class="step" id="step-2">
+                            <i class="fas fa-upload"></i> Uploading attachments
+                        </div>
+                        <div class="step" id="step-3">
+                            <i class="fas fa-envelope"></i> Delivering to recipients
+                        </div>
+                        <div class="step" id="step-4">
+                            <i class="fas fa-check-circle"></i> Message sent successfully
+                        </div>
+                    </div>
+                    <div class="progress mt-3">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                             role="progressbar" style="width: 25%" id="sendingProgress"></div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        $('body').append(loadingHTML);
+        
+        // Animate progress through steps
+        setTimeout(() => $('#step-2').addClass('active') && updateProgress(50), 800);
+        setTimeout(() => $('#step-3').addClass('active') && updateProgress(75), 1600);
+    }
+    
+    function updateLoadingToSuccess() {
+        $('#step-4').addClass('active');
+        updateProgress(100);
+        $('.loading-title').text('Message Sent Successfully!');
+        $('.paper-plane-animation').addClass('success');
+        $('.message-bubble-animation').addClass('success');
+    }
+    
+    function hideSendMessageLoading() {
+        $('#sendMessageLoadingOverlay').fadeOut(500, function() {
+            $(this).remove();
+        });
+    }
+    
+    function updateProgress(percentage) {
+        $('#sendingProgress').css('width', percentage + '%');
+    }
+    
+    // Toggle vendor dropdown in send message modal
+    function toggleVendorDropdown() {
+        var recipientType = $('#recipientType').val();
+        if (recipientType === 'vendor') {
+            $('#specificVendorGroup').show();
+            $('#recipientId').prop('required', true);
+        } else {
+            $('#specificVendorGroup').hide();
+            $('#recipientId').prop('required', false);
+        }
+    }
 </script>
 
 <!-- Send Message Modal -->

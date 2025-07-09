@@ -17,84 +17,87 @@
     </div>
 </div>
 
-<!-- Statistics Cards -->
-<div class="row">
+<!-- Statistics Cards - Fixed Layout with Protective Container -->
+<div id="po-statistics-container" class="row" style="margin-bottom: 20px;">
     <div class="col-md-2">
-        <div class="card widget-box-one">
-            <div class="card-body d-flex align-items-center">
-                <div class="widget-content flex-fill">
-                    <h3 class="text-primary mb-1"><?= $stats['total'] ?></h3>
-                    <p class="text-muted mb-0 small">Total POs</p>
-                </div>
-                <div class="widget-icon">
-                    <div class="avatar-lg rounded-circle bg-primary d-flex align-items-center justify-content-center">
-                        <i class="fa fa-shopping-cart font-22 text-white"></i>
-                    </div>
+        <div class="card" style="border-left: 4px solid #007bff !important; border-radius: 0.35rem !important; margin-bottom: 1rem !important; min-height: 120px !important;">
+            <div class="card-body" style="padding: 1rem !important; text-align: center !important;">
+                <div style="font-size: 0.7rem !important; color: #007bff !important; font-weight: bold !important; text-transform: uppercase !important; margin-bottom: 0.5rem !important;">Total POs</div>
+                <div style="font-size: 1.75rem !important; color: #5a5c69 !important; font-weight: bold !important; margin-bottom: 0.25rem !important;"><?= $stats['total'] ?></div>
+                <small style="color: #6c757d !important;">Semua Purchase Orders</small>
+                <div style="margin-top: 0.5rem !important;">
+                    <i class="fas fa-shopping-cart" style="color: #dddfeb !important; font-size: 1.5rem !important;"></i>
                 </div>
             </div>
         </div>
     </div>
+    
     <div class="col-md-2">
-        <div class="card widget-box-one">
-            <div class="card-body d-flex align-items-center">
-                <div class="widget-content flex-fill">
-                    <h3 class="text-warning mb-1"><?= $stats['pending_approval'] ?></h3>
-                    <p class="text-muted mb-0 small">Pending Approval</p>
-                </div>
-                <div class="widget-icon">
-                    <div class="avatar-lg rounded-circle bg-warning d-flex align-items-center justify-content-center">
-                        <i class="fa fa-clock font-22 text-white"></i>
-                    </div>
+        <div class="card" style="border-left: 4px solid #f6c23e !important; border-radius: 0.35rem !important; margin-bottom: 1rem !important; min-height: 120px !important;">
+            <div class="card-body" style="padding: 1rem !important; text-align: center !important;">
+                <div style="font-size: 0.7rem !important; color: #f6c23e !important; font-weight: bold !important; text-transform: uppercase !important; margin-bottom: 0.5rem !important;">New POs</div>
+                <div style="font-size: 1.75rem !important; color: #5a5c69 !important; font-weight: bold !important; margin-bottom: 0.25rem !important;"><?= $stats['draft'] ?></div>
+                <small style="color: #6c757d !important;">Draft status</small>
+                <div style="margin-top: 0.5rem !important;">
+                    <i class="fas fa-file-text" style="color: #dddfeb !important; font-size: 1.5rem !important;"></i>
                 </div>
             </div>
         </div>
     </div>
+    
     <div class="col-md-2">
-        <div class="card widget-box-one">
-            <div class="card-body d-flex align-items-center">
-                <div class="widget-content flex-fill">
-                    <h3 class="text-success mb-1"><?= $stats['approved'] ?></h3>
-                    <p class="text-muted mb-0 small">Approved</p>
-                </div>
-                <div class="widget-icon">
-                    <div class="avatar-lg rounded-circle bg-success d-flex align-items-center justify-content-center">
-                        <i class="fa fa-check font-22 text-white"></i>
-                    </div>
+        <div class="card" style="border-left: 4px solid #36b9cc !important; border-radius: 0.35rem !important; margin-bottom: 1rem !important; min-height: 120px !important;">
+            <div class="card-body" style="padding: 1rem !important; text-align: center !important;">
+                <div style="font-size: 0.7rem !important; color: #36b9cc !important; font-weight: bold !important; text-transform: uppercase !important; margin-bottom: 0.5rem !important;">Acknowledged</div>
+                <div style="font-size: 1.75rem !important; color: #5a5c69 !important; font-weight: bold !important; margin-bottom: 0.25rem !important;"><?= $stats['sent_to_vendor'] ?></div>
+                <small style="color: #6c757d !important;">Sent to vendor</small>
+                <div style="margin-top: 0.5rem !important;">
+                    <i class="fas fa-handshake" style="color: #dddfeb !important; font-size: 1.5rem !important;"></i>
                 </div>
             </div>
         </div>
     </div>
+    
     <div class="col-md-2">
-        <div class="card widget-box-one">
-            <div class="card-body d-flex align-items-center">
-                <div class="widget-content flex-fill">
-                    <h3 class="text-info mb-1"><?= $stats['in_progress'] ?></h3>
-                    <p class="text-muted mb-0 small">In Progress</p>
-                </div>
-                <div class="widget-icon">
-                    <div class="avatar-lg rounded-circle bg-info d-flex align-items-center justify-content-center">
-                        <i class="fa fa-truck font-22 text-white"></i>
-                    </div>
+        <div class="card" style="border-left: 4px solid #858796 !important; border-radius: 0.35rem !important; margin-bottom: 1rem !important; min-height: 120px !important;">
+            <div class="card-body" style="padding: 1rem !important; text-align: center !important;">
+                <div style="font-size: 0.7rem !important; color: #858796 !important; font-weight: bold !important; text-transform: uppercase !important; margin-bottom: 0.5rem !important;">In Progress</div>
+                <div style="font-size: 1.75rem !important; color: #5a5c69 !important; font-weight: bold !important; margin-bottom: 0.25rem !important;"><?= $stats['in_progress'] ?></div>
+                <small style="color: #6c757d !important;">Sedang diproses</small>
+                <div style="margin-top: 0.5rem !important;">
+                    <i class="fas fa-truck" style="color: #dddfeb !important; font-size: 1.5rem !important;"></i>
                 </div>
             </div>
         </div>
     </div>
+    
     <div class="col-md-2">
-        <div class="card widget-box-one">
-            <div class="card-body d-flex align-items-center">
-                <div class="widget-content flex-fill">
-                    <h3 class="text-purple mb-1"><?= $stats['completed'] ?></h3>
-                    <p class="text-muted mb-0 small">Completed</p>
+        <div class="card" style="border-left: 4px solid #1cc88a !important; border-radius: 0.35rem !important; margin-bottom: 1rem !important; min-height: 120px !important;">
+            <div class="card-body" style="padding: 1rem !important; text-align: center !important;">
+                <div style="font-size: 0.7rem !important; color: #1cc88a !important; font-weight: bold !important; text-transform: uppercase !important; margin-bottom: 0.5rem !important;">Completed</div>
+                <div style="font-size: 1.75rem !important; color: #5a5c69 !important; font-weight: bold !important; margin-bottom: 0.25rem !important;"><?= $stats['completed'] ?></div>
+                <small style="color: #6c757d !important;">Selesai</small>
+                <div style="margin-top: 0.5rem !important;">
+                    <i class="fas fa-check-circle" style="color: #dddfeb !important; font-size: 1.5rem !important;"></i>
                 </div>
-                <div class="widget-icon">
-                    <div class="avatar-lg rounded-circle bg-purple d-flex align-items-center justify-content-center">
-                        <i class="fa fa-flag-checkered font-22 text-white"></i>
-                    </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-2">
+        <div class="card" style="border-left: 4px solid #e74a3b !important; border-radius: 0.35rem !important; margin-bottom: 1rem !important; min-height: 120px !important;">
+            <div class="card-body" style="padding: 1rem !important; text-align: center !important;">
+                <div style="font-size: 0.7rem !important; color: #e74a3b !important; font-weight: bold !important; text-transform: uppercase !important; margin-bottom: 0.5rem !important;">Pending Approval</div>
+                <div style="font-size: 1.75rem !important; color: #5a5c69 !important; font-weight: bold !important; margin-bottom: 0.25rem !important;"><?= $stats['pending_approval'] ?></div>
+                <small style="color: #6c757d !important;">Menunggu persetujuan</small>
+                <div style="margin-top: 0.5rem !important;">
+                    <i class="fas fa-clock" style="color: #dddfeb !important; font-size: 1.5rem !important;"></i>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
 
 <!-- Filter Section -->
 <div class="row">
@@ -213,11 +216,48 @@
 
 <script>
 $(document).ready(function() {
-    // Initialize DataTable
-    var table = $('#po-table').DataTable({
+    // Protect statistics cards from external modifications
+    function protectStatisticsCards() {
+        const container = document.getElementById('po-statistics-container');
+        if (container) {
+            // Freeze the container's style
+            container.style.cssText = container.style.cssText + '; pointer-events: auto !important;';
+            
+            // Protect all card elements
+            const cards = container.querySelectorAll('.card, .card-body');
+            cards.forEach(function(card) {
+                // Make styles immutable
+                const currentStyle = card.getAttribute('style');
+                if (currentStyle) {
+                    card.setAttribute('style', currentStyle);
+                    // Prevent style changes
+                    Object.defineProperty(card, 'style', {
+                        writable: false,
+                        configurable: false
+                    });
+                }
+            });
+        }
+    }
+    
+    // Apply protection immediately
+    protectStatisticsCards();
+    
+    // Re-apply protection after any DOM changes
+    setTimeout(protectStatisticsCards, 100);
+    setTimeout(protectStatisticsCards, 500);
+    setTimeout(protectStatisticsCards, 1000);
+    
+    // Delay DataTable initialization to prevent layout interference
+    setTimeout(function() {
+        // Apply protection one more time before DataTable init
+        protectStatisticsCards();
+        
+        // Initialize DataTable
+        var table = $('#po-table').DataTable({
         processing: true,
         serverSide: true,
-        responsive: true,
+        responsive: false,
         pageLength: 25,
         ajax: {
             url: '<?= base_url('purchase_order/ajax_list') ?>',
@@ -263,36 +303,38 @@ $(document).ready(function() {
         table.ajax.reload();
     });
 
-    // Update Status Form
-    $('#updateStatusForm').on('submit', function(e) {
-        e.preventDefault();
-        
-        var poId = $('#update_po_id').val();
-        var newStatus = $('#new_status').val();
-        var notes = $('#status_notes').val();
+        // Update Status Form
+        $('#updateStatusForm').on('submit', function(e) {
+            e.preventDefault();
+            
+            var poId = $('#update_po_id').val();
+            var newStatus = $('#new_status').val();
+            var notes = $('#status_notes').val();
 
-        $.ajax({
-            url: '<?= base_url('purchase_order/update_status/') ?>' + poId,
-            type: 'POST',
-            data: {
-                status: newStatus,
-                notes: notes
-            },
-            dataType: 'json',
-            success: function(response) {
-                if (response.status === 'success') {
-                    $('#updateStatusModal').modal('hide');
-                    table.ajax.reload();
-                    Swal.fire('Success', response.message, 'success');
-                } else {
-                    Swal.fire('Error', response.message, 'error');
+            $.ajax({
+                url: '<?= base_url('purchase_order/update_status/') ?>' + poId,
+                type: 'POST',
+                data: {
+                    status: newStatus,
+                    notes: notes
+                },
+                dataType: 'json',
+                success: function(response) {
+                    if (response.status === 'success') {
+                        $('#updateStatusModal').modal('hide');
+                        table.ajax.reload();
+                        Swal.fire('Success', response.message, 'success');
+                    } else {
+                        Swal.fire('Error', response.message, 'error');
+                    }
+                },
+                error: function() {
+                    Swal.fire('Error', 'Failed to update status', 'error');
                 }
-            },
-            error: function() {
-                Swal.fire('Error', 'Failed to update status', 'error');
-            }
+            });
         });
-    });
+        
+    }, 500); // Delay 500ms to let statistics cards settle first
 });
 
 // Global functions for DataTable actions

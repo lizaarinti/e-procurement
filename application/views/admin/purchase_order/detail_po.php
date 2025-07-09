@@ -473,7 +473,7 @@ function sendToVendor(poId) {
         // Try multiple conditions for different SweetAlert versions
         if (result === true || result.isConfirmed === true || result.value === true || (result && result.value === true)) {
             console.log('Confirmed! Sending PO ID:', poId);
-            updatePOStatus(poId, 'sent_to_vendor', 'PO sent directly to vendor');
+            sendPOToVendorAjax(poId);
         } else {
             console.log('Cancelled by user');
         }
@@ -518,6 +518,65 @@ function processApproval(poId, status) {
                     Swal.fire('Error', 'Failed to process approval', 'error');
                 }
             });
+        }
+    });
+}
+
+function sendPOToVendorAjax(poId) {
+    console.log('sendPOToVendorAjax called with PO ID:', poId);
+    
+    var ajaxUrl = '<?= base_url('purchase_order/send_to_vendor/') ?>' + poId;
+    console.log('AJAX URL:', ajaxUrl);
+    
+    $.ajax({
+        url: ajaxUrl,
+        type: 'POST',
+        dataType: 'json',
+        beforeSend: function() {
+            console.log('Sending AJAX request to send PO to vendor...');
+            Swal.fire({
+                title: 'Processing...',
+                text: 'Sending PO to vendor',
+                allowOutsideClick: false,
+                showConfirmButton: false,
+                willOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+        },
+        success: function(response) {
+            console.log('AJAX Success Response:', response);
+            Swal.close();
+            
+            if (response.status === 'success') {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Success!',
+                    text: response.message,
+                    footer: response.email_status ? '<small>' + response.email_status + '</small>' : ''
+                }).then(() => {
+                    location.reload();
+                });
+            } else {
+                Swal.fire('Error', response.message, 'error');
+            }
+        },
+        error: function(xhr, status, error) {
+            console.log('AJAX Error:', xhr.responseText);
+            console.log('Status:', status);
+            console.log('Error:', error);
+            Swal.close();
+            
+            // Try to parse error response
+            var errorMessage = 'Failed to send PO to vendor';
+            try {
+                var errorResponse = JSON.parse(xhr.responseText);
+                errorMessage = errorResponse.message || errorMessage;
+            } catch (e) {
+                errorMessage = 'Server error: ' + error;
+            }
+            
+            Swal.fire('Error', errorMessage, 'error');
         }
     });
 }

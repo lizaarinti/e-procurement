@@ -449,6 +449,44 @@ class M_negotiation extends CI_Model
     }
 
     /**
+     * Get final results for completed negotiation
+     */
+    public function get_final_results($id_negotiation)
+    {
+        $this->db->select('
+            tnp.*,
+            v.company_name,
+            v.vendor_name,
+            v.email,
+            vq.total_price as original_price,
+            (
+                SELECT nr.revised_total_price 
+                FROM tender_negotiation_response nr
+                WHERE nr.id_negotiation = tnp.id_negotiation 
+                AND nr.id_vendor = tnp.id_vendor
+                ORDER BY nr.created_at DESC 
+                LIMIT 1
+            ) as final_price,
+            (
+                SELECT COUNT(*) 
+                FROM tender_negotiation_response nr2
+                WHERE nr2.id_negotiation = tnp.id_negotiation 
+                AND nr2.id_vendor = tnp.id_vendor
+            ) as total_responses
+        ');
+        $this->db->from('tender_negotiation_participant tnp');
+        $this->db->join('vendor v', 'v.id_vendor = tnp.id_vendor');
+        $this->db->join('vendor_quotation vq', 'vq.id_vendor = tnp.id_vendor AND vq.id_tender = (
+            SELECT id_tender FROM tender_negotiation WHERE id_negotiation = tnp.id_negotiation
+        )', 'left');
+        $this->db->where('tnp.id_negotiation', $id_negotiation);
+        $this->db->where('tnp.participation_status', 'accepted');
+        $this->db->order_by('final_price', 'ASC');
+        
+        return $this->db->get()->result();
+    }
+
+    /**
      * Get export data for negotiations
      */
     public function get_export_data()

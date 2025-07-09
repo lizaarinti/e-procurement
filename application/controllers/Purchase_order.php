@@ -47,8 +47,10 @@ class Purchase_order extends CI_Controller
             'draft' => 0,
             'pending_approval' => 0,
             'approved' => 0,
+            'sent_to_vendor' => 0,
             'in_progress' => 0,
-            'completed' => 0
+            'completed' => 0,
+            'cancelled' => 0
         ];
 
         $this->db->select('status, COUNT(*) as count');
@@ -57,7 +59,9 @@ class Purchase_order extends CI_Controller
         $results = $this->db->get()->result();
 
         foreach ($results as $result) {
-            $stats[$result->status] = $result->count;
+            if (isset($stats[$result->status])) {
+                $stats[$result->status] = $result->count;
+            }
             $stats['total'] += $result->count;
         }
 
@@ -303,33 +307,68 @@ class Purchase_order extends CI_Controller
             $po = $this->po->get_po_with_details($id_po);
             
             if (!$po) {
-                return false;
+                throw new Exception('PO details not found');
+            }
+            
+            if (empty($po->vendor_email)) {
+                throw new Exception('Vendor email not found');
             }
 
-            // Configure email
-            $config = [
-                'protocol' => 'smtp',
-                'smtp_host' => 'ssl://smtp.gmail.com',
-                'smtp_port' => 465,
-                'smtp_user' => 'your-email@gmail.com',
-                'smtp_pass' => 'your-password',
-                'mailtype' => 'html',
-                'charset' => 'utf-8'
-            ];
+            // Load email configuration
+            $this->config->load('email', TRUE);
+            $email_config = $this->config->item('email');
+            
+            if (!$email_config) {
+                // Fallback configuration
+                $email_config = [
+                    'protocol' => 'smtp',
+                    'smtp_host' => 'smtp.hostinger.com',
+                    'smtp_user' => 'hello@baharihari.com',
+                    'smtp_pass' => 'Seni@ti12345',
+                    'smtp_port' => 587,
+                    'smtp_crypto' => 'tls',
+                    'mailtype' => 'html',
+                    'charset' => 'utf-8',
+                    'newline' => "\r\n"
+                ];
+            }
 
-            $this->email->initialize($config);
-            $this->email->from('noreply@company.com', 'E-Procurement System');
+            $this->email->initialize($email_config);
+            $this->email->from($email_config['smtp_user'], 'E-Procurement System');
             $this->email->to($po->vendor_email);
             $this->email->subject('Purchase Order - ' . $po->po_number);
 
-            $message = $this->load->view('emails/po_notification', ['po' => $po], TRUE);
+            // Create simple email message if template doesn't exist
+            $message = "
+                <h3>Purchase Order Notification</h3>
+                <p>Dear Vendor,</p>
+                <p>You have received a new Purchase Order: <strong>{$po->po_number}</strong></p>
+                <p>Please log in to your vendor portal to view the details.</p>
+                <p>Thank you.</p>
+                <p>E-Procurement System</p>
+            ";
+            
+            // Try to load template, fallback to simple message
+            try {
+                if (file_exists(APPPATH . 'views/emails/po_notification.php')) {
+                    $message = $this->load->view('emails/po_notification', ['po' => $po], TRUE);
+                }
+            } catch (Exception $template_error) {
+                log_message('warning', 'Email template not found, using fallback message');
+            }
+            
             $this->email->message($message);
 
-            return $this->email->send();
+            if (!$this->email->send()) {
+                $error = $this->email->print_debugger();
+                throw new Exception('Email send failed: ' . $error);
+            }
+            
+            return true;
 
         } catch (Exception $e) {
             log_message('error', 'Send PO notification error: ' . $e->getMessage());
-            return false;
+            throw $e;
         }
     }
 
@@ -452,48 +491,77 @@ class Purchase_order extends CI_Controller
      */
     public function send_to_vendor($id_po)
     {
+        // Set headers for JSON response
         header('Content-Type: application/json');
+        header('Cache-Control: no-cache, must-revalidate');
+        header('Expires: Mon, 26 Jul 1997 05:00:00 GMT');
+        
+        // Start output buffering to prevent any unwanted output
+        ob_start();
         
         try {
+            // Validate input
+            if (empty($id_po) || !is_numeric($id_po)) {
+                throw new Exception('Invalid PO ID');
+            }
+            
             // Check if PO exists and is in draft status
             $this->db->select('*');
             $this->db->from('purchase_orders');
             $this->db->where('id_po', $id_po);
             $po = $this->db->get()->row();
             
-            if (!$po || $po->status !== 'draft') {
-                echo json_encode([
-                    'status' => 'error',
-                    'message' => 'PO not found or not in draft status'
-                ]);
-                return;
+            if (!$po) {
+                throw new Exception('PO not found');
+            }
+            
+            if ($po->status !== 'draft') {
+                throw new Exception('PO is not in draft status. Current status: ' . $po->status);
             }
             
             $user_id = $this->session->userdata('user_id');
+            if (!$user_id) {
+                throw new Exception('User session not found');
+            }
+            
             $result = $this->po->update_status($id_po, 'sent_to_vendor', $user_id, 'PO sent directly to vendor');
             
             if ($result) {
-                // Send notification to vendor
-                $this->send_po_notification($id_po);
+                // Try to send notification (but don't fail if email fails)
+                try {
+                    $this->send_po_notification($id_po);
+                    $email_status = 'Email notification sent successfully';
+                } catch (Exception $email_error) {
+                    log_message('error', 'Email notification failed: ' . $email_error->getMessage());
+                    $email_status = 'Status updated but email notification failed';
+                }
+                
+                // Clear any output buffer
+                ob_clean();
                 
                 echo json_encode([
                     'status' => 'success',
-                    'message' => 'PO sent to vendor successfully'
+                    'message' => 'PO sent to vendor successfully',
+                    'email_status' => $email_status
                 ]);
             } else {
-                echo json_encode([
-                    'status' => 'error',
-                    'message' => 'Failed to send PO to vendor'
-                ]);
+                throw new Exception('Failed to update PO status in database');
             }
             
         } catch (Exception $e) {
+            // Clear any output buffer
+            ob_clean();
+            
             log_message('error', 'Send to vendor error: ' . $e->getMessage());
             echo json_encode([
                 'status' => 'error',
-                'message' => 'System error: ' . $e->getMessage()
+                'message' => $e->getMessage()
             ]);
         }
+        
+        // End output buffering
+        ob_end_flush();
+        exit;
     }
 
 }

@@ -17,69 +17,68 @@
     </div>
 </div>
 
-<!-- Statistics Cards -->
-<div class="row">
+<!-- Statistics Cards - Fixed Layout -->
+<div id="vendor-po-statistics" class="row" style="margin-bottom: 20px;">
     <div class="col-md-2">
-        <div class="card widget-box-one">
-            <div class="card-body">
-                <div class="float-right avatar-lg rounded-circle bg-primary">
-                    <i class="fa fa-shopping-cart avatar-title font-22 text-white"></i>
-                </div>
-                <div class="overflow-hidden">
-                    <h3 class="text-primary"><?= $stats['total'] ?></h3>
-                    <p class="text-muted mb-0">Total POs</p>
+        <div class="card" style="border-left: 4px solid #007bff !important; border-radius: 0.35rem !important; margin-bottom: 1rem !important; min-height: 120px !important;">
+            <div class="card-body" style="padding: 1rem !important; text-align: center !important;">
+                <div style="font-size: 0.7rem !important; color: #007bff !important; font-weight: bold !important; text-transform: uppercase !important; margin-bottom: 0.5rem !important;">Total POs</div>
+                <div style="font-size: 1.75rem !important; color: #5a5c69 !important; font-weight: bold !important; margin-bottom: 0.25rem !important;"><?= $stats['total'] ?></div>
+                <small style="color: #6c757d !important;">All Purchase Orders</small>
+                <div style="margin-top: 0.5rem !important;">
+                    <i class="fas fa-shopping-cart" style="color: #dddfeb !important; font-size: 1.5rem !important;"></i>
                 </div>
             </div>
         </div>
     </div>
+    
     <div class="col-md-2">
-        <div class="card widget-box-one">
-            <div class="card-body">
-                <div class="float-right avatar-lg rounded-circle bg-info">
-                    <i class="fa fa-envelope avatar-title font-22 text-white"></i>
-                </div>
-                <div class="overflow-hidden">
-                    <h3 class="text-info"><?= $stats['sent_to_vendor'] ?></h3>
-                    <p class="text-muted mb-0">New POs</p>
+        <div class="card" style="border-left: 4px solid #17a2b8 !important; border-radius: 0.35rem !important; margin-bottom: 1rem !important; min-height: 120px !important;">
+            <div class="card-body" style="padding: 1rem !important; text-align: center !important;">
+                <div style="font-size: 0.7rem !important; color: #17a2b8 !important; font-weight: bold !important; text-transform: uppercase !important; margin-bottom: 0.5rem !important;">New POs</div>
+                <div style="font-size: 1.75rem !important; color: #5a5c69 !important; font-weight: bold !important; margin-bottom: 0.25rem !important;"><?= $stats['sent_to_vendor'] ?></div>
+                <small style="color: #6c757d !important;">Sent to vendor</small>
+                <div style="margin-top: 0.5rem !important;">
+                    <i class="fas fa-envelope" style="color: #dddfeb !important; font-size: 1.5rem !important;"></i>
                 </div>
             </div>
         </div>
     </div>
+    
     <div class="col-md-2">
-        <div class="card widget-box-one">
-            <div class="card-body">
-                <div class="float-right avatar-lg rounded-circle bg-success">
-                    <i class="fa fa-check avatar-title font-22 text-white"></i>
-                </div>
-                <div class="overflow-hidden">
-                    <h3 class="text-success"><?= $stats['acknowledged'] ?></h3>
-                    <p class="text-muted mb-0">Acknowledged</p>
+        <div class="card" style="border-left: 4px solid #28a745 !important; border-radius: 0.35rem !important; margin-bottom: 1rem !important; min-height: 120px !important;">
+            <div class="card-body" style="padding: 1rem !important; text-align: center !important;">
+                <div style="font-size: 0.7rem !important; color: #28a745 !important; font-weight: bold !important; text-transform: uppercase !important; margin-bottom: 0.5rem !important;">Acknowledged</div>
+                <div style="font-size: 1.75rem !important; color: #5a5c69 !important; font-weight: bold !important; margin-bottom: 0.25rem !important;"><?= $stats['acknowledged'] ?></div>
+                <small style="color: #6c757d !important;">Confirmed</small>
+                <div style="margin-top: 0.5rem !important;">
+                    <i class="fas fa-check" style="color: #dddfeb !important; font-size: 1.5rem !important;"></i>
                 </div>
             </div>
         </div>
     </div>
+    
     <div class="col-md-2">
-        <div class="card widget-box-one">
-            <div class="card-body">
-                <div class="float-right avatar-lg rounded-circle bg-warning">
-                    <i class="fa fa-truck avatar-title font-22 text-white"></i>
-                </div>
-                <div class="overflow-hidden">
-                    <h3 class="text-warning"><?= $stats['in_progress'] ?></h3>
-                    <p class="text-muted mb-0">In Progress</p>
+        <div class="card" style="border-left: 4px solid #ffc107 !important; border-radius: 0.35rem !important; margin-bottom: 1rem !important; min-height: 120px !important;">
+            <div class="card-body" style="padding: 1rem !important; text-align: center !important;">
+                <div style="font-size: 0.7rem !important; color: #ffc107 !important; font-weight: bold !important; text-transform: uppercase !important; margin-bottom: 0.5rem !important;">In Progress</div>
+                <div style="font-size: 1.75rem !important; color: #5a5c69 !important; font-weight: bold !important; margin-bottom: 0.25rem !important;"><?= $stats['in_progress'] ?></div>
+                <small style="color: #6c757d !important;">Processing</small>
+                <div style="margin-top: 0.5rem !important;">
+                    <i class="fas fa-truck" style="color: #dddfeb !important; font-size: 1.5rem !important;"></i>
                 </div>
             </div>
         </div>
     </div>
+    
     <div class="col-md-2">
-        <div class="card widget-box-one">
-            <div class="card-body">
-                <div class="float-right avatar-lg rounded-circle bg-success">
-                    <i class="fa fa-flag-checkered avatar-title font-22 text-white"></i>
-                </div>
-                <div class="overflow-hidden">
-                    <h3 class="text-success"><?= $stats['completed'] ?></h3>
-                    <p class="text-muted mb-0">Completed</p>
+        <div class="card" style="border-left: 4px solid #28a745 !important; border-radius: 0.35rem !important; margin-bottom: 1rem !important; min-height: 120px !important;">
+            <div class="card-body" style="padding: 1rem !important; text-align: center !important;">
+                <div style="font-size: 0.7rem !important; color: #28a745 !important; font-weight: bold !important; text-transform: uppercase !important; margin-bottom: 0.5rem !important;">Completed</div>
+                <div style="font-size: 1.75rem !important; color: #5a5c69 !important; font-weight: bold !important; margin-bottom: 0.25rem !important;"><?= $stats['completed'] ?></div>
+                <small style="color: #6c757d !important;">Finished</small>
+                <div style="margin-top: 0.5rem !important;">
+                    <i class="fas fa-flag-checkered" style="color: #dddfeb !important; font-size: 1.5rem !important;"></i>
                 </div>
             </div>
         </div>
@@ -198,6 +197,37 @@
 
 <script>
 $(document).ready(function() {
+    // Protect vendor PO statistics cards from external modifications
+    function protectVendorPOStatistics() {
+        const container = document.getElementById('vendor-po-statistics');
+        if (container) {
+            // Freeze the container's style
+            container.style.cssText = container.style.cssText + '; pointer-events: auto !important;';
+            
+            // Protect all card elements
+            const cards = container.querySelectorAll('.card, .card-body');
+            cards.forEach(function(card) {
+                // Make styles immutable
+                const currentStyle = card.getAttribute('style');
+                if (currentStyle) {
+                    card.setAttribute('style', currentStyle);
+                    // Prevent style changes
+                    Object.defineProperty(card, 'style', {
+                        writable: false,
+                        configurable: false
+                    });
+                }
+            });
+        }
+    }
+    
+    // Apply protection immediately and repeatedly
+    protectVendorPOStatistics();
+    setTimeout(protectVendorPOStatistics, 100);
+    setTimeout(protectVendorPOStatistics, 500);
+    setTimeout(protectVendorPOStatistics, 1000);
+    setTimeout(protectVendorPOStatistics, 2000);
+    
     // Initialize DataTable
     var table = $('#vendor-po-table').DataTable({
         processing: true,
@@ -360,29 +390,55 @@ function showDeliveryUpdateModal(poId) {
 </script>
 
 <style>
+/* Force layout stability for vendor PO statistics */
+#vendor-po-statistics {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    margin-bottom: 20px !important;
+}
+
+#vendor-po-statistics .col-md-2 {
+    flex: 0 0 20% !important;
+    max-width: 20% !important;
+    padding: 0 0.75rem !important;
+}
+
+#vendor-po-statistics .card {
+    border-left: 4px solid !important;
+    border-radius: 0.35rem !important;
+    margin-bottom: 1rem !important;
+    min-height: 120px !important;
+    display: block !important;
+    width: 100% !important;
+}
+
+#vendor-po-statistics .card-body {
+    padding: 1rem !important;
+    text-align: center !important;
+    display: block !important;
+}
+
+/* Disable any float or position changes */
+#vendor-po-statistics * {
+    float: none !important;
+    position: static !important;
+}
+
+/* Remove problematic widget classes */
 .widget-box-one {
-    border-left: 4px solid #007bff;
-    transition: all 0.3s ease;
+    border-left: none !important;
+    transition: none !important;
 }
 
 .widget-box-one:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    transform: none !important;
+    box-shadow: none !important;
 }
 
-.avatar-lg {
-    height: 4rem;
-    width: 4rem;
-}
-
-.avatar-title {
-    align-items: center;
-    background-color: #007bff;
-    display: flex;
-    font-weight: 500;
-    height: 100%;
-    justify-content: center;
-    width: 100%;
+/* Hide any interfering elements */
+#vendor-po-statistics .float-right,
+#vendor-po-statistics .overflow-hidden {
+    display: none !important;
 }
 
 #vendor-po-table th {
@@ -413,5 +469,27 @@ function showDeliveryUpdateModal(poId) {
     font-weight: 600;
     margin-bottom: 0.5rem;
     display: block;
+}
+
+/* Responsive breakpoints */
+@media (max-width: 1200px) {
+    #vendor-po-statistics .col-md-2 {
+        flex: 0 0 33.333333% !important;
+        max-width: 33.333333% !important;
+    }
+}
+
+@media (max-width: 768px) {
+    #vendor-po-statistics .col-md-2 {
+        flex: 0 0 50% !important;
+        max-width: 50% !important;
+    }
+}
+
+@media (max-width: 576px) {
+    #vendor-po-statistics .col-md-2 {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+    }
 }
 </style>
