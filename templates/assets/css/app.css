@@ -1597,6 +1597,46 @@ body.boxed-layout {
 .swal2-container.swal2-shown {
   background-color: rgba(50, 58, 70, 0.9); }
 
+/* Fix SweetAlert2 text alignment issues */
+.swal2-popup .swal2-title,
+.swal2-popup .swal2-content,
+.swal2-popup .swal2-html-container {
+  text-align: center !important; }
+
+.swal2-popup.text-center,
+.swal2-popup.text-center .swal2-title,
+.swal2-popup.text-center .swal2-content,
+.swal2-popup.text-center .swal2-html-container {
+  text-align: center !important; }
+
+/* Force center alignment ONLY for SweetAlert2 success/error modals */
+.swal2-popup.swal2-icon-success .swal2-title,
+.swal2-popup.swal2-icon-success .swal2-content,
+.swal2-popup.swal2-icon-success .swal2-html-container,
+.swal2-popup.swal2-icon-error .swal2-title,
+.swal2-popup.swal2-icon-error .swal2-content,
+.swal2-popup.swal2-icon-error .swal2-html-container {
+  text-align: center !important; }
+
+/* Ensure SweetAlert2 modals are properly centered */
+.swal2-container {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important; }
+
+/* Specific fix for success modals */
+.swal2-popup.swal2-icon-success .swal2-title,
+.swal2-popup.swal2-icon-success .swal2-content,
+.swal2-popup.swal2-icon-success .swal2-html-container {
+  text-align: center !important; }
+
+/* Override Bootstrap text-left classes ONLY for success/error */
+.swal2-popup.swal2-icon-success .text-left,
+.swal2-popup.swal2-icon-success .text-start,
+.swal2-popup.swal2-icon-error .text-left,
+.swal2-popup.swal2-icon-error .text-start {
+  text-align: center !important; }
+
 .dd-list .dd-item .dd-handle {
   background: #f1f5f7;
   border: 1px solid #dee2e6;

@@ -223,15 +223,23 @@
                 </h5>
             </div>
             <div class="card-body">
-                <?php if ($po->status == 'sent_to_vendor'): ?>
+                <!-- Payment Information Button - Always visible after sent_to_vendor -->
+                <?php if (!in_array($po->status, ['draft', 'pending_approval'])): ?>
+                <button class="btn btn-warning btn-block mb-2" onclick="managePaymentInfo(<?= $po->id_po ?>)">
+                    <i class="fa fa-bank"></i> 
+                    <?= (isset($po->payment_info) && $po->payment_info) ? 'Update Payment Info' : 'Add Payment Info' ?>
+                </button>
+                <?php endif; ?>
+
+                <?php if (in_array($po->status, ['approved', 'sent_to_vendor'])): ?>
                 <button class="btn btn-success btn-block" onclick="acknowledgePO(<?= $po->id_po ?>)">
                     <i class="fa fa-check"></i> Acknowledge PO
                 </button>
                 <hr>
                 <?php endif; ?>
 
-                <?php if (in_array($po->status, ['sent_to_vendor', 'acknowledged', 'in_progress'])): ?>
-                <button class="btn btn-info btn-block" onclick="console.log('Update Delivery clicked for PO:', <?= $po->id_po ?>); updateDeliveryModal(<?= $po->id_po ?>);">
+                <?php if (in_array($po->status, ['approved', 'acknowledged', 'in_progress'])): ?>
+                <button class="btn btn-info btn-block" onclick="updateDeliveryModal(<?= $po->id_po ?>);">
                     <i class="fa fa-truck"></i> Update Delivery
                 </button>
                 <?php endif; ?>
@@ -243,12 +251,48 @@
                 <hr>
                 <?php endif; ?>
 
+                <?php if ($po->status == 'documents_sent'): ?>
+                <div class="alert alert-warning mb-2">
+                    <i class="fa fa-exclamation-triangle"></i> 
+                    <strong>Action Required:</strong> Admin has uploaded BAST & NPP documents. Please review and confirm.
+                </div>
+                <button class="btn btn-success btn-block mb-2" onclick="confirmFinalDocuments(<?= $po->id_po ?>)">
+                    <i class="fa fa-check"></i> Confirm BAST & NPP Receipt
+                </button>
+                <?php endif; ?>
+
                 <button class="btn btn-primary btn-block" onclick="uploadDocumentModal(<?= $po->id_po ?>)">
                     <i class="fa fa-upload"></i> Upload Document
                 </button>
 
             </div>
         </div>
+
+        <!-- Payment Info Status -->
+        <?php if (!in_array($po->status, ['draft', 'pending_approval'])): ?>
+        <div class="card <?= (isset($po->payment_info) && $po->payment_info) ? 'border-success' : 'border-warning' ?>">
+            <div class="card-header <?= (isset($po->payment_info) && $po->payment_info) ? 'bg-success text-white' : 'bg-warning' ?>">
+                <h5 class="card-title mb-0">
+                    <i class="fa fa-bank"></i> Payment Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <?php if (isset($po->payment_info) && $po->payment_info): ?>
+                    <div class="text-success mb-2">
+                        <i class="fa fa-check-circle"></i> Payment info submitted
+                    </div>
+                    <small class="d-block mb-1"><strong>Bank:</strong> <?= $po->payment_info->bank_name ?></small>
+                    <small class="d-block mb-1"><strong>Account:</strong> <?= $po->payment_info->account_number ?></small>
+                    <small class="d-block"><strong>Name:</strong> <?= $po->payment_info->account_holder_name ?></small>
+                <?php else: ?>
+                    <div class="alert alert-warning mb-0">
+                        <i class="fa fa-exclamation-triangle"></i> 
+                        <strong>Required:</strong> Please add payment information before proceeding with delivery.
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+        <?php endif; ?>
 
         <!-- Quick Info -->
         <div class="card">
@@ -282,12 +326,63 @@
             </div>
         </div>
 
-        <!-- Documents -->
+        <!-- BAST & NPP Documents (if status is documents_sent) -->
+        <?php if ($po->status == 'documents_sent' && !empty($po->documents)): ?>
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fa fa-file-text"></i> BAST & NPP Documents for Review
+                </h5>
+            </div>
+            <div class="card-body">
+                <?php 
+                $bast_found = false;
+                $npp_found = false;
+                foreach ($po->documents as $doc): 
+                    if ($doc->document_type == 'bast' || $doc->document_type == 'npp'):
+                        if ($doc->document_type == 'bast') $bast_found = true;
+                        if ($doc->document_type == 'npp') $npp_found = true;
+                ?>
+                <div class="document-item mb-3">
+                    <i class="fa fa-file-pdf-o text-danger fa-2x"></i>
+                    <div class="ml-3">
+                        <strong><?= $doc->document_type == 'bast' ? 'BAST (Berita Acara Serah Terima)' : 'NPP (Nota Pemeriksaan Penerimaan)' ?></strong>
+                        <br>
+                        <a href="<?= base_url('vendor_po/download_document/' . $doc->id_document) ?>" 
+                           class="btn btn-sm btn-primary mt-1" target="_blank">
+                            <i class="fa fa-download"></i> Download & Review
+                        </a>
+                        <small class="text-muted d-block mt-1">
+                            Uploaded: <?= date('d/m/Y H:i', strtotime($doc->uploaded_at)) ?>
+                        </small>
+                    </div>
+                </div>
+                <?php 
+                    endif;
+                endforeach; 
+                ?>
+                
+                <?php if ($bast_found && $npp_found): ?>
+                <div class="alert alert-info mt-3">
+                    <i class="fa fa-info-circle"></i> Please review both documents before confirming receipt.
+                </div>
+                <?php else: ?>
+                <div class="alert alert-danger mt-3">
+                    <i class="fa fa-exclamation-circle"></i> Missing documents: 
+                    <?= !$bast_found ? 'BAST ' : '' ?>
+                    <?= !$npp_found ? 'NPP' : '' ?>
+                </div>
+                <?php endif; ?>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <!-- All Documents -->
         <?php if (!empty($po->documents)): ?>
         <div class="card">
             <div class="card-header">
                 <h5 class="card-title mb-0">
-                    <i class="fa fa-file"></i> Documents
+                    <i class="fa fa-file"></i> All Documents
                 </h5>
             </div>
             <div class="card-body">
@@ -295,13 +390,13 @@
                 <div class="document-item">
                     <i class="fa fa-file-<?= strpos($doc->document_name, '.pdf') ? 'pdf' : 'o' ?> text-muted"></i>
                     <div>
-                        <a href="<?= base_url('purchase_order/download_document/' . $doc->id_document) ?>" 
+                        <a href="<?= base_url('vendor_po/download_document/' . $doc->id_document) ?>" 
                            class="text-decoration-none">
                             <?= $doc->document_name ?>
                         </a>
                         <br>
                         <small class="text-muted">
-                            <?= ucwords($doc->document_type) ?> - 
+                            <?= ucwords(str_replace('_', ' ', $doc->document_type)) ?> - 
                             <?= date('d/m/Y', strtotime($doc->uploaded_at)) ?>
                         </small>
                     </div>
@@ -379,25 +474,30 @@ function acknowledgePO(poId) {
         console.log('Acknowledge SweetAlert result:', result);
         console.log('result.isConfirmed:', result.isConfirmed);
         console.log('result.value:', result.value);
+        console.log('result.dismiss:', result.dismiss);
         
-        // Handle different SweetAlert versions for acknowledge
-        if (result.isConfirmed === true || result.value !== undefined || (result && typeof result === 'object')) {
-            console.log('User confirmed acknowledge, sending request...');
-            
+        // Handle SweetAlert confirm action - for input modals, check if not dismissed
+        if (result.value !== undefined && !result.dismiss) {
             $.ajax({
-                url: '<?= base_url('index.php/vendor_po/acknowledge/') ?>' + poId,
+                url: '<?= base_url('vendor_po/acknowledge/') ?>' + poId,
                 type: 'POST',
                 data: {
                     notes: result.value || ''
                 },
                 dataType: 'json',
-                beforeSend: function() {
-                    console.log('Acknowledge AJAX beforeSend triggered');
-                },
                 success: function(response) {
-                    console.log('Acknowledge AJAX Success:', response);
                     if (response.status === 'success') {
-                        Swal.fire('Success', response.message, 'success').then(() => {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: response.message,
+                            icon: 'success',
+                            confirmButtonText: 'OK',
+                            customClass: {
+                                popup: 'text-center',
+                                title: 'text-center', 
+                                content: 'text-center'
+                            }
+                        }).then(() => {
                             location.reload();
                         });
                     } else {
@@ -405,12 +505,9 @@ function acknowledgePO(poId) {
                     }
                 },
                 error: function(xhr, status, error) {
-                    console.log('Acknowledge AJAX Error:', xhr.responseText);
-                    Swal.fire('Error', 'Failed to acknowledge PO. Check console for details.', 'error');
+                    Swal.fire('Error', 'Failed to acknowledge PO.', 'error');
                 }
             });
-        } else {
-            console.log('Acknowledge cancelled by user');
         }
     });
 }
@@ -425,12 +522,6 @@ function showSimpleDeliveryForm(poId) {
     var status = prompt('Status Pengiriman (preparing/shipped/delivered):');
     if (!status) status = 'preparing';
     
-    console.log('Sending delivery update:', {
-        tracking_number: trackingNumber,
-        courier_name: courierName,
-        delivery_status: status
-    });
-    
     $.ajax({
         url: '<?= base_url('index.php/vendor_po/update_delivery/') ?>' + poId,
         type: 'POST',
@@ -442,24 +533,31 @@ function showSimpleDeliveryForm(poId) {
         },
         dataType: 'json',
         success: function(response) {
-            console.log('Response:', response);
             if (response.status === 'success') {
-                alert('Delivery information updated successfully!');
-                location.reload();
+                Swal.fire({
+                    title: 'Success!',
+                    text: 'Delivery information updated successfully!',
+                    icon: 'success',
+                    confirmButtonText: 'OK',
+                    customClass: {
+                        popup: 'text-center',
+                        title: 'text-center', 
+                        content: 'text-center'
+                    }
+                }).then(() => {
+                    location.reload();
+                });
             } else {
-                alert('Error: ' + response.message);
+                Swal.fire('Error', 'Error: ' + response.message, 'error');
             }
         },
         error: function(xhr, status, error) {
-            console.log('AJAX Error:', xhr.responseText);
-            alert('Failed to update delivery information. Check console for details.');
+            Swal.fire('Error', 'Failed to update delivery information.', 'error');
         }
     });
 }
 
 function updateDeliveryModal(poId) {
-    console.log('updateDeliveryModal function called with PO ID:', poId);
-    
     // Get existing delivery data from PHP
     var existingData = {
         delivery_status: '<?= $po->delivery->delivery_status ?? '' ?>',
@@ -468,16 +566,11 @@ function updateDeliveryModal(poId) {
         notes: '<?= $po->delivery->notes ?? '' ?>'
     };
     
-    console.log('Existing delivery data:', existingData);
-    
     // Test if SweetAlert is available
     if (typeof Swal === 'undefined') {
-        alert('SweetAlert not loaded! Using simple form instead.');
         showSimpleDeliveryForm(poId);
         return;
     }
-    
-    console.log('SweetAlert is available, proceeding with modal...');
     
     Swal.fire({
         title: 'Update Delivery Information',
@@ -532,44 +625,37 @@ function updateDeliveryModal(poId) {
                 return false;
             }
 
-            var dataToReturn = {
+            return {
                 delivery_status: deliveryStatus,
                 tracking_number: trackingNumber,
-                courier_name: courierService, // Match database column name
-                notes: vendorNotes // Match database column name
+                courier_name: courierService,
+                notes: vendorNotes
             };
-            
-            console.log('Form data to return:', dataToReturn);
-            alert('Data yang akan dikirim: ' + JSON.stringify(dataToReturn));
-            
-            return dataToReturn;
         }
     }).then((result) => {
-        console.log('SweetAlert then() called with result:', result);
-        console.log('result.isConfirmed:', result.isConfirmed);
-        console.log('result.value:', result.value);
-        
         // Handle different SweetAlert versions
         if (result.isConfirmed === true || result.value || (result && typeof result === 'object' && result.value)) {
-            console.log('User confirmed, sending AJAX request...');
-            console.log('Data to send:', result.value || result);
-            
             var dataToSend = result.value || result;
             var ajaxUrl = '<?= base_url('index.php/vendor_po/update_delivery/') ?>' + poId;
-            console.log('AJAX URL:', ajaxUrl);
             
             $.ajax({
                 url: ajaxUrl,
                 type: 'POST',
                 data: dataToSend,
                 dataType: 'json',
-                beforeSend: function() {
-                    console.log('AJAX beforeSend triggered');
-                },
                 success: function(response) {
-                    console.log('AJAX Success Response:', response);
                     if (response.status === 'success') {
-                        Swal.fire('Success', response.message, 'success').then(() => {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: response.message,
+                            icon: 'success',
+                            confirmButtonText: 'OK',
+                            customClass: {
+                                popup: 'text-center',
+                                title: 'text-center', 
+                                content: 'text-center'
+                            }
+                        }).then(() => {
                             location.reload();
                         });
                     } else {
@@ -577,20 +663,10 @@ function updateDeliveryModal(poId) {
                     }
                 },
                 error: function(xhr, status, error) {
-                    console.log('AJAX Error Details:');
-                    console.log('XHR:', xhr);
-                    console.log('Status:', status);
-                    console.log('Error:', error);
-                    console.log('Response Text:', xhr.responseText);
-                    Swal.fire('Error', 'Failed to update delivery information. Check console for details.', 'error');
+                    Swal.fire('Error', 'Failed to update delivery information.', 'error');
                 }
             });
-        } else {
-            console.log('User cancelled or modal dismissed');
         }
-    }).catch(function(error) {
-        console.log('SweetAlert catch() called with error:', error);
-        alert('SweetAlert error: ' + error);
     });
 }
 
@@ -628,13 +704,8 @@ function uploadProofModal(poId) {
             return { proofImage, notes };
         }
     }).then((result) => {
-        console.log('Upload Proof SweetAlert result:', result);
-        console.log('result.isConfirmed:', result.isConfirmed);
-        console.log('result.value:', result.value);
-        
         // Handle different SweetAlert versions for upload proof
         if (result.isConfirmed === true || result.value || (result && typeof result === 'object' && result.value)) {
-            console.log('User confirmed upload proof, sending request...');
             
             const resultData = result.value || result;
             const formData = new FormData();
@@ -648,13 +719,19 @@ function uploadProofModal(poId) {
                 processData: false,
                 contentType: false,
                 dataType: 'json',
-                beforeSend: function() {
-                    console.log('Upload Proof AJAX beforeSend triggered');
-                },
                 success: function(response) {
-                    console.log('Upload Proof AJAX Success:', response);
                     if (response.status === 'success') {
-                        Swal.fire('Success', response.message, 'success').then(() => {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: response.message,
+                            icon: 'success',
+                            confirmButtonText: 'OK',
+                            customClass: {
+                                popup: 'text-center',
+                                title: 'text-center', 
+                                content: 'text-center'
+                            }
+                        }).then(() => {
                             location.reload();
                         });
                     } else {
@@ -662,12 +739,9 @@ function uploadProofModal(poId) {
                     }
                 },
                 error: function(xhr, status, error) {
-                    console.log('Upload Proof AJAX Error:', xhr.responseText);
-                    Swal.fire('Error', 'Failed to upload proof. Check console for details.', 'error');
+                    Swal.fire('Error', 'Failed to upload proof.', 'error');
                 }
             });
-        } else {
-            console.log('Upload proof cancelled by user');
         }
     });
 }
@@ -735,7 +809,17 @@ function uploadDocumentModal(poId) {
                 dataType: 'json',
                 success: function(response) {
                     if (response.status === 'success') {
-                        Swal.fire('Success', response.message, 'success').then(() => {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: response.message,
+                            icon: 'success',
+                            confirmButtonText: 'OK',
+                            customClass: {
+                                popup: 'text-center',
+                                title: 'text-center', 
+                                content: 'text-center'
+                            }
+                        }).then(() => {
                             location.reload();
                         });
                     } else {
@@ -749,9 +833,259 @@ function uploadDocumentModal(poId) {
         }
     });
 }
+
+function managePaymentInfo(poId) {
+    // Get existing payment info if available
+    <?php if (isset($po->payment_info) && $po->payment_info): ?>
+    const existingPayment = {
+        bank_name: '<?= $po->payment_info->bank_name ?>',
+        account_number: '<?= $po->payment_info->account_number ?>',
+        account_holder_name: '<?= $po->payment_info->account_holder_name ?>',
+        branch_name: '<?= $po->payment_info->branch_name ?? '' ?>',
+        swift_code: '<?= $po->payment_info->swift_code ?? '' ?>',
+        tax_id: '<?= $po->payment_info->tax_id ?? '' ?>',
+        payment_notes: '<?= $po->payment_info->payment_notes ?? '' ?>'
+    };
+    <?php else: ?>
+    const existingPayment = null;
+    <?php endif; ?>
+
+    Swal.fire({
+        title: existingPayment ? 'Update Payment Information' : 'Add Payment Information',
+        html: `
+            <div class="text-left">
+                <p class="text-center mb-3">Please provide your payment information for this Purchase Order</p>
+                
+                <h6 class="text-primary mb-3"><i class="fa fa-bank"></i> Bank Account Information</h6>
+                
+                <div class="form-group">
+                    <label><strong>Bank Name <span class="text-danger">*</span></strong></label>
+                    <input type="text" class="form-control" id="bank_name" placeholder="e.g. Bank Mandiri" 
+                           value="${existingPayment ? existingPayment.bank_name : ''}" required>
+                </div>
+                
+                <div class="form-group">
+                    <label><strong>Account Number <span class="text-danger">*</span></strong></label>
+                    <input type="text" class="form-control" id="account_number" placeholder="e.g. 1234567890" 
+                           value="${existingPayment ? existingPayment.account_number : ''}" required>
+                </div>
+                
+                <div class="form-group">
+                    <label><strong>Account Holder Name <span class="text-danger">*</span></strong></label>
+                    <input type="text" class="form-control" id="account_holder_name" placeholder="Must match bank records" 
+                           value="${existingPayment ? existingPayment.account_holder_name : ''}" required>
+                </div>
+                
+                <div class="form-group">
+                    <label><strong>Branch Name</strong></label>
+                    <input type="text" class="form-control" id="branch_name" placeholder="e.g. KCP Jakarta Pusat"
+                           value="${existingPayment ? existingPayment.branch_name : ''}">
+                </div>
+                
+                <div class="form-group">
+                    <label><strong>SWIFT Code</strong> <small class="text-muted">(for international payment)</small></label>
+                    <input type="text" class="form-control" id="swift_code" placeholder="e.g. BMRIIDJA"
+                           value="${existingPayment ? existingPayment.swift_code : ''}">
+                </div>
+                
+                <div class="form-group">
+                    <label><strong>Tax ID (NPWP)</strong></label>
+                    <input type="text" class="form-control" id="tax_id" placeholder="e.g. 12.345.678.9-123.456"
+                           value="${existingPayment ? existingPayment.tax_id : ''}">
+                </div>
+                
+                <div class="form-group">
+                    <label><strong>Notes</strong></label>
+                    <textarea class="form-control" id="payment_notes" rows="2" 
+                              placeholder="Additional payment instructions or notes...">${existingPayment ? existingPayment.payment_notes : ''}</textarea>
+                </div>
+                
+                <div class="alert alert-info">
+                    <i class="fa fa-info-circle"></i> <strong>Important:</strong> This payment information is required before you can update delivery status.
+                </div>
+            </div>
+        `,
+        width: '600px',
+        showCancelButton: true,
+        confirmButtonText: existingPayment ? 'Update' : 'Save',
+        confirmButtonColor: '#28a745',
+        cancelButtonText: 'Cancel',
+        preConfirm: () => {
+            const bankName = document.getElementById('bank_name').value.trim();
+            const accountNumber = document.getElementById('account_number').value.trim();
+            const accountHolderName = document.getElementById('account_holder_name').value.trim();
+            const branchName = document.getElementById('branch_name').value.trim();
+            const swiftCode = document.getElementById('swift_code').value.trim();
+            const taxId = document.getElementById('tax_id').value.trim();
+            const paymentNotes = document.getElementById('payment_notes').value.trim();
+            
+            // Validation
+            if (!bankName) {
+                Swal.showValidationMessage('Bank name is required');
+                return false;
+            }
+            if (!accountNumber) {
+                Swal.showValidationMessage('Account number is required');
+                return false;
+            }
+            if (!accountHolderName) {
+                Swal.showValidationMessage('Account holder name is required');
+                return false;
+            }
+            
+            return {
+                bank_name: bankName,
+                account_number: accountNumber,
+                account_holder_name: accountHolderName,
+                branch_name: branchName,
+                swift_code: swiftCode,
+                tax_id: taxId,
+                payment_notes: paymentNotes
+            };
+        }
+    }).then((result) => {
+        if (result.isConfirmed || (result.value && typeof result.value === 'object')) {
+            const paymentData = result.value || {};
+            
+            $.ajax({
+                url: '<?= base_url('vendor_po/save_payment_info/') ?>' + poId,
+                type: 'POST',
+                data: paymentData,
+                dataType: 'json',
+                beforeSend: function() {
+                    Swal.fire({
+                        title: 'Saving...',
+                        text: 'Please wait while saving payment information',
+                        allowOutsideClick: false,
+                        showConfirmButton: false,
+                        willOpen: () => {
+                            Swal.showLoading();
+                        }
+                    });
+                },
+                success: function(response) {
+                    Swal.close();
+                    if (response.status === 'success') {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: response.message,
+                            icon: 'success',
+                            confirmButtonText: 'OK'
+                        }).then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire('Error', response.message, 'error');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    Swal.close();
+                    Swal.fire('Error', 'Failed to save payment information.', 'error');
+                }
+            });
+        }
+    });
+}
+
+function confirmFinalDocuments(poId) {
+    Swal.fire({
+        title: 'Confirm BAST & NPP Documents',
+        html: `
+            <div class="text-left">
+                <p class="text-center mb-3">Please confirm that you have received and reviewed the BAST & NPP documents.</p>
+                
+                <div class="alert alert-info">
+                    <i class="fa fa-info-circle"></i> <strong>Documents to confirm:</strong>
+                    <ul class="mt-2 mb-0">
+                        <li>BAST (Berita Acara Serah Terima)</li>
+                        <li>NPP (Nota Pemeriksaan Penerimaan)</li>
+                    </ul>
+                </div>
+                
+                <div class="form-group">
+                    <label><strong>Confirmation Notes (optional)</strong></label>
+                    <textarea class="form-control" id="confirmation_notes" rows="3" 
+                              placeholder="Add any notes about the documents..."></textarea>
+                </div>
+                
+                <div class="alert alert-warning">
+                    <i class="fa fa-exclamation-triangle"></i> <strong>Important:</strong> By confirming, you acknowledge receipt of the documents and the PO will be marked as completed.
+                </div>
+            </div>
+        `,
+        width: '500px',
+        showCancelButton: true,
+        confirmButtonText: 'Confirm Receipt',
+        confirmButtonColor: '#28a745',
+        cancelButtonText: 'Cancel',
+        preConfirm: () => {
+            const notes = document.getElementById('confirmation_notes').value.trim();
+            return { notes: notes };
+        }
+    }).then((result) => {
+        if (result.isConfirmed === true || (result.value && typeof result.value === 'object')) {
+            const confirmationData = result.value || {};
+            
+            $.ajax({
+                url: '<?= base_url('vendor_po/confirm_final_documents/') ?>' + poId,
+                type: 'POST',
+                data: {
+                    confirmation_notes: confirmationData.notes || ''
+                },
+                dataType: 'json',
+                beforeSend: function() {
+                    Swal.fire({
+                        title: 'Processing...',
+                        text: 'Confirming BAST & NPP documents',
+                        allowOutsideClick: false,
+                        showConfirmButton: false,
+                        willOpen: () => {
+                            Swal.showLoading();
+                        }
+                    });
+                },
+                success: function(response) {
+                    Swal.close();
+                    if (response.status === 'success') {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: response.message,
+                            icon: 'success',
+                            confirmButtonText: 'OK'
+                        }).then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire('Error', response.message, 'error');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    Swal.close();
+                    Swal.fire('Error', 'Failed to confirm documents.', 'error');
+                }
+            });
+        }
+    });
+}
 </script>
 
 <style>
+/* SweetAlert2 Center Text Fix - Only for success/error modals */
+.swal2-popup.swal2-icon-success .swal2-title,
+.swal2-popup.swal2-icon-success .swal2-content,
+.swal2-popup.swal2-icon-success .swal2-html-container,
+.swal2-popup.swal2-icon-error .swal2-title,
+.swal2-popup.swal2-icon-error .swal2-content,
+.swal2-popup.swal2-icon-error .swal2-html-container {
+    text-align: center !important;
+}
+
+/* Force only success/error SweetAlert elements to center */
+.swal2-popup.swal2-icon-success *,
+.swal2-popup.swal2-icon-error * {
+    text-align: center !important;
+}
+
 /* Progress steps CSS removed - using simplified delivery info */
 
 .info-item {

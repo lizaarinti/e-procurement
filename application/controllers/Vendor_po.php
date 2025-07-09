@@ -69,6 +69,7 @@ class Vendor_po extends CI_Controller
     {
         $stats = [
             'total' => 0,
+            'approved' => 0,
             'sent_to_vendor' => 0,
             'acknowledged' => 0,
             'in_progress' => 0,
@@ -126,16 +127,18 @@ class Vendor_po extends CI_Controller
                 $row = [];
 
                 $row[] = $no;
-
+                
                 // Actions
                 $actions = '<div class="btn-group btn-group-sm">';
                 $actions .= '<a href="' . base_url('vendor_po/detail/' . $po->id_po) . '" class="btn btn-info" title="Detail"><i class="fa fa-eye"></i></a>';
                 
-                if ($po->status == 'sent_to_vendor') {
+                // Acknowledge button - untuk PO yang sudah approved atau sent to vendor
+                if (in_array($po->status, ['approved', 'sent_to_vendor'])) {
                     $actions .= '<button class="btn btn-success" onclick="acknowledgePO(' . $po->id_po . ')" title="Acknowledge"><i class="fa fa-check"></i></button>';
                 }
                 
-                if (in_array($po->status, ['acknowledged', 'in_progress'])) {
+                // Update delivery button - untuk PO yang sudah diakui atau approved (direct PO)
+                if (in_array($po->status, ['approved', 'acknowledged', 'in_progress'])) {
                     $actions .= '<button class="btn btn-warning" onclick="updateDelivery(' . $po->id_po . ')" title="Update Delivery"><i class="fa fa-truck"></i></button>';
                 }
                 
@@ -144,6 +147,7 @@ class Vendor_po extends CI_Controller
 
                 // Status badge
                 $status_class = [
+                    'approved' => 'success',
                     'sent_to_vendor' => 'info',
                     'acknowledged' => 'primary',
                     'in_progress' => 'warning',
@@ -154,7 +158,7 @@ class Vendor_po extends CI_Controller
 
                 $row[] = $po->po_number;
                 $row[] = date('d/m/Y', strtotime($po->po_date));
-                $row[] = $po->tender_title;
+                $row[] = $po->tender_title ?: '<span class="text-muted">Direct PO (No Tender)</span>';
                 $row[] = 'Rp ' . number_format($po->grand_total, 0, ',', '.');
                 
                 // Delivery status
@@ -222,18 +226,30 @@ class Vendor_po extends CI_Controller
             $vendor_id = $this->get_vendor_id();
             $user_id = $this->session->userdata('user_id');
 
-            // Verify PO belongs to vendor and is in correct status
+            // Verify PO belongs to vendor and is in correct status for acknowledgment
             $this->db->select('*');
             $this->db->from('purchase_orders');
             $this->db->where('id_po', $id_po);
             $this->db->where('id_vendor', $vendor_id);
-            $this->db->where('status', 'sent_to_vendor');
+            $this->db->where_in('status', ['approved', 'sent_to_vendor']); // Allow both statuses
             $po = $this->db->get()->row();
 
             if (!$po) {
+                // Debug: Check if PO exists at all
+                $this->db->select('*');
+                $this->db->from('purchase_orders');
+                $this->db->where('id_po', $id_po);
+                $debug_po = $this->db->get()->row();
+                
+                $debug_message = 'PO not found or cannot be acknowledged';
+                if ($debug_po) {
+                    $debug_message .= ". PO exists but status is '{$debug_po->status}' and vendor is '{$debug_po->id_vendor}' (expected vendor: {$vendor_id})";
+                }
+                
+                log_message('debug', 'Acknowledge PO failed: ' . $debug_message);
                 echo json_encode([
                     'status' => 'error',
-                    'message' => 'PO not found or cannot be acknowledged'
+                    'message' => $debug_message
                 ]);
                 return;
             }
@@ -242,9 +258,20 @@ class Vendor_po extends CI_Controller
             $result = $this->po->update_status($id_po, 'acknowledged', $user_id, $notes);
 
             if ($result) {
+                // Check if payment information exists
+                $this->db->select('id_payment');
+                $this->db->from('vendor_payment_info');
+                $this->db->where('id_po', $id_po);
+                $payment_info = $this->db->get()->row();
+
+                $message = 'PO acknowledged successfully';
+                if (!$payment_info) {
+                    $message .= '. Please add your payment information before proceeding with delivery updates.';
+                }
+
                 echo json_encode([
                     'status' => 'success',
-                    'message' => 'PO acknowledged successfully'
+                    'message' => $message
                 ]);
             } else {
                 echo json_encode([
@@ -272,9 +299,6 @@ class Vendor_po extends CI_Controller
         try {
             $vendor_id = $this->get_vendor_id();
             
-            // Debug: Log all POST data
-            log_message('info', 'Update delivery POST data: ' . json_encode($this->input->post()));
-
             // Verify PO belongs to vendor
             $this->db->select('*');
             $this->db->from('purchase_orders');
@@ -286,6 +310,20 @@ class Vendor_po extends CI_Controller
                 echo json_encode([
                     'status' => 'error',
                     'message' => 'PO not found'
+                ]);
+                return;
+            }
+
+            // Check if payment information exists
+            $this->db->select('id_payment');
+            $this->db->from('vendor_payment_info');
+            $this->db->where('id_po', $id_po);
+            $payment_info = $this->db->get()->row();
+
+            if (!$payment_info) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Payment information must be submitted before updating delivery status. Please add your payment information first.'
                 ]);
                 return;
             }
@@ -350,14 +388,8 @@ class Vendor_po extends CI_Controller
                 ]);
                 return;
             }
-            
-            // Debug: Log delivery data before saving
-            log_message('info', 'Delivery data to save: ' . json_encode($delivery_data));
 
             $result = $this->po->update_delivery($id_po, $delivery_data);
-            
-            // Debug: Log update result
-            log_message('info', 'Update delivery result: ' . ($result ? 'success' : 'failed'));
 
             if ($result) {
                 // Update PO status if delivered
@@ -471,6 +503,238 @@ class Vendor_po extends CI_Controller
                 'message' => 'System error: ' . $e->getMessage()
             ]);
         }
+    }
+
+    /**
+     * Save payment information
+     */
+    public function save_payment_info($id_po)
+    {
+        header('Content-Type: application/json');
+        
+        try {
+            $vendor_id = $this->get_vendor_id();
+            
+            // Get payment information from POST
+            $payment_info = [
+                'bank_name' => $this->input->post('bank_name'),
+                'account_number' => $this->input->post('account_number'),
+                'account_holder_name' => $this->input->post('account_holder_name'),
+                'branch_name' => $this->input->post('branch_name') ?: null,
+                'swift_code' => $this->input->post('swift_code') ?: null,
+                'tax_id' => $this->input->post('tax_id') ?: null,
+                'payment_notes' => $this->input->post('payment_notes') ?: null
+            ];
+
+            // Validate required payment fields
+            if (empty($payment_info['bank_name']) || empty($payment_info['account_number']) || empty($payment_info['account_holder_name'])) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Bank name, account number, and account holder name are required'
+                ]);
+                return;
+            }
+
+            if (!$vendor_id) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Vendor profile not found'
+                ]);
+                return;
+            }
+
+            // Check if PO belongs to vendor
+            $this->db->select('po.status, po.id_vendor');
+            $this->db->from('purchase_orders po');
+            $this->db->where('po.id_po', $id_po);
+            $this->db->where('po.id_vendor', $vendor_id);
+            $po = $this->db->get()->row();
+
+            if (!$po) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'PO not found or does not belong to your company'
+                ]);
+                return;
+            }
+
+            // Save payment information
+            $payment_data = [
+                'id_po' => $id_po,
+                'id_vendor' => $vendor_id,
+                'bank_name' => $payment_info['bank_name'],
+                'account_number' => $payment_info['account_number'],
+                'account_holder_name' => $payment_info['account_holder_name'],
+                'branch_name' => $payment_info['branch_name'],
+                'swift_code' => $payment_info['swift_code'],
+                'tax_id' => $payment_info['tax_id'],
+                'payment_notes' => $payment_info['payment_notes']
+            ];
+
+            // Check if payment info already exists for this PO
+            $this->db->select('id_payment');
+            $this->db->from('vendor_payment_info');
+            $this->db->where('id_po', $id_po);
+            $existing = $this->db->get()->row();
+
+            if ($existing) {
+                // Update existing payment info
+                $this->db->where('id_po', $id_po);
+                $result = $this->db->update('vendor_payment_info', $payment_data);
+                $action = 'updated';
+            } else {
+                // Insert new payment info
+                $result = $this->db->insert('vendor_payment_info', $payment_data);
+                $action = 'saved';
+            }
+
+            if ($result) {
+                echo json_encode([
+                    'status' => 'success',
+                    'message' => 'Payment information ' . $action . ' successfully'
+                ]);
+            } else {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Failed to save payment information'
+                ]);
+            }
+
+        } catch (Exception $e) {
+            log_message('error', 'Vendor save payment info error: ' . $e->getMessage());
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'System error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    /**
+     * Vendor confirm BAST & NPP documents
+     */
+    public function confirm_final_documents($id_po)
+    {
+        header('Content-Type: application/json');
+        
+        try {
+            $vendor_id = $this->get_vendor_id();
+            
+            if (!$vendor_id) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Vendor profile not found'
+                ]);
+                return;
+            }
+
+            // Check if PO belongs to vendor and is in documents_sent status
+            $this->db->select('po.status, po.id_vendor');
+            $this->db->from('purchase_orders po');
+            $this->db->where('po.id_po', $id_po);
+            $this->db->where('po.id_vendor', $vendor_id);
+            $po = $this->db->get()->row();
+
+            if (!$po) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'PO not found or does not belong to your company'
+                ]);
+                return;
+            }
+
+            if ($po->status !== 'documents_sent') {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'PO is not in documents_sent status. Current status: ' . $po->status
+                ]);
+                return;
+            }
+
+            // Check if BAST and NPP documents exist
+            $this->db->select('*');
+            $this->db->from('purchase_order_documents');
+            $this->db->where('id_po', $id_po);
+            $this->db->where_in('document_type', ['bast', 'npp']);
+            $documents = $this->db->get()->result();
+
+            if (count($documents) == 0) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'BAST or NPP documents not found'
+                ]);
+                return;
+            }
+
+            // Check if payment info already exists (should exist since it's required for delivery)
+            $this->db->select('*');
+            $this->db->from('vendor_payment_info');
+            $this->db->where('id_po', $id_po);
+            $existing_payment = $this->db->get()->row();
+
+            if (!$existing_payment) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Payment information not found. Please contact support.'
+                ]);
+                return;
+            }
+
+            // Get confirmation notes
+            $confirmation_notes = $this->input->post('confirmation_notes') ?: '';
+
+            // Confirm documents using existing payment info
+            $result = $this->po->confirm_final_documents_simple($id_po, $vendor_id, $confirmation_notes);
+
+            if ($result) {
+                echo json_encode([
+                    'status' => 'success',
+                    'message' => 'BAST & NPP documents confirmed successfully. PO is now completed.'
+                ]);
+            } else {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Failed to confirm documents'
+                ]);
+            }
+
+        } catch (Exception $e) {
+            log_message('error', 'Vendor confirm final documents error: ' . $e->getMessage());
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'System error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    /**
+     * Download document
+     */
+    public function download_document($id_document)
+    {
+        $vendor_id = $this->get_vendor_id();
+        
+        // Get document info and verify it belongs to vendor's PO
+        $this->db->select('pod.*, po.id_vendor');
+        $this->db->from('purchase_order_documents pod');
+        $this->db->join('purchase_orders po', 'po.id_po = pod.id_po');
+        $this->db->where('pod.id_document', $id_document);
+        $this->db->where('po.id_vendor', $vendor_id);
+        $document = $this->db->get()->row();
+        
+        if (!$document) {
+            $this->session->set_flashdata('error', 'Document not found or access denied');
+            redirect('vendor_po');
+            return;
+        }
+        
+        if (!file_exists($document->file_path)) {
+            $this->session->set_flashdata('error', 'File not found on server');
+            redirect('vendor_po/detail/' . $document->id_po);
+            return;
+        }
+        
+        // Force download
+        force_download($document->document_name, file_get_contents($document->file_path));
     }
 }
 ?>

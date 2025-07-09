@@ -163,6 +163,11 @@
                                     <span class="badge badge-<?= $po->delivery->delivery_status == 'delivered' ? 'success' : ($po->delivery->delivery_status == 'shipped' ? 'info' : 'secondary') ?>">
                                         <?= ucwords($po->delivery->delivery_status) ?>
                                     </span>
+                                    <?php if ($po->delivery->delivery_status == 'delivered' && (!isset($po->delivery->admin_confirmed) || $po->delivery->admin_confirmed == 0)): ?>
+                                        <span class="badge badge-warning ml-2">Waiting Admin Confirmation</span>
+                                    <?php elseif (isset($po->delivery->admin_confirmed) && $po->delivery->admin_confirmed == 1): ?>
+                                        <span class="badge badge-primary ml-2">Admin Confirmed</span>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                             <tr>
@@ -184,8 +189,35 @@
                                 <td><strong>Shipped Date:</strong></td>
                                 <td><?= $po->delivery->shipped_date ? date('d/m/Y', strtotime($po->delivery->shipped_date)) : '-' ?></td>
                             </tr>
+                            <?php if (isset($po->delivery->admin_confirmed) && $po->delivery->admin_confirmed == 1): ?>
+                            <tr>
+                                <td><strong>Admin Confirmation:</strong></td>
+                                <td>
+                                    <span class="text-success"><i class="fa fa-check-circle"></i> Confirmed</span>
+                                    <?php if (isset($po->delivery->admin_confirmed_by_name)): ?>
+                                        <br><small class="text-muted">by <?= $po->delivery->admin_confirmed_by_name ?></small>
+                                    <?php endif; ?>
+                                    <?php if (isset($po->delivery->admin_confirmed_at)): ?>
+                                        <br><small class="text-muted">on <?= date('d/m/Y H:i', strtotime($po->delivery->admin_confirmed_at)) ?></small>
+                                    <?php endif; ?>
+                                    <?php if (isset($po->delivery->admin_notes) && !empty($po->delivery->admin_notes)): ?>
+                                        <br><small class="text-muted"><em>"<?= $po->delivery->admin_notes ?>"</em></small>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                            <?php endif; ?>
                         </table>
-                        <?php if ($po->delivery->tracking_number): ?>
+                        
+                        <?php if ($po->delivery->delivery_status == 'delivered' && (!isset($po->delivery->admin_confirmed) || $po->delivery->admin_confirmed == 0)): ?>
+                        <div class="alert alert-warning">
+                            <i class="fa fa-exclamation-triangle"></i> 
+                            <strong>Admin Action Required:</strong> Vendor has marked this delivery as "delivered". Please confirm if you have received the items.
+                            <br>
+                            <button class="btn btn-success btn-sm mt-2" onclick="confirmDelivery(<?= $po->id_po ?>)">
+                                <i class="fa fa-check"></i> Confirm Delivery Received
+                            </button>
+                        </div>
+                        <?php elseif ($po->delivery->tracking_number): ?>
                         <div class="alert alert-success">
                             <i class="fa fa-info-circle"></i> 
                             <strong>Tracking Info:</strong> Anda dapat melacak pengiriman secara real-time melalui website <?= $po->delivery->courier_name ?: 'jasa kirim' ?> menggunakan nomor resi: <strong><?= $po->delivery->tracking_number ?></strong>
@@ -314,13 +346,67 @@
                     <i class="fa fa-upload mr-2"></i> Upload Document
                 </button>
 
-                <?php if ($po->status == 'delivered'): ?>
-                <button class="btn btn-primary btn-block" onclick="completePO(<?= $po->id_po ?>)">
-                    <i class="fa fa-flag-checkered mr-2"></i> Mark as Completed
+                <?php if ($po->delivery && $po->delivery->delivery_status == 'delivered' && (!isset($po->delivery->admin_confirmed) || $po->delivery->admin_confirmed == 0)): ?>
+                <button class="btn btn-success btn-block mb-2" onclick="confirmDelivery(<?= $po->id_po ?>)">
+                    <i class="fa fa-check mr-2"></i> Confirm Delivery
+                </button>
+                <?php endif; ?>
+
+                <?php if ($po->status == 'documents_pending'): ?>
+                <button class="btn btn-warning btn-block mb-2" onclick="uploadFinalDocuments(<?= $po->id_po ?>)">
+                    <i class="fa fa-upload mr-2"></i> Upload BAST & NPP
+                </button>
+                <?php endif; ?>
+
+                <?php if ($po->status == 'documents_sent'): ?>
+                <div class="alert alert-info">
+                    <i class="fa fa-clock-o"></i> <strong>Waiting:</strong> Documents sent to vendor for confirmation
+                </div>
+                <?php endif; ?>
+
+                <?php if ($po->status == 'completed'): ?>
+                <div class="alert alert-success">
+                    <i class="fa fa-check-circle"></i> <strong>Completed:</strong> This PO has been completed
+                </div>
+                <?php endif; ?>
+
+                <?php if (isset($po->payment_info_submitted) && $po->payment_info_submitted): ?>
+                <button class="btn btn-info btn-block mb-2" onclick="viewPaymentInfo(<?= $po->id_po ?>)">
+                    <i class="fa fa-bank mr-2"></i> View Payment Information
                 </button>
                 <?php endif; ?>
             </div>
         </div>
+
+        <!-- Payment Information -->
+        <?php if (isset($po->payment_info) && $po->payment_info): ?>
+        <div class="card border-success">
+            <div class="card-header bg-success text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fa fa-bank mr-2"></i> Payment Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <strong>Bank:</strong> <?= $po->payment_info->bank_name ?>
+                </div>
+                <div class="mb-2">
+                    <strong>Account:</strong> <?= $po->payment_info->account_number ?>
+                </div>
+                <div class="mb-2">
+                    <strong>Name:</strong> <?= $po->payment_info->account_holder_name ?>
+                </div>
+                <?php if ($po->payment_info->tax_id): ?>
+                <div class="mb-2">
+                    <strong>NPWP:</strong> <?= $po->payment_info->tax_id ?>
+                </div>
+                <?php endif; ?>
+                <button class="btn btn-sm btn-success btn-block mt-3" onclick="viewPaymentInfo(<?= $po->id_po ?>)">
+                    <i class="fa fa-eye"></i> View Full Details
+                </button>
+            </div>
+        </div>
+        <?php endif; ?>
 
         <!-- Documents -->
         <?php if (!empty($po->documents)): ?>
@@ -633,6 +719,218 @@ function completePO(poId) {
             updatePOStatus(poId, 'completed', 'PO completed successfully');
         }
     });
+}
+
+function confirmDelivery(poId) {
+    Swal.fire({
+        title: 'Confirm Delivery Received?',
+        text: 'This confirms that you have physically received all items from this Purchase Order',
+        icon: 'question',
+        input: 'textarea',
+        inputPlaceholder: 'Add confirmation notes (optional)',
+        showCancelButton: true,
+        confirmButtonText: 'Yes, Confirm Delivery!',
+        confirmButtonColor: '#28a745'
+    }).then((result) => {
+        if (result.isConfirmed || (result.value !== undefined && !result.dismiss)) {
+            $.ajax({
+                url: '<?= base_url('purchase_order/confirm_delivery/') ?>' + poId,
+                type: 'POST',
+                data: {
+                    notes: result.value || ''
+                },
+                dataType: 'json',
+                beforeSend: function() {
+                    Swal.fire({
+                        title: 'Processing...',
+                        text: 'Confirming delivery',
+                        allowOutsideClick: false,
+                        showConfirmButton: false,
+                        willOpen: () => {
+                            Swal.showLoading();
+                        }
+                    });
+                },
+                success: function(response) {
+                    Swal.close();
+                    if (response.status === 'success') {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: response.message,
+                            icon: 'success',
+                            confirmButtonText: 'OK'
+                        }).then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire('Error', response.message, 'error');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    Swal.close();
+                    console.log('Confirm delivery error:', xhr.responseText);
+                    Swal.fire('Error', 'Failed to confirm delivery. Check console for details.', 'error');
+                }
+            });
+        }
+    });
+}
+
+
+function uploadFinalDocuments(poId) {
+    Swal.fire({
+        title: 'Upload BAST & NPP Documents',
+        html: `
+            <div class="text-left">
+                <div class="form-group">
+                    <label><strong>BAST Document (required)</strong></label>
+                    <input type="file" class="form-control-file" id="bast_file" 
+                           accept=".pdf,.doc,.docx" required>
+                    <small class="text-muted">Berita Acara Serah Terima (PDF, DOC, DOCX max 5MB)</small>
+                </div>
+                <div class="form-group">
+                    <label><strong>NPP Document (required)</strong></label>
+                    <input type="file" class="form-control-file" id="npp_file" 
+                           accept=".pdf,.doc,.docx" required>
+                    <small class="text-muted">Nota Pemeriksaan Penerimaan (PDF, DOC, DOCX max 5MB)</small>
+                </div>
+                <div class="form-group">
+                    <label>Notes (optional)</label>
+                    <textarea class="form-control" id="final_notes" rows="3" 
+                              placeholder="Additional notes about the documents..."></textarea>
+                </div>
+                <div class="alert alert-info">
+                    <i class="fa fa-info-circle"></i> <strong>Note:</strong> After uploading, vendor will be notified to confirm receipt of these documents.
+                </div>
+            </div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: 'Upload Documents',
+        cancelButtonText: 'Cancel',
+        width: '600px',
+        preConfirm: () => {
+            const bastFile = document.getElementById('bast_file').files[0];
+            const nppFile = document.getElementById('npp_file').files[0];
+            const notes = document.getElementById('final_notes').value;
+
+            if (!bastFile) {
+                Swal.showValidationMessage('Please select BAST document');
+                return false;
+            }
+
+            if (!nppFile) {
+                Swal.showValidationMessage('Please select NPP document');
+                return false;
+            }
+
+            return { bastFile, nppFile, notes };
+        }
+    }).then((result) => {
+        // Handle different SweetAlert versions - use same pattern as before
+        if (result.isConfirmed === true || result.value || (result && typeof result === 'object' && result.value)) {
+            const resultData = result.value || result;
+            
+            const formData = new FormData();
+            formData.append('bast_file', resultData.bastFile);
+            formData.append('npp_file', resultData.nppFile);
+            formData.append('notes', resultData.notes);
+
+            $.ajax({
+                url: '<?= base_url('purchase_order/upload_final_documents/') ?>' + poId,
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                dataType: 'json',
+                beforeSend: function() {
+                    Swal.fire({
+                        title: 'Uploading...',
+                        text: 'Please wait while documents are being uploaded',
+                        allowOutsideClick: false,
+                        showConfirmButton: false,
+                        willOpen: () => {
+                            Swal.showLoading();
+                        }
+                    });
+                },
+                success: function(response) {
+                    Swal.close();
+                    if (response.status === 'success') {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: response.message,
+                            icon: 'success',
+                            confirmButtonText: 'OK'
+                        }).then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire('Error', response.message, 'error');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    Swal.close();
+                    Swal.fire('Error', 'Failed to upload documents.', 'error');
+                }
+            });
+        }
+    });
+}
+
+function viewPaymentInfo(poId) {
+    <?php if (isset($po->payment_info) && $po->payment_info): ?>
+    Swal.fire({
+        title: 'Vendor Payment Information',
+        html: `
+            <div class="text-left">
+                <table class="table table-borderless">
+                    <tr>
+                        <td width="40%"><strong>Bank Name:</strong></td>
+                        <td><?= $po->payment_info->bank_name ?? '-' ?></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Account Number:</strong></td>
+                        <td><?= $po->payment_info->account_number ?? '-' ?></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Account Holder:</strong></td>
+                        <td><?= $po->payment_info->account_holder_name ?? '-' ?></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Branch Name:</strong></td>
+                        <td><?= $po->payment_info->branch_name ?? '-' ?></td>
+                    </tr>
+                    <tr>
+                        <td><strong>SWIFT Code:</strong></td>
+                        <td><?= $po->payment_info->swift_code ?? '-' ?></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Tax ID (NPWP):</strong></td>
+                        <td><?= $po->payment_info->tax_id ?? '-' ?></td>
+                    </tr>
+                    <?php if (!empty($po->payment_info->payment_notes)): ?>
+                    <tr>
+                        <td><strong>Notes:</strong></td>
+                        <td><?= nl2br($po->payment_info->payment_notes) ?></td>
+                    </tr>
+                    <?php endif; ?>
+                    <tr>
+                        <td><strong>Submitted On:</strong></td>
+                        <td><?= isset($po->payment_info->created_at) ? date('d/m/Y H:i', strtotime($po->payment_info->created_at)) : '-' ?></td>
+                    </tr>
+                </table>
+                
+                <div class="alert alert-info mt-3">
+                    <i class="fa fa-info-circle"></i> This payment information was submitted by the vendor for processing payment.
+                </div>
+            </div>
+        `,
+        width: '600px',
+        confirmButtonText: 'Close'
+    });
+    <?php else: ?>
+    Swal.fire('Info', 'No payment information available', 'info');
+    <?php endif; ?>
 }
 
 // Upload Document Form

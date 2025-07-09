@@ -169,7 +169,7 @@ class M_PurchaseOrder extends CI_Model
         $this->db->select('t.title as tender_title, t.tender_number, creator.nama as created_by_name');
         $this->db->from($this->table . ' po');
         $this->db->join('vendor v', 'v.id_vendor = po.id_vendor');
-        $this->db->join('tender t', 't.id_tender = po.id_tender');
+        $this->db->join('tender t', 't.id_tender = po.id_tender AND po.id_tender > 0', 'left'); // LEFT JOIN with condition
         $this->db->join('user creator', 'creator.user_id = po.created_by', 'left');
         $this->db->where('po.id_po', $id_po);
         $po = $this->db->get()->row();
@@ -193,11 +193,18 @@ class M_PurchaseOrder extends CI_Model
         $this->db->order_by('pa.approval_level', 'ASC');
         $po->approvals = $this->db->get()->result();
 
-        // Get delivery info
-        $this->db->select('*');
-        $this->db->from($this->table_deliveries);
-        $this->db->where('id_po', $id_po);
+        // Get delivery info with admin confirmation details
+        $this->db->select('pod.*, u.nama as admin_confirmed_by_name');
+        $this->db->from($this->table_deliveries . ' pod');
+        $this->db->join('user u', 'u.user_id = pod.admin_confirmed_by', 'left');
+        $this->db->where('pod.id_po', $id_po);
         $po->delivery = $this->db->get()->row();
+
+        // Get payment information if exists
+        $this->db->select('*');
+        $this->db->from('vendor_payment_info');
+        $this->db->where('id_po', $id_po);
+        $po->payment_info = $this->db->get()->row();
 
         // Get documents
         $this->db->select('*');
@@ -217,7 +224,7 @@ class M_PurchaseOrder extends CI_Model
         $this->db->select('po.*, v.company_name, t.title as tender_title, creator.nama as created_by_name');
         $this->db->from($this->table . ' po');
         $this->db->join('vendor v', 'v.id_vendor = po.id_vendor');
-        $this->db->join('tender t', 't.id_tender = po.id_tender');
+        $this->db->join('tender t', 't.id_tender = po.id_tender AND po.id_tender > 0', 'left'); // LEFT JOIN with condition
         $this->db->join('user creator', 'creator.user_id = po.created_by', 'left');
 
         // Apply filters
@@ -360,7 +367,7 @@ class M_PurchaseOrder extends CI_Model
     {
         $this->db->select('po.*, t.title as tender_title, d.tracking_number, d.delivery_status');
         $this->db->from($this->table . ' po');
-        $this->db->join('tender t', 't.id_tender = po.id_tender');
+        $this->db->join('tender t', 't.id_tender = po.id_tender AND po.id_tender > 0', 'left'); // LEFT JOIN with condition to handle direct PO
         $this->db->join($this->table_deliveries . ' d', 'd.id_po = po.id_po', 'left');
         $this->db->where('po.id_vendor', $vendor_id);
 
@@ -387,6 +394,180 @@ class M_PurchaseOrder extends CI_Model
         ];
 
         return $this->db->insert($this->table_documents, $document_data);
+    }
+
+    /**
+     * Admin confirm delivery
+     */
+    public function confirm_delivery($id_po, $user_id, $notes = '')
+    {
+        $this->db->trans_start();
+
+        // Update delivery table - add admin_confirmed field if exists
+        $delivery_update = [
+            'admin_confirmed' => 1,
+            'admin_confirmed_by' => $user_id,
+            'admin_confirmed_at' => date('Y-m-d H:i:s')
+        ];
+
+        // Add notes if provided
+        if (!empty($notes)) {
+            $delivery_update['admin_notes'] = $notes;
+        }
+
+        $this->db->where('id_po', $id_po);
+        $this->db->update($this->table_deliveries, $delivery_update);
+
+        // Update PO status to documents_pending (waiting for admin to upload BAST & NPP)
+        $this->update_status($id_po, 'documents_pending', $user_id, 'Delivery confirmed by admin, waiting for BAST & NPP upload: ' . $notes);
+
+        // Log the confirmation
+        $this->log_status_change($id_po, 'delivered', 'documents_pending', $user_id, 'Admin confirmed delivery: ' . $notes);
+
+        $this->db->trans_complete();
+
+        return $this->db->trans_status() !== FALSE;
+    }
+
+    /**
+     * Upload BAST & NPP documents by admin
+     */
+    public function upload_final_documents($id_po, $bast_file, $npp_file, $user_id, $notes = '')
+    {
+        $this->db->trans_start();
+
+        // Save BAST document
+        if ($bast_file) {
+            $this->save_document($id_po, 'bast', $bast_file['document_name'], $bast_file['file_path'], $user_id);
+        }
+
+        // Save NPP document  
+        if ($npp_file) {
+            $this->save_document($id_po, 'npp', $npp_file['document_name'], $npp_file['file_path'], $user_id);
+        }
+
+        // Update PO status to documents_sent (waiting for vendor confirmation)
+        $this->update_status($id_po, 'documents_sent', $user_id, 'BAST & NPP documents uploaded, waiting for vendor confirmation: ' . $notes);
+
+        // Log the document upload
+        $this->log_status_change($id_po, 'documents_pending', 'documents_sent', $user_id, 'Admin uploaded BAST & NPP documents: ' . $notes);
+
+        $this->db->trans_complete();
+
+        return $this->db->trans_status() !== FALSE;
+    }
+
+    /**
+     * Vendor confirm BAST & NPP documents with payment info
+     */
+    public function confirm_final_documents($id_po, $vendor_id, $payment_info)
+    {
+        // Check if this PO belongs to the vendor
+        $this->db->select('id_vendor');
+        $this->db->from($this->table);
+        $this->db->where('id_po', $id_po);
+        $po = $this->db->get()->row();
+
+        if (!$po || $po->id_vendor != $vendor_id) {
+            return false;
+        }
+
+        $this->db->trans_start();
+
+        // Save payment information
+        $payment_data = [
+            'id_po' => $id_po,
+            'id_vendor' => $vendor_id,
+            'bank_name' => $payment_info['bank_name'],
+            'account_number' => $payment_info['account_number'],
+            'account_holder_name' => $payment_info['account_holder_name'],
+            'branch_name' => $payment_info['branch_name'],
+            'swift_code' => $payment_info['swift_code'],
+            'tax_id' => $payment_info['tax_id'],
+            'payment_notes' => $payment_info['payment_notes']
+        ];
+
+        // Check if payment info already exists for this PO
+        $this->db->select('id_payment');
+        $this->db->from('vendor_payment_info');
+        $this->db->where('id_po', $id_po);
+        $existing = $this->db->get()->row();
+
+        if ($existing) {
+            // Update existing payment info
+            $this->db->where('id_po', $id_po);
+            $this->db->update('vendor_payment_info', $payment_data);
+        } else {
+            // Insert new payment info
+            $this->db->insert('vendor_payment_info', $payment_data);
+        }
+
+        // Update delivery table with vendor confirmation
+        $delivery_update = [
+            'vendor_confirmed' => 1,
+            'vendor_confirmed_by' => $vendor_id,
+            'vendor_confirmed_at' => date('Y-m-d H:i:s'),
+            'payment_info_submitted' => 1,
+            'payment_info_submitted_at' => date('Y-m-d H:i:s')
+        ];
+
+        if (!empty($payment_info['payment_notes'])) {
+            $delivery_update['vendor_notes'] = 'Payment info submitted. ' . $payment_info['payment_notes'];
+        } else {
+            $delivery_update['vendor_notes'] = 'Payment info submitted.';
+        }
+
+        $this->db->where('id_po', $id_po);
+        $this->db->update($this->table_deliveries, $delivery_update);
+
+        // Update PO status to completed
+        $this->update_status($id_po, 'completed', $vendor_id, 'BAST & NPP documents confirmed by vendor with payment info');
+
+        // Log the vendor confirmation
+        $this->log_status_change($id_po, 'documents_sent', 'completed', $vendor_id, 'Vendor confirmed BAST & NPP documents with payment information');
+
+        $this->db->trans_complete();
+
+        return $this->db->trans_status() !== FALSE;
+    }
+
+    /**
+     * Vendor confirm BAST & NPP documents (simple version without payment info)
+     */
+    public function confirm_final_documents_simple($id_po, $vendor_id, $confirmation_notes = '')
+    {
+        // Check if this PO belongs to the vendor
+        $this->db->select('id_vendor');
+        $this->db->from($this->table);
+        $this->db->where('id_po', $id_po);
+        $po = $this->db->get()->row();
+
+        if (!$po || $po->id_vendor != $vendor_id) {
+            return false;
+        }
+
+        $this->db->trans_start();
+
+        // Update delivery table with vendor confirmation
+        $delivery_update = [
+            'vendor_confirmed' => 1,
+            'vendor_confirmed_by' => $vendor_id,
+            'vendor_confirmed_at' => date('Y-m-d H:i:s'),
+            'vendor_notes' => $confirmation_notes ?: 'BAST & NPP documents confirmed by vendor'
+        ];
+
+        $this->db->where('id_po', $id_po);
+        $this->db->update($this->table_deliveries, $delivery_update);
+
+        // Update PO status to completed
+        $this->update_status($id_po, 'completed', $vendor_id, 'BAST & NPP documents confirmed by vendor: ' . $confirmation_notes);
+
+        // Log the vendor confirmation
+        $this->log_status_change($id_po, 'documents_sent', 'completed', $vendor_id, 'Vendor confirmed BAST & NPP documents: ' . $confirmation_notes);
+
+        $this->db->trans_complete();
+
+        return $this->db->trans_status() !== FALSE;
     }
 }
 ?>

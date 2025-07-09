@@ -121,7 +121,7 @@ class Purchase_order extends CI_Controller
                 $row[] = $po->po_number;
                 $row[] = date('d/m/Y', strtotime($po->po_date));
                 $row[] = $po->company_name;
-                $row[] = $po->tender_title;
+                $row[] = $po->tender_title ?: '<span class="text-muted">Direct PO (No Tender)</span>';
                 $row[] = 'Rp ' . number_format($po->grand_total, 0, ',', '.');
                 $row[] = $po->created_by_name ?: $po->created_by;
 
@@ -562,6 +562,213 @@ class Purchase_order extends CI_Controller
         // End output buffering
         ob_end_flush();
         exit;
+    }
+
+    /**
+     * Admin confirm delivery
+     */
+    public function confirm_delivery($id_po)
+    {
+        header('Content-Type: application/json');
+        
+        try {
+            $notes = $this->input->post('notes') ?: '';
+            $user_id = $this->session->userdata('user_id');
+
+            // Check if user is admin (roles 1, 2, 3)
+            $this->db->select('role_id');
+            $this->db->from('user');
+            $this->db->where('user_id', $user_id);
+            $user = $this->db->get()->row();
+            
+            if (!$user || !in_array($user->role_id, [1, 2, 3])) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Only admin can confirm delivery'
+                ]);
+                return;
+            }
+
+            // Check if delivery status is 'delivered'
+            $this->db->select('pod.delivery_status, po.status');
+            $this->db->from('purchase_order_delivery pod');
+            $this->db->join('purchase_orders po', 'po.id_po = pod.id_po');
+            $this->db->where('pod.id_po', $id_po);
+            $delivery = $this->db->get()->row();
+
+            if (!$delivery) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Delivery information not found'
+                ]);
+                return;
+            }
+
+            if ($delivery->delivery_status !== 'delivered') {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Can only confirm when delivery status is "delivered"'
+                ]);
+                return;
+            }
+
+            $result = $this->po->confirm_delivery($id_po, $user_id, $notes);
+
+            if ($result) {
+                echo json_encode([
+                    'status' => 'success',
+                    'message' => 'Delivery confirmed successfully. Please upload BAST & NPP documents.'
+                ]);
+            } else {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Failed to confirm delivery'
+                ]);
+            }
+
+        } catch (Exception $e) {
+            log_message('error', 'Confirm delivery error: ' . $e->getMessage());
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'System error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    /**
+     * Upload BAST & NPP documents
+     */
+    public function upload_final_documents($id_po)
+    {
+        header('Content-Type: application/json');
+        
+        try {
+            $notes = $this->input->post('notes') ?: '';
+            $user_id = $this->session->userdata('user_id');
+
+            // Check if user is admin
+            $this->db->select('role_id');
+            $this->db->from('user');
+            $this->db->where('user_id', $user_id);
+            $user = $this->db->get()->row();
+            
+            if (!$user || !in_array($user->role_id, [1, 2, 3])) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Only admin can upload final documents'
+                ]);
+                return;
+            }
+
+            // Check if PO status is 'documents_pending'
+            $this->db->select('status');
+            $this->db->from('purchase_orders');
+            $this->db->where('id_po', $id_po);
+            $po = $this->db->get()->row();
+
+            if (!$po || $po->status !== 'documents_pending') {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'PO is not in documents_pending status'
+                ]);
+                return;
+            }
+
+            // Configure upload
+            $config['upload_path'] = './uploads/po_final_documents/';
+            $config['allowed_types'] = 'pdf|doc|docx';
+            $config['max_size'] = 5120; // 5MB
+            
+            // Create directory if not exists
+            if (!is_dir($config['upload_path'])) {
+                mkdir($config['upload_path'], 0755, true);
+            }
+
+            $bast_file = null;
+            $npp_file = null;
+
+            // Upload BAST file
+            if (!empty($_FILES['bast_file']['name'])) {
+                $config['file_name'] = 'BAST_PO_' . $id_po . '_' . time();
+                $this->upload->initialize($config);
+
+                if ($this->upload->do_upload('bast_file')) {
+                    $upload_data = $this->upload->data();
+                    $bast_file = [
+                        'document_name' => 'BAST - ' . $upload_data['orig_name'],
+                        'file_path' => $config['upload_path'] . $upload_data['file_name']
+                    ];
+                } else {
+                    echo json_encode([
+                        'status' => 'error',
+                        'message' => 'BAST upload failed: ' . $this->upload->display_errors('', '')
+                    ]);
+                    return;
+                }
+            }
+
+            // Upload NPP file
+            if (!empty($_FILES['npp_file']['name'])) {
+                $config['file_name'] = 'NPP_PO_' . $id_po . '_' . time();
+                $this->upload->initialize($config);
+
+                if ($this->upload->do_upload('npp_file')) {
+                    $upload_data = $this->upload->data();
+                    $npp_file = [
+                        'document_name' => 'NPP - ' . $upload_data['orig_name'],
+                        'file_path' => $config['upload_path'] . $upload_data['file_name']
+                    ];
+                } else {
+                    // Delete BAST file if NPP upload fails
+                    if ($bast_file && file_exists($bast_file['file_path'])) {
+                        unlink($bast_file['file_path']);
+                    }
+                    
+                    echo json_encode([
+                        'status' => 'error',
+                        'message' => 'NPP upload failed: ' . $this->upload->display_errors('', '')
+                    ]);
+                    return;
+                }
+            }
+
+            if (!$bast_file && !$npp_file) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Please upload at least one document (BAST or NPP)'
+                ]);
+                return;
+            }
+
+            $result = $this->po->upload_final_documents($id_po, $bast_file, $npp_file, $user_id, $notes);
+
+            if ($result) {
+                echo json_encode([
+                    'status' => 'success',
+                    'message' => 'Documents uploaded successfully. Waiting for vendor confirmation.'
+                ]);
+            } else {
+                // Delete uploaded files if database save failed
+                if ($bast_file && file_exists($bast_file['file_path'])) {
+                    unlink($bast_file['file_path']);
+                }
+                if ($npp_file && file_exists($npp_file['file_path'])) {
+                    unlink($npp_file['file_path']);
+                }
+                
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Failed to save document information'
+                ]);
+            }
+
+        } catch (Exception $e) {
+            log_message('error', 'Upload final documents error: ' . $e->getMessage());
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'System error: ' . $e->getMessage()
+            ]);
+        }
     }
 
 }

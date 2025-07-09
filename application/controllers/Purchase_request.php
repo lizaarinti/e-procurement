@@ -97,6 +97,34 @@ class Purchase_request extends CI_Controller
                         : '<span class="badge badge-danger">Ditolak</span>';
                 }
             }
+
+            // Tombol Approve untuk Admin (role_id 1) - muncul jika status 'diproses' untuk approve
+            // Tombol Pilih Vendor untuk Admin (role_id 1) - muncul jika status 'disetujui' untuk pilih vendor
+            if (in_array($this->App->aplikasi()['role_id'], [1])) {
+                if ($purchase_request_item->status == 'diproses') {
+                    $actions .= '<a href="javascript:void(0)" title="Approve PR" class="btn-xs btn-success waves-effect waves-light ml-1" onclick="admin_approve(' . "'" . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . "'" . ')"><i class="fas fa-check"></i> Approve </a>';
+                } elseif ($purchase_request_item->status == 'disetujui') {
+                    // Cek apakah PR sudah memiliki PO berdasarkan catatan
+                    $pr_has_po = false;
+                    $po_number = null;
+                    
+                    if (!empty($purchase_request_item->catatan) && strpos($purchase_request_item->catatan, 'PO Generated:') !== false) {
+                        // Extract PO number from catatan
+                        $pr_has_po = true;
+                        preg_match('/PO Generated: (.+)/', $purchase_request_item->catatan, $matches);
+                        $po_number = !empty($matches[1]) ? trim($matches[1]) : 'Unknown';
+                    }
+                    
+                    // Jika belum ada PO, tampilkan tombol Pilih Vendor
+                    if (!$pr_has_po) {
+                        $actions .= '<a href="javascript:void(0)" title="Pilih Vendor" class="btn-xs btn-warning waves-effect waves-light ml-1" onclick="pilih_vendor(' . "'" . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . "'" . ')"><i class="fas fa-user-tie"></i> Pilih Vendor </a>';
+                    } else {
+                        // Jika sudah ada PO, tampilkan status dan tombol lihat PO
+                        $actions .= '<span class="badge badge-success">PO Generated</span> ';
+                        $actions .= '<a href="javascript:void(0)" title="Lihat PO: ' . $po_number . '" class="btn-xs btn-info waves-effect waves-light ml-1" onclick="alert(\'PO Number: ' . $po_number . '\')"><i class="fas fa-eye"></i> ' . $po_number . ' </a>';
+                    }
+                }
+            }
             $row[] = $actions; // Kolom Aksi (bisa berisi Update, Delete, atau Approval)
             // --- AKHIR PERUBAHAN UNTUK TOMBOL AKSI DAN APPROVAL ---
 
@@ -343,12 +371,42 @@ class Purchase_request extends CI_Controller
 
     public function get_by_id($id_encrypted)
     {
-        $id            = decrypt_url($id_encrypted);
-        $data          = $this->purchase_request->get_by_id($id);
-        $data->items   = $this->db->get_where('pengajuan_pembelian_non_investasi_item', ['id_pengajuan_pembelian_non_investasi' => $id])->result();
-        $data->rekanan = $this->db->get_where('pengajuan_pembelian_non_investasi_rekan', ['id_pengajuan_pembelian_non_investasi' => $id])->result();
+        header('Content-Type: application/json');
+        
+        try {
+            if (empty($id_encrypted)) {
+                echo json_encode(['error' => 'ID parameter is required']);
+                return;
+            }
 
-        echo json_encode($data);
+            $id = decrypt_url($id_encrypted);
+            
+            if (!$id) {
+                echo json_encode(['error' => 'Invalid or corrupted ID']);
+                return;
+            }
+
+            $data = $this->purchase_request->get_by_id($id);
+            
+            if (!$data) {
+                echo json_encode(['error' => 'Purchase Request not found']);
+                return;
+            }
+
+            // Get items safely
+            $items_query = $this->db->get_where('pengajuan_pembelian_non_investasi_item', ['id_pengajuan_pembelian_non_investasi' => $id]);
+            $data->items = $items_query ? $items_query->result() : [];
+
+            // Get rekanan safely
+            $rekanan_query = $this->db->get_where('pengajuan_pembelian_non_investasi_rekan', ['id_pengajuan_pembelian_non_investasi' => $id]);
+            $data->rekanan = $rekanan_query ? $rekanan_query->result() : [];
+
+            echo json_encode($data);
+            
+        } catch (Exception $e) {
+            log_message('error', 'Get PR by ID error: ' . $e->getMessage());
+            echo json_encode(['error' => 'System error: ' . $e->getMessage()]);
+        }
     }
 
     public function update()
@@ -1051,5 +1109,596 @@ class Purchase_request extends CI_Controller
         }
 
         echo json_encode($response);
+    }
+
+    /**
+     * Admin approve untuk PO - fungsi sederhana untuk admin approve PR non-investasi
+     */
+    public function admin_approve()
+    {
+        // Check user permission (admin only)
+        if ($this->session->userdata('role_id') != 1) {
+            $response = array(
+                'status' => false,
+                'message' => 'Anda tidak memiliki permission untuk approve'
+            );
+            echo json_encode($response);
+            return;
+        }
+
+        try {
+            $id_encrypted = $this->input->post('id');
+            
+            if (empty($id_encrypted)) {
+                throw new Exception('ID tidak ditemukan');
+            }
+
+            // Decrypt ID
+            $id = decrypt_url($id_encrypted);
+            
+            if (empty($id)) {
+                throw new Exception('ID tidak valid');
+            }
+
+            // Get PR data
+            $pr = $this->purchase_request->get_by_id($id);
+            
+            if (!$pr) {
+                throw new Exception('Purchase Request tidak ditemukan');
+            }
+
+            // Check if PR is ready for admin approval
+            if ($pr->status !== 'diproses') {
+                throw new Exception('Purchase Request tidak dalam status yang bisa di-approve');
+            }
+
+            // Update status menjadi 'disetujui' 
+            $data_update = array(
+                'status' => 'disetujui',
+                'catatan' => 'Disetujui oleh admin'
+            );
+
+            $updated = $this->purchase_request->update($id, 'pengajuan_pembelian_non_investasi', $data_update);
+
+            if ($updated) {
+                $response = array(
+                    'status' => true,
+                    'message' => 'Purchase Request berhasil disetujui. Sekarang bisa pilih vendor.'
+                );
+            } else {
+                throw new Exception('Gagal update database');
+            }
+
+        } catch (Exception $e) {
+            $response = array(
+                'status' => false,
+                'message' => $e->getMessage()
+            );
+        }
+
+        echo json_encode($response);
+    }
+
+    /**
+     * Get vendor list for dropdown filtered by procurement type
+     */
+    public function get_vendor_list()
+    {
+        header('Content-Type: application/json');
+        
+        try {
+            // Check admin permission
+            if ($this->session->userdata('role_id') != 1) {
+                echo json_encode(array('error' => 'Unauthorized access'));
+                return;
+            }
+
+        // Get PR ID to determine jenis pengadaan
+        $pr_id = $this->input->get('pr_id');
+        $jenis_pengadaan = null;
+        
+        if ($pr_id) {
+            $pr_id_decrypted = decrypt_url($pr_id);
+            $pr = $this->purchase_request->get_by_id($pr_id_decrypted);
+            if ($pr && isset($pr->jenis_pengadaan)) {
+                $jenis_pengadaan = $pr->jenis_pengadaan;
+            }
+        }
+
+            $this->load->model('M_vendor');
+            // Get all vendors and filter active ones
+            $all_vendors = $this->M_vendor->get_all();
+            
+            // If no vendors from model, try direct query as fallback
+            if (empty($all_vendors)) {
+                $this->db->select('*');
+                $this->db->from('vendor');
+                $all_vendors = $this->db->get()->result();
+            }
+            
+            $vendor_list = array();
+            if ($all_vendors) {
+                foreach ($all_vendors as $vendor) {
+                    
+                    // More flexible status filtering - check for multiple possible status values
+                    $valid_statuses = ['approved', 'active', 'verified', '1', 1, true];
+                    $is_valid_vendor = false;
+                    
+                    if (isset($vendor->registration_status)) {
+                        $is_valid_vendor = in_array($vendor->registration_status, $valid_statuses, false);
+                    }
+                    
+                    // If registration_status doesn't work, try other status fields
+                    if (!$is_valid_vendor && isset($vendor->status)) {
+                        $is_valid_vendor = in_array($vendor->status, $valid_statuses, false);
+                    }
+                    
+                    // Filter by jenis pengadaan (procurement type)
+                    $matches_procurement_type = true;
+                    if ($jenis_pengadaan && isset($vendor->business_category) && !empty($vendor->business_category)) {
+                        $matches_procurement_type = $this->_check_vendor_procurement_match($vendor->business_category, $jenis_pengadaan);
+                    }
+                    
+                    // Only add valid vendors that match procurement type
+                    if ($is_valid_vendor && $matches_procurement_type) {
+                        $vendor_list[] = array(
+                            'id_vendor' => $vendor->id_vendor,
+                            'nama_vendor' => $vendor->company_name ?: $vendor->user_name ?: 'No Name', 
+                            'email' => $vendor->user_email ?: $vendor->email ?: 'no-email@example.com',
+                            'phone' => $vendor->phone ?? '',
+                            'status' => $vendor->registration_status ?? $vendor->status ?? 'unknown',
+                            'company_name' => $vendor->company_name ?? '',
+                            'business_category' => $vendor->business_category ?? '',
+                            'jenis_pengadaan_filter' => $jenis_pengadaan
+                        );
+                    }
+                }
+            }
+            
+            echo json_encode($vendor_list);
+            
+        } catch (Exception $e) {
+            log_message('error', 'Error in get_vendor_list: ' . $e->getMessage());
+            echo json_encode(array('error' => 'System error: ' . $e->getMessage()));
+        }
+    }
+
+    /**
+     * TEMPORARY: Clean up testing POs
+     */
+    public function cleanup_test_pos()
+    {
+        // Only allow admin to run this
+        if ($this->session->userdata('role_id') != 1) {
+            echo "Access denied";
+            return;
+        }
+        
+        $this->db->trans_start();
+        
+        // Delete PO records yang dibuat untuk testing (ID >= 20)
+        $test_pos = $this->db->get_where('purchase_orders', 'id_po >= 20')->result();
+        
+        echo "<h3>Deleting Test POs:</h3>";
+        echo "<ul>";
+        
+        foreach ($test_pos as $po) {
+            echo "<li>PO ID: {$po->id_po} - {$po->po_number} - Status: {$po->status}</li>";
+            
+            // Delete related records
+            $this->db->delete('purchase_order_items', array('id_po' => $po->id_po));
+            $this->db->delete('purchase_order_delivery', array('id_po' => $po->id_po));
+            $this->db->delete('purchase_order_history', array('id_po' => $po->id_po));
+            
+            // Delete main PO record
+            $this->db->delete('purchase_orders', array('id_po' => $po->id_po));
+        }
+        
+        echo "</ul>";
+        
+        // Also reset PR catatan yang mengandung "PO Generated"
+        $this->db->set('catatan', '');
+        $this->db->like('catatan', 'PO Generated:');
+        $this->db->update('pengajuan_pembelian_non_investasi');
+        
+        $this->db->trans_complete();
+        
+        if ($this->db->trans_status() === FALSE) {
+            echo "<p style='color: red;'>Error: Transaction failed</p>";
+        } else {
+            echo "<p style='color: green;'>Success: All test POs deleted</p>";
+        }
+        
+        echo "<p><a href='" . base_url('purchase_request') . "'>Back to Purchase Request</a></p>";
+    }
+
+    /**
+     * Generate PO directly from vendor selection (bypass tender)
+     */
+    public function generate_po_from_vendor()
+    {
+        // Check admin permission
+        if ($this->session->userdata('role_id') != 1) {
+            $response = array(
+                'status' => false,
+                'message' => 'Unauthorized access'
+            );
+            echo json_encode($response);
+            return;
+        }
+
+        try {
+            // FIRST: Check purchase_orders table structure
+            $table_fields = $this->db->list_fields('purchase_orders');
+            log_message('debug', 'Available fields in purchase_orders table: ' . json_encode($table_fields));
+
+            // Get POST data
+            $pr_id_encrypted = $this->input->post('pr_id');
+            $vendor_id = $this->input->post('vendor_id');
+            $manual_price = $this->input->post('manual_price');
+            $currency = $this->input->post('currency');
+            $notes = $this->input->post('notes');
+
+            // Debug: Log all POST data
+            log_message('debug', 'POST data received: ' . json_encode($_POST));
+            log_message('debug', 'PR ID encrypted: ' . $pr_id_encrypted);
+            log_message('debug', 'Vendor ID: ' . $vendor_id);
+            log_message('debug', 'Manual price: ' . $manual_price);
+            log_message('debug', 'Currency: ' . $currency);
+            log_message('debug', 'Notes: ' . $notes);
+
+            // Decrypt PR ID
+            $pr_id = decrypt_url($pr_id_encrypted);
+            log_message('debug', 'PR ID decrypted: ' . $pr_id);
+
+            // Validation with detailed error messages
+            if (empty($pr_id_encrypted)) {
+                throw new Exception('PR ID tidak ditemukan');
+            }
+            if (empty($pr_id)) {
+                throw new Exception('PR ID tidak valid atau tidak dapat didekripsi');
+            }
+            if (empty($vendor_id)) {
+                throw new Exception('Vendor ID tidak ditemukan');
+            }
+            if (empty($manual_price)) {
+                throw new Exception('Harga total tidak ditemukan');
+            }
+
+            if (!is_numeric($manual_price) || $manual_price <= 0) {
+                throw new Exception('Harga tidak valid');
+            }
+
+            // Get PR data
+            $pr = $this->purchase_request->get_by_id($pr_id);
+            if (!$pr) {
+                throw new Exception('Purchase Request tidak ditemukan');
+            }
+
+            if ($pr->status !== 'disetujui') {
+                throw new Exception('Purchase Request belum disetujui');
+            }
+
+            // Load models
+            $this->load->model('M_vendor');
+            $this->load->model('M_PurchaseOrder');
+
+            // Get vendor data
+            $vendor = $this->M_vendor->get_by_id($vendor_id);
+            if (!$vendor) {
+                throw new Exception('Vendor tidak ditemukan');
+            }
+
+            log_message('debug', 'Vendor data: ' . json_encode($vendor));
+            log_message('debug', 'Vendor registration_status: ' . $vendor->registration_status);
+
+            if ($vendor->registration_status !== 'active') {
+                throw new Exception('Vendor belum disetujui. Status saat ini: ' . $vendor->registration_status);
+            }
+
+            // Start transaction
+            $this->db->trans_start();
+
+            // Create PO directly (without tender/quotation)
+            $po_number = $this->M_PurchaseOrder->generate_po_number();
+            
+            // Calculate tax (10%)
+            $tax_rate = 0.10;
+            $tax_amount = $manual_price * $tax_rate;
+            $grand_total = $manual_price + $tax_amount;
+
+            // Create PO data (only use fields that exist in table)
+            // Use default values for fields that can't be NULL
+            $base_po_data = array(
+                'po_number' => $po_number,
+                'id_tender' => 0, // Use 0 as default for direct PO (no tender)
+                'id_quotation' => 0, // Use 0 as default for direct PO (no quotation)
+                'id_vendor' => $vendor_id,
+                'po_date' => date('Y-m-d'),
+                'delivery_date' => $pr->delivery_date,
+                'status' => 'approved', // Direct PO sudah langsung approved karena admin yang buat
+                'total_amount' => $manual_price,
+                'tax_amount' => $tax_amount,
+                'grand_total' => $grand_total,
+                'payment_terms' => 'Net 30 days',
+                'delivery_terms' => 'FOB Destination',
+                'notes' => $notes ?: 'PO generated directly from PR without tender process',
+                'created_by' => $this->session->userdata('user_id')
+            );
+            
+            // Add optional fields if they exist
+            if (!empty($currency)) {
+                $base_po_data['currency'] = $currency;
+            }
+            if (!empty($pr_id)) {
+                $base_po_data['id_pengajuan_pembelian_non_investasi'] = $pr_id;
+            }
+            
+            // Filter PO data to only include fields that exist in the table
+            $po_data = array();
+            foreach ($base_po_data as $field => $value) {
+                if (in_array($field, $table_fields)) {
+                    $po_data[$field] = $value;
+                } else {
+                    log_message('debug', 'Skipping field that does not exist in table: ' . $field);
+                }
+            }
+            
+            log_message('debug', 'PO data to insert (filtered): ' . json_encode($po_data));
+            log_message('debug', 'Fields being inserted: ' . implode(', ', array_keys($po_data)));
+
+            $this->db->insert('purchase_orders', $po_data);
+            $insert_error = $this->db->error();
+            $po_id = $this->db->insert_id();
+
+            log_message('debug', 'Insert result - PO ID: ' . $po_id);
+            log_message('debug', 'Database error after insert: ' . json_encode($insert_error));
+
+            if (!$po_id) {
+                $error_msg = 'Gagal membuat Purchase Order';
+                if (!empty($insert_error['message'])) {
+                    $error_msg .= ': ' . $insert_error['message'];
+                }
+                throw new Exception($error_msg);
+            }
+
+            // Create PO items from PR items
+            $pr_items = $this->db->get_where('pengajuan_pembelian_non_investasi_item', 
+                array('id_pengajuan_pembelian_non_investasi' => $pr_id))->result();
+
+            // Get available fields in purchase_order_items table
+            $po_items_fields = $this->db->list_fields('purchase_order_items');
+            log_message('debug', 'Available fields in purchase_order_items table: ' . json_encode($po_items_fields));
+
+            if ($pr_items) {
+                $po_items = array();
+                foreach ($pr_items as $item) {
+                    $base_item_data = array(
+                        'id_po' => $po_id,
+                        'item_name' => $item->item,
+                        'item_description' => $item->description,
+                        'material_number' => $item->material_number,
+                        'quantity' => $item->qty,
+                        'unit' => $item->unit,
+                        'unit_price' => $item->price ?: ($manual_price / count($pr_items)), // Distribute price if no individual price
+                        'total_price' => $item->price ?: ($manual_price / count($pr_items)),
+                        'currency' => $item->currency ?: $currency
+                    );
+                    
+                    // Filter item data to only include fields that exist in the table
+                    $filtered_item_data = array();
+                    foreach ($base_item_data as $field => $value) {
+                        if (in_array($field, $po_items_fields)) {
+                            $filtered_item_data[$field] = $value;
+                        } else {
+                            log_message('debug', 'Skipping PO item field that does not exist in table: ' . $field);
+                        }
+                    }
+                    
+                    $po_items[] = $filtered_item_data;
+                }
+                
+                log_message('debug', 'Inserting PO items (filtered): ' . json_encode($po_items));
+                $this->db->insert_batch('purchase_order_items', $po_items);
+                $items_error = $this->db->error();
+                log_message('debug', 'PO items insert error: ' . json_encode($items_error));
+                
+                if (!empty($items_error['message'])) {
+                    throw new Exception('Gagal menyimpan item PO: ' . $items_error['message']);
+                }
+            } else {
+                // Create single line item if no PR items found
+                $base_item_data = array(
+                    'id_po' => $po_id,
+                    'item_name' => $pr->recepient ?: 'Services/Products',
+                    'item_description' => 'Services/Products as per Purchase Request #' . $pr->pr_number,
+                    'quantity' => 1,
+                    'unit' => 'Lot',
+                    'unit_price' => $manual_price,
+                    'total_price' => $manual_price,
+                    'currency' => $currency
+                );
+                
+                // Filter item data to only include fields that exist in the table
+                $po_item = array();
+                foreach ($base_item_data as $field => $value) {
+                    if (in_array($field, $po_items_fields)) {
+                        $po_item[$field] = $value;
+                    } else {
+                        log_message('debug', 'Skipping single PO item field that does not exist in table: ' . $field);
+                    }
+                }
+                
+                log_message('debug', 'Inserting single PO item (filtered): ' . json_encode($po_item));
+                $this->db->insert('purchase_order_items', $po_item);
+                $item_error = $this->db->error();
+                log_message('debug', 'Single PO item insert error: ' . json_encode($item_error));
+                
+                if (!empty($item_error['message'])) {
+                    throw new Exception('Gagal menyimpan item PO: ' . $item_error['message']);
+                }
+            }
+
+            // Create delivery record
+            $base_delivery_data = array(
+                'id_po' => $po_id,
+                'delivery_status' => 'preparing',
+                'delivery_address' => $pr->address ?: 'To be confirmed',
+                'expected_delivery_date' => $pr->delivery_date
+            );
+            
+            // Get available fields in purchase_order_delivery table
+            $delivery_fields = $this->db->list_fields('purchase_order_delivery');
+            log_message('debug', 'Available fields in purchase_order_delivery table: ' . json_encode($delivery_fields));
+            
+            // Filter delivery data to only include fields that exist in the table
+            $delivery_data = array();
+            foreach ($base_delivery_data as $field => $value) {
+                if (in_array($field, $delivery_fields)) {
+                    $delivery_data[$field] = $value;
+                } else {
+                    log_message('debug', 'Skipping delivery field that does not exist in table: ' . $field);
+                }
+            }
+            
+            log_message('debug', 'Inserting delivery data (filtered): ' . json_encode($delivery_data));
+            $this->db->insert('purchase_order_delivery', $delivery_data);
+            $delivery_error = $this->db->error();
+            log_message('debug', 'Delivery insert error: ' . json_encode($delivery_error));
+            
+            if (!empty($delivery_error['message'])) {
+                throw new Exception('Gagal menyimpan data pengiriman: ' . $delivery_error['message']);
+            }
+
+            // Log PO status history
+            $base_history_data = array(
+                'id_po' => $po_id,
+                'status_from' => null,
+                'status_to' => 'approved',
+                'changed_by' => $this->session->userdata('user_id'),
+                'changed_at' => date('Y-m-d H:i:s'),
+                'notes' => 'PO created directly from PR without tender process'
+            );
+            
+            // Get available fields in purchase_order_history table
+            $history_fields = $this->db->list_fields('purchase_order_history');
+            log_message('debug', 'Available fields in purchase_order_history table: ' . json_encode($history_fields));
+            
+            // Filter history data to only include fields that exist in the table
+            $history_data = array();
+            foreach ($base_history_data as $field => $value) {
+                if (in_array($field, $history_fields)) {
+                    $history_data[$field] = $value;
+                } else {
+                    log_message('debug', 'Skipping history field that does not exist in table: ' . $field);
+                }
+            }
+            
+            log_message('debug', 'Inserting history data (filtered): ' . json_encode($history_data));
+            $this->db->insert('purchase_order_history', $history_data);
+            $history_error = $this->db->error();
+            log_message('debug', 'History insert error: ' . json_encode($history_error));
+            
+            if (!empty($history_error['message'])) {
+                throw new Exception('Gagal menyimpan riwayat PO: ' . $history_error['message']);
+            }
+
+            // Update PR status to indicate PO has been generated (skip if columns don't exist)
+            // Check if columns exist first
+            $pr_table_fields = $this->db->list_fields('pengajuan_pembelian_non_investasi');
+            log_message('debug', 'Available fields in PR table: ' . json_encode($pr_table_fields));
+            
+            $base_pr_update = array(
+                'po_generated' => 1,
+                'po_generated_at' => date('Y-m-d H:i:s'),
+                'po_generated_by' => $this->session->userdata('user_id')
+            );
+            
+            // Filter PR update data to only include fields that exist
+            $pr_update = array();
+            $has_valid_fields = false;
+            foreach ($base_pr_update as $field => $value) {
+                if (in_array($field, $pr_table_fields)) {
+                    $pr_update[$field] = $value;
+                    $has_valid_fields = true;
+                } else {
+                    log_message('debug', 'Skipping PR field that does not exist in table: ' . $field);
+                }
+            }
+            
+            if ($has_valid_fields) {
+                log_message('debug', 'Updating PR with fields: ' . json_encode($pr_update));
+                $this->db->where('id_pengajuan_pembelian_non_investasi', $pr_id);
+                $this->db->update('pengajuan_pembelian_non_investasi', $pr_update);
+                $pr_error = $this->db->error();
+                log_message('debug', 'PR update error: ' . json_encode($pr_error));
+            } else {
+                log_message('debug', 'No valid fields to update in PR table - skipping PR update');
+            }
+
+            $this->db->trans_complete();
+
+            if ($this->db->trans_status() === FALSE) {
+                throw new Exception('Gagal menyimpan data ke database');
+            }
+            
+            // Update PR status SETELAH transaction berhasil (di luar transaction)
+            // This will help us track which PRs already have POs
+            try {
+                $this->db->where('id_pengajuan_pembelian_non_investasi', $pr_id);
+                $this->db->update('pengajuan_pembelian_non_investasi', array('catatan' => 'PO Generated: ' . $po_number));
+                log_message('debug', 'Updated PR catatan with PO number: ' . $po_number);
+            } catch (Exception $e) {
+                log_message('debug', 'Could not update PR catatan: ' . $e->getMessage());
+            }
+
+            $response = array(
+                'status' => true,
+                'message' => 'Purchase Order berhasil dibuat dengan nomor: ' . $po_number,
+                'data' => array(
+                    'po_id' => $po_id,
+                    'po_number' => $po_number,
+                    'vendor_name' => $vendor->company_name ?: $vendor->user_name,
+                    'total_amount' => $grand_total
+                )
+            );
+
+        } catch (Exception $e) {
+            $this->db->trans_rollback();
+            $response = array(
+                'status' => false,
+                'message' => $e->getMessage()
+            );
+        }
+
+        echo json_encode($response);
+    }
+
+    /**
+     * Check if vendor's business category matches procurement type
+     */
+    private function _check_vendor_procurement_match($business_category, $jenis_pengadaan)
+    {
+        // Convert to lowercase for comparison
+        $business_category = strtolower($business_category);
+        $jenis_pengadaan = strtolower($jenis_pengadaan);
+        
+        // Direct exact match (most common case)
+        if ($business_category === $jenis_pengadaan) {
+            return true;
+        }
+        
+        // For jasa_kontruksi, also check for jasa_konstruksi (typo variation)
+        if ($jenis_pengadaan === 'jasa_kontruksi' && $business_category === 'jasa_konstruksi') {
+            return true;
+        }
+        
+        // Check if business category contains the jenis pengadaan
+        if (strpos($business_category, $jenis_pengadaan) !== false) {
+            return true;
+        }
+        
+        // No match found
+        return false;
     }
 }

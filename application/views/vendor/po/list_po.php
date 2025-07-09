@@ -286,7 +286,8 @@ function acknowledgePO(poId) {
         confirmButtonText: 'Yes, Acknowledge!',
         confirmButtonColor: '#28a745'
     }).then((result) => {
-        if (result.isConfirmed) {
+        // Handle SweetAlert with textarea input - check if not dismissed
+        if (result.value !== undefined && !result.dismiss) {
             $.ajax({
                 url: '<?= base_url('vendor_po/acknowledge/') ?>' + poId,
                 type: 'POST',
@@ -297,7 +298,17 @@ function acknowledgePO(poId) {
                 success: function(response) {
                     if (response.status === 'success') {
                         $('#vendor-po-table').DataTable().ajax.reload();
-                        Swal.fire('Success', response.message, 'success');
+                        Swal.fire({
+                            title: 'Success!',
+                            text: response.message,
+                            icon: 'success',
+                            confirmButtonText: 'OK',
+                            customClass: {
+                                popup: 'text-center',
+                                title: 'text-center', 
+                                content: 'text-center'
+                            }
+                        });
                     } else {
                         Swal.fire('Error', response.message, 'error');
                     }
@@ -306,7 +317,12 @@ function acknowledgePO(poId) {
                     Swal.fire('Error', 'Failed to acknowledge PO', 'error');
                 }
             });
+        } else {
+            console.log('Acknowledge cancelled by user or result:', result);
         }
+    }).catch((error) => {
+        console.error('SweetAlert error:', error);
+        Swal.fire('Error', 'SweetAlert failed to load. Error: ' + error.message, 'error');
     });
 }
 
@@ -375,7 +391,17 @@ function showDeliveryUpdateModal(poId) {
                 success: function(response) {
                     if (response.status === 'success') {
                         $('#vendor-po-table').DataTable().ajax.reload();
-                        Swal.fire('Success', response.message, 'success');
+                        Swal.fire({
+                            title: 'Success!',
+                            text: response.message,
+                            icon: 'success',
+                            confirmButtonText: 'OK',
+                            customClass: {
+                                popup: 'text-center',
+                                title: 'text-center', 
+                                content: 'text-center'
+                            }
+                        });
                     } else {
                         Swal.fire('Error', response.message, 'error');
                     }
@@ -390,6 +416,22 @@ function showDeliveryUpdateModal(poId) {
 </script>
 
 <style>
+/* SweetAlert2 Center Text Fix - Only for success/error modals */
+.swal2-popup.swal2-icon-success .swal2-title,
+.swal2-popup.swal2-icon-success .swal2-content,
+.swal2-popup.swal2-icon-success .swal2-html-container,
+.swal2-popup.swal2-icon-error .swal2-title,
+.swal2-popup.swal2-icon-error .swal2-content,
+.swal2-popup.swal2-icon-error .swal2-html-container {
+    text-align: center !important;
+}
+
+/* Force only success/error SweetAlert elements to center */
+.swal2-popup.swal2-icon-success *,
+.swal2-popup.swal2-icon-error * {
+    text-align: center !important;
+}
+
 /* Force layout stability for vendor PO statistics */
 #vendor-po-statistics {
     display: flex !important;

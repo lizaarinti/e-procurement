@@ -140,6 +140,140 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
 <?php $this->load->view('pengaju/purchase_request/detail_investasi'); ?>
 <?php $this->load->view('/pengaju/purchase_request/form_keekonomian'); ?>
 
+<!-- Modal Pilih Vendor -->
+<div class="modal fade" id="modalPilihVendor" tabindex="-1" role="dialog" aria-labelledby="modalPilihVendorLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header badge-primary">
+        <h5 class="modal-title text-white" id="modalPilihVendorLabel">
+          <i class="fas fa-user-tie"></i> Pilih Vendor & Input Harga
+        </h5>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="formPilihVendor">
+          <input type="hidden" id="pr_id_for_vendor" name="pr_id">
+          
+          <!-- Info PR -->
+          <div class="alert alert-info">
+            <h6><i class="fas fa-info-circle"></i> Informasi Purchase Request</h6>
+            <div class="row">
+              <div class="col-md-6">
+                <strong>PR Number:</strong> <span id="vendor_pr_number">-</span>
+              </div>
+              <div class="col-md-6">
+                <strong>Delivery Date:</strong> <span id="vendor_delivery_date">-</span>
+              </div>
+            </div>
+            <div class="row mt-2">
+              <div class="col-md-6">
+                <strong>Description:</strong> <span id="vendor_recepient">-</span>
+              </div>
+              <div class="col-md-6">
+                <strong>Jenis Pengadaan:</strong> <span id="vendor_jenis_pengadaan">-</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pilih Vendor -->
+          <div class="form-group">
+            <label for="selectedVendor"><i class="fas fa-user-tie"></i> Pilih Vendor <span class="text-danger">*</span></label>
+            <select class="form-control" id="selectedVendor" name="vendor_id" required>
+              <option value="">-- Pilih Vendor --</option>
+            </select>
+            <small class="form-text text-muted">Pilih vendor yang akan mengerjakan purchase request ini</small>
+          </div>
+
+          <!-- Info Vendor -->
+          <div id="vendorInfo" class="alert alert-secondary" style="display: none;">
+            <h6><i class="fas fa-building"></i> Informasi Vendor</h6>
+            <div class="row">
+              <div class="col-md-6">
+                <strong>Nama:</strong> <span id="vendor_name">-</span>
+              </div>
+              <div class="col-md-6">
+                <strong>Email:</strong> <span id="vendor_email">-</span>
+              </div>
+            </div>
+            <div class="row mt-2">
+              <div class="col-md-6">
+                <strong>Telepon:</strong> <span id="vendor_phone">-</span>
+              </div>
+              <div class="col-md-6">
+                <strong>Status:</strong> <span id="vendor_status">-</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- PR Items Info -->
+          <div class="form-group">
+            <label><i class="fas fa-list"></i> Item yang Diminta</label>
+            <div class="table-responsive">
+              <table class="table table-sm table-bordered" id="pr_items_table">
+                <thead class="thead-light">
+                  <tr>
+                    <th>Item</th>
+                    <th>Qty</th>
+                    <th>Unit</th>
+                    <th>Harga</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Items will be populated by JavaScript -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Input Harga Manual -->
+          <div class="form-group">
+            <label for="manualPrice"><i class="fas fa-money-bill"></i> Harga Total <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <div class="input-group-prepend">
+                <span class="input-group-text">Rp</span>
+              </div>
+              <input type="number" class="form-control" id="manualPrice" name="manual_price" required min="1" step="0.01">
+              <div class="input-group-append">
+                <button class="btn btn-outline-secondary" type="button" id="resetPriceBtn" onclick="resetToDefaultPrice()">
+                  <i class="fas fa-undo"></i> Reset
+                </button>
+              </div>
+            </div>
+            <small class="form-text text-muted">Harga diambil dari total item PR. Anda dapat mengubahnya jika diperlukan.</small>
+          </div>
+
+          <!-- Currency -->
+          <div class="form-group">
+            <label for="currency"><i class="fas fa-dollar-sign"></i> Mata Uang</label>
+            <select class="form-control" id="currency" name="currency">
+              <option value="IDR" selected>IDR (Rupiah)</option>
+              <option value="USD">USD (Dollar)</option>
+            </select>
+          </div>
+
+          <!-- Catatan -->
+          <div class="form-group">
+            <label for="vendorNotes"><i class="fas fa-sticky-note"></i> Catatan</label>
+            <textarea class="form-control" id="vendorNotes" name="notes" rows="3" placeholder="Catatan tambahan (opsional)"></textarea>
+          </div>
+
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">
+          <i class="fas fa-times"></i> Batal
+        </button>
+        <button type="button" class="btn btn-success" id="btnGeneratePO">
+          <i class="fas fa-shopping-cart"></i> Generate PO
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Generate Public Tender Modal -->
 <div class="modal fade" id="generateTenderModal" tabindex="-1" role="dialog" aria-labelledby="generateTenderModalLabel" aria-hidden="true">
   <div class="modal-dialog" role="document">
@@ -843,4 +977,456 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
       }
     });
   }
+
+  // Function untuk admin approve non-investasi
+  function admin_approve(id) {
+    console.log('Admin approve called with ID: ' + id);
+    Swal.fire({
+      title: 'Konfirmasi Approve',
+      text: 'Apakah Anda yakin ingin menyetujui Purchase Request ini?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#28a745',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'Ya, Setujui!',
+      cancelButtonText: 'Batal'
+    }).then((result) => {
+      if (result.value || result.isConfirmed) { // Support both old and new SweetAlert2 versions
+        console.log('Sending AJAX request to: ' + base_url + 'purchase_request/admin_approve');
+        $.ajax({
+          url: base_url + 'purchase_request/admin_approve',
+          type: 'POST',
+          data: { id: id },
+          dataType: 'json',
+          success: function(response) {
+            if (response.status) {
+              Swal.fire({
+                icon: 'success',
+                title: 'Berhasil!',
+                text: response.message || 'Purchase Request berhasil disetujui',
+                showConfirmButton: false,
+                timer: 2000
+              }).then(() => {
+                // Reload table
+                if (typeof table !== 'undefined' && table) {
+                  table.ajax.reload(null, false);
+                }
+              });
+            } else {
+              Swal.fire({
+                icon: 'error',
+                title: 'Error!',
+                text: response.message || 'Gagal melakukan approve'
+              });
+            }
+          },
+          error: function(xhr) {
+            Swal.fire({
+              icon: 'error',
+              title: 'Error!',
+              text: 'Terjadi kesalahan: ' + xhr.statusText
+            });
+          }
+        });
+      }
+    });
+  }
+
+  // Function untuk pilih vendor setelah PR disetujui
+  function pilih_vendor(id) {
+    console.log('Pilih vendor untuk PR ID: ' + id);
+    
+    // Reset modal state first
+    resetModalState();
+    
+    // Store the encrypted ID for later use
+    $('#pr_id_for_vendor').val(id);
+    
+    // Show loading state
+    showModalLoading();
+    
+    // Load PR data
+    $.ajax({
+      url: base_url + 'purchase_request/get_by_id/' + id,
+      type: 'GET',
+      dataType: 'json',
+      timeout: 15000, // Add timeout
+      success: function(data) {
+        hideModalLoading();
+        if (data) {
+          // Fill PR info in modal
+          $('#vendor_pr_number').text(data.pr_number || '-');
+          $('#vendor_delivery_date').text(data.delivery_date || '-');
+          $('#vendor_recepient').text(data.recepient || '-');
+          
+          // Display jenis pengadaan
+          let jenisPengadaan = data.jenis_pengadaan || '-';
+          if (jenisPengadaan === 'jasa_konsultasi') {
+            jenisPengadaan = 'Jasa Konsultasi';
+          } else if (jenisPengadaan === 'jasa_kontruksi') {
+            jenisPengadaan = 'Jasa Konstruksi';
+          } else if (jenisPengadaan === 'barang') {
+            jenisPengadaan = 'Barang';
+          }
+          $('#vendor_jenis_pengadaan').text(jenisPengadaan);
+          
+          // Populate items table and calculate total
+          let totalHarga = 0;
+          let itemsTableBody = $('#pr_items_table tbody');
+          itemsTableBody.empty();
+          
+          if (data.items && data.items.length > 0) {
+            data.items.forEach(function(item) {
+              let itemPrice = parseFloat(item.price) || 0;
+              let itemQty = parseFloat(item.qty) || 0;
+              let itemTotal = itemPrice * itemQty;
+              totalHarga += itemTotal;
+              
+              // Format currency
+              let priceFormatted = new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: item.currency || 'IDR',
+                minimumFractionDigits: 0
+              }).format(itemPrice);
+              
+              let totalFormatted = new Intl.NumberFormat('id-ID', {
+                style: 'currency', 
+                currency: item.currency || 'IDR',
+                minimumFractionDigits: 0
+              }).format(itemTotal);
+              
+              itemsTableBody.append(`
+                <tr>
+                  <td>${item.item || '-'}</td>
+                  <td>${itemQty}</td>
+                  <td>${item.unit || '-'}</td>
+                  <td>${priceFormatted}</td>
+                  <td>${totalFormatted}</td>
+                </tr>
+              `);
+            });
+            
+            // Add total row
+            let grandTotalFormatted = new Intl.NumberFormat('id-ID', {
+              style: 'currency',
+              currency: 'IDR',
+              minimumFractionDigits: 0
+            }).format(totalHarga);
+            
+            itemsTableBody.append(`
+              <tr class="table-info font-weight-bold">
+                <td colspan="4" class="text-right">TOTAL:</td>
+                <td>${grandTotalFormatted}</td>
+              </tr>
+            `);
+          } else {
+            itemsTableBody.append(`
+              <tr>
+                <td colspan="5" class="text-center text-muted">Tidak ada item yang terdaftar</td>
+              </tr>
+            `);
+          }
+          
+          // Set default price from PR items
+          if (totalHarga > 0) {
+            $('#manualPrice').val(totalHarga);
+            $('#manualPrice').attr('data-default-price', totalHarga); // Store default price for reset
+            console.log('Default price set from PR items: ' + totalHarga);
+          } else {
+            $('#manualPrice').val('');
+            $('#manualPrice').attr('data-default-price', ''); // No default price
+            console.log('No price found in PR items, manual input required');
+          }
+          
+          // Load vendor list with PR ID for filtering
+          loadVendorList(id);
+          
+          // Show modal
+          $('#modalPilihVendor').modal('show');
+        } else {
+          Swal.fire({
+            icon: 'error',
+            title: 'Error!',
+            text: 'Data PR tidak ditemukan atau tidak valid'
+          });
+        }
+      },
+      error: function(xhr, status, error) {
+        hideModalLoading();
+        console.error('Error loading PR data:', error);
+        Swal.fire({
+          icon: 'error',
+          title: 'Error!',
+          text: 'Gagal memuat data PR: ' + (error || xhr.statusText || 'Koneksi bermasalah')
+        });
+      }
+    });
+  }
+
+  // Function untuk load daftar vendor
+  function loadVendorList(pr_id) {
+    console.log('Loading vendor list from: ' + base_url + 'purchase_request/get_vendor_list');
+    console.log('PR ID for filtering: ' + pr_id);
+    
+    // Show loading in vendor select
+    $('#selectedVendor').empty().append('<option value="">Memuat vendor...</option>').prop('disabled', true);
+    
+    $.ajax({
+      url: base_url + 'purchase_request/get_vendor_list',
+      type: 'GET',
+      data: { pr_id: pr_id },
+      dataType: 'json',
+      timeout: 10000,
+      success: function(response) {
+        // Re-enable vendor select
+        $('#selectedVendor').prop('disabled', false);
+        console.log('Vendor response:', response);
+        
+        let vendorSelect = $('#selectedVendor');
+        vendorSelect.empty();
+        vendorSelect.append('<option value="">-- Pilih Vendor --</option>');
+        
+        if (response && response.error) {
+          console.error('Server error:', response.error);
+          vendorSelect.append('<option value="">Error: ' + response.error + '</option>');
+          return;
+        }
+        
+        if (response && response.length > 0) {
+          console.log('Found ' + response.length + ' approved vendors matching procurement type');
+          
+          $.each(response, function(index, vendor) {
+            console.log('Adding vendor: ' + vendor.nama_vendor + ' (ID: ' + vendor.id_vendor + ')');
+            console.log('  - Business Category: ' + vendor.business_category);
+            console.log('  - Jenis Pengadaan Filter: ' + vendor.jenis_pengadaan_filter);
+            
+            vendorSelect.append(
+              '<option value="' + vendor.id_vendor + '" data-vendor="' + JSON.stringify(vendor).replace(/"/g, '&quot;') + '">' + 
+              vendor.nama_vendor + ' (' + vendor.email + ')' +
+              '</option>'
+            );
+          });
+        } else {
+          vendorSelect.append('<option value="">Tidak ada vendor yang sesuai dengan jenis pengadaan</option>');
+          console.log('No approved vendors found matching procurement type');
+        }
+      },
+      error: function(xhr, status, error) {
+        console.error('AJAX Error:', status, error);
+        console.error('Response:', xhr.responseText);
+        
+        // Re-enable vendor select and show error
+        $('#selectedVendor').prop('disabled', false);
+        $('#selectedVendor').empty().append('<option value="">Error: Gagal memuat vendor</option>');
+        
+        let errorMessage = 'Gagal memuat daftar vendor';
+        if (status === 'timeout') {
+          errorMessage = 'Timeout - koneksi terlalu lambat';
+        } else if (xhr.status === 404) {
+          errorMessage = 'Endpoint tidak ditemukan';
+        } else if (xhr.status === 500) {
+          errorMessage = 'Error server internal';
+        }
+        
+        Swal.fire({
+          icon: 'error',
+          title: 'Error Loading Vendors',
+          text: errorMessage,
+          footer: 'Status: ' + status + (error ? ' - ' + error : '')
+        });
+      }
+    });
+  }
+
+  // Event handler untuk vendor selection change
+  $(document).on('change', '#selectedVendor', function() {
+    let selectedOption = $(this).find('option:selected');
+    if (selectedOption.val()) {
+      let vendorData = JSON.parse(selectedOption.attr('data-vendor').replace(/&quot;/g, '"'));
+      
+      // Show vendor info
+      $('#vendor_name').text(vendorData.nama_vendor || '-');
+      $('#vendor_email').text(vendorData.email || '-');
+      $('#vendor_phone').text(vendorData.phone || '-');
+      $('#vendor_status').text(vendorData.status || '-');
+      $('#vendorInfo').show();
+    } else {
+      $('#vendorInfo').hide();
+    }
+  });
+
+  // Event handler untuk Generate PO button
+  $(document).on('click', '#btnGeneratePO', function() {
+    let form = $('#formPilihVendor');
+    
+    // Validation
+    if (!$('#selectedVendor').val()) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Perhatian!',
+        text: 'Silakan pilih vendor terlebih dahulu'
+      });
+      return;
+    }
+    
+    if (!$('#manualPrice').val() || parseFloat($('#manualPrice').val()) <= 0) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Perhatian!',
+        text: 'Silakan masukkan harga yang valid'
+      });
+      return;
+    }
+    
+    // Confirm before generate PO
+    Swal.fire({
+      title: 'Konfirmasi Generate PO',
+      text: 'Apakah Anda yakin ingin membuat Purchase Order dengan vendor ini?',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#28a745',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'Ya, Generate PO!',
+      cancelButtonText: 'Batal'
+    }).then((result) => {
+      if (result.value || result.isConfirmed) {
+        generatePOFromVendor();
+      }
+    });
+  });
+
+  // Function untuk generate PO
+  function generatePOFromVendor() {
+    let formData = {
+      pr_id: $('#pr_id_for_vendor').val(),
+      vendor_id: $('#selectedVendor').val(),
+      manual_price: $('#manualPrice').val(),
+      currency: $('#currency').val(),
+      notes: $('#vendorNotes').val()
+    };
+    
+    // Debug: Log data yang akan dikirim
+    console.log('Sending data to generate PO:', formData);
+    console.log('PR ID value:', formData.pr_id);
+    console.log('Vendor ID value:', formData.vendor_id);
+    console.log('Manual price value:', formData.manual_price);
+    console.log('Currency value:', formData.currency);
+    console.log('Notes value:', formData.notes);
+    
+    $('#btnGeneratePO').prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Processing...');
+    
+    $.ajax({
+      url: base_url + 'purchase_request/generate_po_from_vendor',
+      type: 'POST',
+      data: formData,
+      dataType: 'json',
+      success: function(response) {
+        $('#btnGeneratePO').prop('disabled', false).html('<i class="fas fa-shopping-cart"></i> Generate PO');
+        
+        if (response.status) {
+          $('#modalPilihVendor').modal('hide');
+          
+          Swal.fire({
+            icon: 'success',
+            title: 'Berhasil!',
+            text: response.message || 'Purchase Order berhasil dibuat',
+            showConfirmButton: false,
+            timer: 3000
+          }).then(() => {
+            // Reload table
+            if (typeof table !== 'undefined' && table) {
+              table.ajax.reload(null, false);
+            }
+          });
+        } else {
+          Swal.fire({
+            icon: 'error',
+            title: 'Error!',
+            text: response.message || 'Gagal membuat Purchase Order'
+          });
+        }
+      },
+      error: function(xhr) {
+        $('#btnGeneratePO').prop('disabled', false).html('<i class="fas fa-shopping-cart"></i> Generate PO');
+        
+        Swal.fire({
+          icon: 'error',
+          title: 'Error!',
+          text: 'Terjadi kesalahan: ' + xhr.statusText
+        });
+      }
+    });
+  }
+
+  // Function untuk reset harga ke default dari PR items
+  function resetToDefaultPrice() {
+    let defaultPrice = $('#manualPrice').attr('data-default-price');
+    if (defaultPrice && defaultPrice !== '') {
+      $('#manualPrice').val(defaultPrice);
+      console.log('Price reset to default: ' + defaultPrice);
+    } else {
+      $('#manualPrice').val('');
+      console.log('No default price available, cleared price field');
+    }
+  }
+
+  // Helper functions untuk modal state management
+  function resetModalState() {
+    // Reset form
+    $('#formPilihVendor')[0].reset();
+    $('#pr_id_for_vendor').val('');
+    
+    // Reset vendor selection
+    $('#selectedVendor').empty().append('<option value="">-- Pilih Vendor --</option>');
+    $('#vendorInfo').hide();
+    
+    // Reset PR info
+    $('#vendor_pr_number, #vendor_delivery_date, #vendor_recepient, #vendor_jenis_pengadaan').text('-');
+    
+    // Reset items table
+    $('#pr_items_table tbody').empty();
+    
+    // Reset price
+    $('#manualPrice').val('').attr('data-default-price', '');
+    
+    // Reset button state
+    $('#btnGeneratePO').prop('disabled', false).html('<i class="fas fa-shopping-cart"></i> Generate PO');
+    
+    console.log('Modal state reset');
+  }
+
+  function showModalLoading() {
+    let loadingHtml = '<div id="modal-loading" class="text-center p-3"><i class="fas fa-spinner fa-spin fa-2x text-primary"></i><br><small class="text-muted">Memuat data...</small></div>';
+    $('#modalPilihVendor .modal-body').prepend(loadingHtml);
+    $('#modalPilihVendor .modal-footer button').prop('disabled', true);
+  }
+
+  function hideModalLoading() {
+    $('#modal-loading').remove();
+    $('#modalPilihVendor .modal-footer button').prop('disabled', false);
+  }
+
+  // Modal event handlers
+  $('#modalPilihVendor').on('hidden.bs.modal', function() {
+    // Reset modal state when closed
+    resetModalState();
+    console.log('Modal closed and reset');
+  });
+
+  // Prevent multiple modal instances
+  $('#modalPilihVendor').on('show.bs.modal', function(e) {
+    // Close any other modals first
+    $('.modal').not(this).modal('hide');
+  });
+
+  // Fix modal backdrop issues
+  $('#modalPilihVendor').on('shown.bs.modal', function () {
+    $('body').addClass('modal-open');
+    console.log('Modal vendor selection opened successfully');
+  });
+
+  // Ensure proper cleanup
+  $('#modalPilihVendor').on('hide.bs.modal', function () {
+    console.log('Modal vendor selection closing');
+  });
 </script>
