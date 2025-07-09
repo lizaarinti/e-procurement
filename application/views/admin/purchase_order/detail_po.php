@@ -337,7 +337,7 @@
             </div>
             <div class="card-body">
                 <?php if ($po->status == 'draft'): ?>
-                <button class="btn btn-success btn-block mb-2" onclick="testButton(<?= $po->id_po ?>);">
+                <button class="btn btn-success btn-block mb-2" onclick="sendToVendor(<?= $po->id_po ?>);">
                     <i class="fa fa-send mr-2"></i> Send to Vendor
                 </button>
                 <?php endif; ?>
@@ -502,29 +502,6 @@
 <?php $this->load->view('templates/includes/footer') ?>
 
 <script>
-function testButton(poId) {
-    console.log('testButton called with ID:', poId);
-    alert('Button test - PO ID: ' + poId);
-    
-    // Test jQuery
-    if (typeof $ === 'undefined') {
-        alert('jQuery not loaded!');
-        return;
-    } else {
-        console.log('jQuery loaded successfully');
-    }
-    
-    // Test SweetAlert
-    if (typeof Swal === 'undefined') {
-        alert('SweetAlert not loaded!');
-        return;
-    } else {
-        console.log('SweetAlert loaded successfully');
-    }
-    
-    // Now call the actual function
-    sendToVendor(poId);
-}
 
 function showImageModal(imageSrc) {
     $('#modalImage').attr('src', imageSrc);
@@ -534,7 +511,6 @@ function showImageModal(imageSrc) {
 function sendToVendor(poId) {
     console.log('sendToVendor function called with ID:', poId);
     
-    // Test simple alert first
     if (typeof Swal === 'undefined') {
         alert('SweetAlert not loaded! Using basic alert.');
         if (confirm('Send to Vendor? This will send the PO directly to the vendor for processing')) {

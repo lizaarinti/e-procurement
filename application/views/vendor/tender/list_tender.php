@@ -430,14 +430,6 @@
         }
     }, 30000);
 
-    // Debug function untuk testing
-    function test_redirect(id_tender) {
-        var url = base_url + 'vendor_quotation/create/' + id_tender;
-        console.log('Testing redirect to:', url);
-        alert('Will redirect to: ' + url);
-        // Uncomment line below to actually redirect
-        // window.location.href = url;
-    }
 </script>
 
 <!-- Pastikan SweetAlert2 sudah di-load -->

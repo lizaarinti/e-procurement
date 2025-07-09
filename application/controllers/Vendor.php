@@ -418,21 +418,70 @@ class Vendor extends CI_Controller
             // Log request untuk debugging
             log_message('info', 'Vendor registration started for email: ' . $this->input->post('email'));
 
-            $this->form_validation->set_rules('company_name', 'Nama Perusahaan', 'required|min_length[3]');
-            $this->form_validation->set_rules('email', 'Email', 'required|valid_email');
-            $this->form_validation->set_rules('password', 'Password', 'required|min_length[6]');
+            // Set custom validation messages
+            $this->form_validation->set_message('required', '{field} wajib diisi');
+            $this->form_validation->set_message('min_length', '{field} minimal {param} karakter');
+            $this->form_validation->set_message('valid_email', 'Format email tidak valid');
+            $this->form_validation->set_message('matches', 'Konfirmasi password tidak sesuai');
+            $this->form_validation->set_message('alpha_numeric', '{field} hanya boleh berisi huruf dan angka');
+            $this->form_validation->set_message('numeric', '{field} hanya boleh berisi angka');
+            
+            // Set validation rules
+            $this->form_validation->set_rules('company_name', 'Nama Perusahaan', 'required|min_length[3]|max_length[100]');
+            $this->form_validation->set_rules('email', 'Email', 'required|valid_email|max_length[100]');
+            $this->form_validation->set_rules('password', 'Password', 'required|min_length[6]|max_length[50]');
             $this->form_validation->set_rules('confirm_password', 'Konfirmasi Password', 'required|matches[password]');
-            $this->form_validation->set_rules('contact_person', 'Nama Contact Person', 'required');
-            $this->form_validation->set_rules('phone', 'Nomor Telepon', 'required');
-            $this->form_validation->set_rules('address', 'Alamat', 'required');
+            $this->form_validation->set_rules('contact_person', 'Nama Contact Person', 'required|min_length[3]|max_length[100]');
+            $this->form_validation->set_rules('phone', 'Nomor Telepon', 'required|min_length[10]|max_length[20]');
+            $this->form_validation->set_rules('address', 'Alamat', 'required|min_length[10]|max_length[500]');
             $this->form_validation->set_rules('business_category[]', 'Kategori Bisnis', 'required');
+            
+            // Optional fields validation
+            if ($this->input->post('business_license')) {
+                $this->form_validation->set_rules('business_license', 'Nomor SIUP/NIB', 'max_length[50]');
+            }
+            if ($this->input->post('npwp')) {
+                $this->form_validation->set_rules('npwp', 'NPWP', 'max_length[20]');
+            }
+            if ($this->input->post('website')) {
+                $this->form_validation->set_rules('website', 'Website', 'valid_url|max_length[100]');
+            }
+            if ($this->input->post('experience_years')) {
+                $this->form_validation->set_rules('experience_years', 'Pengalaman', 'numeric|greater_than_equal_to[0]');
+            }
 
             if ($this->form_validation->run() == FALSE) {
+                // Format validation errors for better display
+                $errors = array();
+                
+                // Get individual field errors
+                $field_errors = $this->form_validation->error_array();
+                foreach ($field_errors as $field => $error) {
+                    $errors[$field] = strip_tags($error);
+                }
+                
+                // Handle business_category array field specifically
+                if (form_error('business_category[]')) {
+                    $errors['business_category'] = strip_tags(form_error('business_category[]'));
+                }
+                
+                // Additional validation for business categories
+                $business_categories = $this->input->post('business_category');
+                if (empty($business_categories) || !is_array($business_categories)) {
+                    $errors['business_category'] = 'Minimal pilih satu kategori bisnis';
+                }
+                
+                // Validate terms agreement
+                if (!$this->input->post('terms_agreement')) {
+                    $errors['terms_agreement'] = 'Anda harus menyetujui syarat dan ketentuan';
+                }
+                
                 $response = array(
                     'status' => 'error',
-                    'message' => validation_errors(),
+                    'message' => 'Mohon perbaiki kesalahan pada form berikut:',
+                    'errors' => $errors
                 );
-                log_message('error', 'Vendor registration validation failed: ' . validation_errors());
+                log_message('error', 'Vendor registration validation failed: ' . json_encode($errors));
             } else {
 
                 // Check email uniqueness manually
@@ -442,6 +491,9 @@ class Vendor extends CI_Controller
                     $response = array(
                         'status' => 'error',
                         'message' => 'Email sudah terdaftar. Gunakan email lain.',
+                        'errors' => array(
+                            'email' => 'Email sudah terdaftar. Gunakan email lain.'
+                        )
                     );
                     log_message('error', 'Email already exists: ' . $email);
                 } else {

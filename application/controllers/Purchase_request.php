@@ -1187,9 +1187,9 @@ class Purchase_request extends CI_Controller
         header('Content-Type: application/json');
         
         try {
-            // Check admin permission
-            if ($this->session->userdata('role_id') != 1) {
-                echo json_encode(array('error' => 'Unauthorized access'));
+            // Check admin/pengaju permission
+            if (!in_array($this->session->userdata('role_id'), [1, 2, 3])) {
+                echo json_encode(array('error' => 'Unauthorized access. Role ID: ' . $this->session->userdata('role_id')));
                 return;
             }
 

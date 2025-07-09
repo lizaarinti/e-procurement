@@ -645,10 +645,6 @@ $(document).ready(function() {
             console.log('Withdraw URL:', withdrawUrl);
             console.log('ID Quotation:', id_quotation);
             
-            // Test: Try simple redirect first (temporary for testing)
-            // window.location.href = withdrawUrl;
-            // return;
-            
             // Send AJAX request using vanilla JavaScript
             const xhr = new XMLHttpRequest();
             xhr.open('POST', withdrawUrl, true);

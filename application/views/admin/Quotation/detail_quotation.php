@@ -99,11 +99,6 @@ function get_score_badge($score)
                                 <button type="button" class="btn btn-warning" onclick="createPOFromQuotation(<?= $quotation->id_quotation ?>)">
                                     <i class="fa fa-shopping-cart"></i> Create PO
                                 </button>
-                                
-                                <!-- Test button for debugging -->
-                                <button type="button" class="btn btn-secondary" onclick="console.log('Test button clicked'); alert('JavaScript is working!');">
-                                    <i class="fa fa-bug"></i> Test JS
-                                </button>
                             <?php endif; ?>
 
                             <button type="button" class="btn btn-info" onclick="printQuotation()">
@@ -822,23 +817,6 @@ function get_score_badge($score)
     // Initialize tooltips
     $(document).ready(function() {
         $('[data-toggle="tooltip"]').tooltip();
-        
-        // Test if SweetAlert2 is loaded
-        console.log('SweetAlert2 available:', typeof Swal !== 'undefined');
-        console.log('jQuery available:', typeof $ !== 'undefined');
-        
-        // Test if Create PO button exists
-        var createPOButton = $('button[onclick*="createPOFromQuotation"]');
-        console.log('Create PO button found:', createPOButton.length);
-        
-        if (createPOButton.length > 0) {
-            console.log('Create PO button HTML:', createPOButton[0].outerHTML);
-            
-            // Add click event listener for debugging
-            createPOButton.on('click', function() {
-                console.log('Create PO button clicked - alternative listener');
-            });
-        }
 
         // Check if URL contains #evaluation and auto-open evaluation modal
         if (window.location.hash === '#evaluation') {

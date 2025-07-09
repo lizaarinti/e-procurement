@@ -300,6 +300,11 @@
             border-color: var(--primary-color);
         }
 
+        .checkbox-input.is-invalid {
+            border-color: var(--danger-color);
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.1);
+        }
+
         .checkbox-label {
             font-size: 0.875rem;
             color: var(--dark-color);
@@ -810,7 +815,7 @@
                     <p class="text-muted">Anda akan mendapat notifikasi melalui email setelah proses verifikasi selesai.</p>
                 </div>
                 <div class="modal-footer justify-content-center">
-                    <a href="<?= base_url('auth/login') ?>" class="btn-modern btn-primary-modern">
+                    <a href="<?= base_url('auth') ?>" class="btn-modern btn-primary-modern">
                         <i class="fas fa-sign-in-alt mr-2"></i>
                         Login Sekarang
                     </a>
@@ -934,19 +939,51 @@
                         e.preventDefault();
                         console.log('Form submitted');
                         
-                        // Validate business category
+                        // Validate business category before showing loading
                         if ($('input[name="business_category[]"]:checked').length === 0) {
-                            alert('Pilih minimal satu kategori bisnis');
+                            showValidationErrors({
+                                status: 'error',
+                                message: 'Pilih minimal satu kategori bisnis',
+                                errors: {
+                                    business_category: 'Pilih minimal satu kategori bisnis'
+                                }
+                            });
                             return;
                         }
 
-                        // Show loading modal
+                        // Validate terms agreement before showing loading
+                        if (!$('#terms_agreement').is(':checked')) {
+                            showValidationErrors({
+                                status: 'error',
+                                message: 'Anda harus menyetujui syarat dan ketentuan',
+                                errors: {
+                                    terms_agreement: 'Anda harus menyetujui syarat dan ketentuan'
+                                }
+                            });
+                            return;
+                        }
+
+                        // Clear any existing errors before showing loading
+                        $('#validationErrors').hide();
+                        $('.form-control-modern').removeClass('is-invalid');
+                        $('.checkbox-input').removeClass('is-invalid');
+                        $('.field-error').remove();
+
+                        // Show loading modal only after all validations pass
                         if (typeof $.fn.modal === 'function') {
                             $('#loadingModal').modal('show');
                         } else {
                             console.log('Bootstrap modal not available, showing alternative loading...');
                             $('body').append('<div id="loading-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center; color: white;"><div><div class="loading-spinner" style="margin: 0 auto 1rem;"></div><p>Memproses registrasi...</p></div></div>');
                         }
+                        
+                        // Safety net: Force hide loading modal after 30 seconds if still visible
+                        setTimeout(function() {
+                            if ($('#loadingModal').hasClass('show') || $('#loading-overlay').length > 0) {
+                                console.warn('Force hiding loading modal after timeout');
+                                hideLoadingModal();
+                            }
+                        }, 30000);
 
                         // Create FormData object
                         var formData = new FormData(this);
@@ -960,59 +997,33 @@
                             contentType: false,
                             dataType: 'json',
                             timeout: 30000,
+                            beforeSend: function() {
+                                // Ensure loading modal is visible
+                                console.log('AJAX request starting...');
+                            },
                             success: function(response) {
                                 console.log('AJAX Success:', response);
                                 
-                                // Hide loading
-                                if (typeof $.fn.modal === 'function') {
-                                    $('#loadingModal').modal('hide');
-                                } else {
-                                    $('#loading-overlay').remove();
-                                }
-                                
                                 if (response && response.status === 'success') {
+                                    // Hide loading modal properly
+                                    hideLoadingModal();
+                                    
+                                    // Wait a bit for modal to hide, then show success
                                     setTimeout(function() {
-                                        $('.modal-backdrop').remove();
-                                        $('body').removeClass('modal-open').css('padding-right', '');
-                                        
-                                        // Reset form
-                                        $('#registrationForm')[0].reset();
-                                        $('.file-upload-label').removeClass('has-file');
-                                        $('.file-upload-label .file-upload-text').each(function() {
-                                            var input = $(this).closest('.file-upload-modern').find('input');
-                                            var fieldName = input.attr('name').replace('_file', '').toUpperCase();
-                                            $(this).html(
-                                                'Klik untuk upload ' + fieldName +
-                                                '<br><small>PDF, DOC, DOCX, JPG, PNG (Max 5MB)</small>'
-                                            );
-                                        });
-                                        $('.file-upload-label .file-upload-icon').html('<i class="fas fa-cloud-upload-alt"></i>');
-                                        $('.checkbox-input').css('background-image', 'none').prop('checked', false);
-                                        $('.form-control-modern').removeClass('is-valid is-invalid');
-                                        $('.invalid-feedback').remove();
-                                        
-                                        // Show success modal or alert
-                                        if (typeof $.fn.modal === 'function') {
-                                            $('#successModal').modal('show');
-                                        } else {
-                                            alert('Registrasi berhasil! Tim kami akan melakukan verifikasi dalam 3-7 hari kerja.');
-                                            window.location.href = '<?= base_url("auth/login") ?>';
-                                        }
-                                        
-                                    }, 300);
+                                        // Reset form and show success
+                                        resetFormAndShowSuccess();
+                                    }, 600);
                                 } else {
-                                    alert('Error: ' + (response.message || 'Unknown error'));
+                                    // Show validation errors for any error response
+                                    showValidationErrors(response);
                                 }
+                            },
+                            complete: function() {
+                                // This always runs regardless of success or failure
+                                console.log('AJAX request completed');
                             },
                             error: function(xhr, status, error) {
                                 console.error('AJAX Error:', xhr, status, error);
-                                
-                                // Hide loading
-                                if (typeof $.fn.modal === 'function') {
-                                    $('#loadingModal').modal('hide');
-                                } else {
-                                    $('#loading-overlay').remove();
-                                }
                                 
                                 var errorMessage = 'Terjadi kesalahan sistem.';
                                 
@@ -1026,14 +1037,40 @@
                                     errorMessage = 'Request timeout. Coba lagi dalam beberapa saat.';
                                 }
                                 
-                                setTimeout(function() {
-                                    $('.modal-backdrop').remove();
-                                    $('body').removeClass('modal-open').css('padding-right', '');
-                                    alert('Error: ' + errorMessage);
-                                }, 300);
+                                showValidationErrors({
+                                    status: 'error',
+                                    message: errorMessage
+                                });
                             }
                         });
                     });
+                    
+                    // Helper function to reset form and show success
+                    function resetFormAndShowSuccess() {
+                        // Reset form
+                        $('#registrationForm')[0].reset();
+                        $('.file-upload-label').removeClass('has-file');
+                        $('.file-upload-label .file-upload-text').each(function() {
+                            var input = $(this).closest('.file-upload-modern').find('input');
+                            var fieldName = input.attr('name').replace('_file', '').toUpperCase();
+                            $(this).html(
+                                'Klik untuk upload ' + fieldName +
+                                '<br><small>PDF, DOC, DOCX, JPG, PNG (Max 5MB)</small>'
+                            );
+                        });
+                        $('.file-upload-label .file-upload-icon').html('<i class=\"fas fa-cloud-upload-alt\"></i>');
+                        $('.checkbox-input').css('background-image', 'none').prop('checked', false);
+                        $('.form-control-modern').removeClass('is-valid is-invalid');
+                        $('.invalid-feedback').remove();
+                        
+                        // Show success modal
+                        if (typeof $.fn.modal === 'function') {
+                            $('#successModal').modal('show');
+                        } else {
+                            alert('Registrasi berhasil! Tim kami akan melakukan verifikasi dalam 3-7 hari kerja.');
+                            window.location.href = '<?= base_url("auth/login") ?>';
+                        }
+                    }
 
                     // NPWP formatting
                     $('#npwp').on('input', function() {
@@ -1073,6 +1110,189 @@
                     console.log('- File inputs:', $('.file-upload-input').length);
                     console.log('- Checkboxes:', $('.checkbox-input').length);
                     console.log('- Form:', $('#registrationForm').length);
+                });
+                
+                // Helper function to forcefully hide loading modal
+                function hideLoadingModal() {
+                    console.log('Hiding loading modal...');
+                    
+                    if (typeof $.fn.modal === 'function') {
+                        $('#loadingModal').modal('hide');
+                        
+                        // Force hide after a short delay if modal events don't work
+                        setTimeout(function() {
+                            $('#loadingModal').removeClass('show').hide();
+                            $('.modal-backdrop').remove();
+                            $('body').removeClass('modal-open').css('padding-right', '');
+                        }, 500);
+                    } else {
+                        $('#loading-overlay').remove();
+                    }
+                }
+                
+                // Function to show validation errors
+                function showValidationErrors(response) {
+                    console.log('Showing validation errors:', response);
+                    
+                    // Always hide loading modal first
+                    hideLoadingModal();
+                    
+                    // Clear previous errors
+                    $('#validationErrors').hide();
+                    $('#errorList').empty();
+                    $('.form-control-modern').removeClass('is-invalid');
+                    $('.field-error').remove();
+                    
+                    var hasErrors = false;
+                    
+                    if (response && response.errors) {
+                        // Handle validation errors from server
+                        if (typeof response.errors === 'object') {
+                            $.each(response.errors, function(field, error) {
+                                hasErrors = true;
+                                
+                                // Add to error list
+                                $('#errorList').append(
+                                    '<li class="error-item">' +
+                                    '<i class="fas fa-times-circle"></i>' +
+                                    '<span>' + error + '</span>' +
+                                    '</li>'
+                                );
+                                
+                                // Highlight field
+                                var fieldElement = $('[name="' + field + '"]');
+                                if (fieldElement.length > 0) {
+                                    fieldElement.addClass('is-invalid');
+                                    
+                                    // Add field-specific error
+                                    if (fieldElement.next('.field-error').length === 0) {
+                                        fieldElement.after(
+                                            '<div class="field-error">' +
+                                            '<i class="fas fa-times-circle"></i>' +
+                                            '<span>' + error + '</span>' +
+                                            '</div>'
+                                        );
+                                    }
+                                }
+                                
+                                // Special handling for business_category (checkbox array)
+                                if (field === 'business_category') {
+                                    $('input[name="business_category[]"]').each(function() {
+                                        $(this).addClass('is-invalid');
+                                    });
+                                }
+                                
+                                // Special handling for terms_agreement checkbox
+                                if (field === 'terms_agreement') {
+                                    $('#terms_agreement').addClass('is-invalid');
+                                }
+                            });
+                        } else if (typeof response.errors === 'string') {
+                            hasErrors = true;
+                            $('#errorList').append(
+                                '<li class="error-item">' +
+                                '<i class="fas fa-times-circle"></i>' +
+                                '<span>' + response.errors + '</span>' +
+                                '</li>'
+                            );
+                        }
+                    } else if (response && response.message) {
+                        // Handle general error message
+                        hasErrors = true;
+                        $('#errorList').append(
+                            '<li class="error-item">' +
+                            '<i class="fas fa-times-circle"></i>' +
+                            '<span>' + response.message + '</span>' +
+                            '</li>'
+                        );
+                    } else {
+                        // Default error
+                        hasErrors = true;
+                        $('#errorList').append(
+                            '<li class="error-item">' +
+                            '<i class="fas fa-times-circle"></i>' +
+                            '<span>Terjadi kesalahan yang tidak diketahui</span>' +
+                            '</li>'
+                        );
+                    }
+                    
+                    if (hasErrors) {
+                        // Show errors container
+                        $('#validationErrors').fadeIn();
+                        
+                        // Scroll to errors
+                        $('html, body').animate({
+                            scrollTop: $('#validationErrors').offset().top - 20
+                        }, 500);
+                        
+                        // Also show error modal if available
+                        if (typeof $.fn.modal === 'function') {
+                            var errorContent = '';
+                            if (response && response.message) {
+                                errorContent = '<p class="text-muted">' + response.message + '</p>';
+                            }
+                            if (response && response.errors) {
+                                errorContent += '<div class="text-left mt-3">';
+                                errorContent += '<strong>Detail kesalahan:</strong>';
+                                errorContent += '<ul class="mt-2">';
+                                
+                                if (typeof response.errors === 'object') {
+                                    $.each(response.errors, function(field, error) {
+                                        errorContent += '<li>' + error + '</li>';
+                                    });
+                                } else {
+                                    errorContent += '<li>' + response.errors + '</li>';
+                                }
+                                
+                                errorContent += '</ul>';
+                                errorContent += '</div>';
+                            }
+                            
+                            $('#errorContent').html(errorContent);
+                            $('#errorModal').modal('show');
+                        }
+                    }
+                }
+                
+                // Clear errors when user starts typing
+                $(document).on('input change', '.form-control-modern', function() {
+                    $(this).removeClass('is-invalid');
+                    $(this).next('.field-error').remove();
+                    
+                    // Check if all errors are cleared
+                    if ($('.form-control-modern.is-invalid').length === 0) {
+                        $('#validationErrors').fadeOut();
+                    }
+                });
+                
+                // Clear errors when checkbox is changed
+                $(document).on('change', '.checkbox-input', function() {
+                    $(this).removeClass('is-invalid');
+                    $(this).siblings('.field-error').remove();
+                    
+                    // Clear business_category error when any checkbox is selected
+                    if ($(this).attr('name') === 'business_category[]') {
+                        if ($('input[name="business_category[]"]:checked').length > 0) {
+                            $('input[name="business_category[]"]').removeClass('is-invalid');
+                            $('.field-error').each(function() {
+                                if ($(this).find('span').text().includes('kategori bisnis')) {
+                                    $(this).remove();
+                                }
+                            });
+                        }
+                    }
+                    
+                    // Clear terms_agreement error when checked
+                    if ($(this).attr('id') === 'terms_agreement') {
+                        if ($(this).is(':checked')) {
+                            $(this).removeClass('is-invalid');
+                            $('.field-error').each(function() {
+                                if ($(this).find('span').text().includes('syarat dan ketentuan')) {
+                                    $(this).remove();
+                                }
+                            });
+                        }
+                    }
                 });
             }
             

@@ -1034,7 +1034,37 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
 
   // Function untuk pilih vendor setelah PR disetujui
   function pilih_vendor(id) {
-    console.log('Pilih vendor untuk PR ID: ' + id);
+    console.log('=== Pilih Vendor Function Called ===');
+    console.log('PR ID:', id);
+    
+    // Debug: Check if base_url exists
+    if (typeof base_url === 'undefined') {
+      console.error('base_url is not defined!');
+      alert('base_url is not defined. Please check the page configuration.');
+      return;
+    }
+    console.log('base_url:', base_url);
+    
+    // Debug: Check if modal exists
+    if ($('#modalPilihVendor').length === 0) {
+      console.error('Modal #modalPilihVendor not found!');
+      alert('Modal not found. Please check the page structure.');
+      return;
+    }
+    
+    // Debug: Check if functions exist
+    if (typeof resetModalState !== 'function') {
+      console.error('resetModalState function not found!');
+      alert('resetModalState function not found. Please check the JavaScript.');
+      return;
+    }
+    
+    // Debug: Check if Swal exists
+    if (typeof Swal === 'undefined') {
+      console.error('SweetAlert2 (Swal) is not loaded!');
+      alert('SweetAlert2 is not loaded. Please check the page includes.');
+      return;
+    }
     
     // Reset modal state first
     resetModalState();
@@ -1042,16 +1072,38 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
     // Store the encrypted ID for later use
     $('#pr_id_for_vendor').val(id);
     
-    // Show loading state
-    showModalLoading();
+    // Test: Try to show modal directly first
+    console.log('Testing modal show...');
     
-    // Load PR data
+    try {
+      $('#modalPilihVendor').modal('show');
+      console.log('Modal show successful');
+      
+      // If modal shows successfully, proceed with AJAX
+      setTimeout(function() {
+        // Show loading state
+        showModalLoading();
+        
+        // Load PR data
+        console.log('Making AJAX call to:', base_url + 'purchase_request/get_by_id/' + id);
+        loadPRData(id);
+      }, 500);
+      
+    } catch (error) {
+      console.error('Error showing modal:', error);
+      alert('Error showing modal: ' + error.message);
+    }
+  }
+  
+  // Separate function for loading PR data
+  function loadPRData(id) {
     $.ajax({
       url: base_url + 'purchase_request/get_by_id/' + id,
       type: 'GET',
       dataType: 'json',
       timeout: 15000, // Add timeout
       success: function(data) {
+        console.log('AJAX success, data received:', data);
         hideModalLoading();
         if (data) {
           // Fill PR info in modal
@@ -1082,16 +1134,21 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
               let itemTotal = itemPrice * itemQty;
               totalHarga += itemTotal;
               
-              // Format currency
+              // Format currency - ensure valid currency code
+              let currency = 'IDR';
+              if (item.currency && item.currency.length === 3 && /^[A-Z]{3}$/.test(item.currency)) {
+                currency = item.currency;
+              }
+              
               let priceFormatted = new Intl.NumberFormat('id-ID', {
                 style: 'currency',
-                currency: item.currency || 'IDR',
+                currency: currency,
                 minimumFractionDigits: 0
               }).format(itemPrice);
               
               let totalFormatted = new Intl.NumberFormat('id-ID', {
                 style: 'currency', 
-                currency: item.currency || 'IDR',
+                currency: currency,
                 minimumFractionDigits: 0
               }).format(itemTotal);
               
@@ -1144,6 +1201,7 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
           // Show modal
           $('#modalPilihVendor').modal('show');
         } else {
+          console.error('No data received from server');
           Swal.fire({
             icon: 'error',
             title: 'Error!',
@@ -1154,10 +1212,23 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
       error: function(xhr, status, error) {
         hideModalLoading();
         console.error('Error loading PR data:', error);
+        console.error('XHR:', xhr);
+        console.error('Status:', status);
+        console.error('Error text:', error);
+        
+        let errorMessage = 'Gagal memuat data PR: ';
+        if (xhr.responseJSON && xhr.responseJSON.error) {
+          errorMessage += xhr.responseJSON.error;
+        } else if (xhr.responseText) {
+          errorMessage += xhr.responseText;
+        } else {
+          errorMessage += (error || xhr.statusText || 'Koneksi bermasalah');
+        }
+        
         Swal.fire({
           icon: 'error',
           title: 'Error!',
-          text: 'Gagal memuat data PR: ' + (error || xhr.statusText || 'Koneksi bermasalah')
+          text: errorMessage
         });
       }
     });
@@ -1167,6 +1238,12 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
   function loadVendorList(pr_id) {
     console.log('Loading vendor list from: ' + base_url + 'purchase_request/get_vendor_list');
     console.log('PR ID for filtering: ' + pr_id);
+    
+    // Check if vendor select exists
+    if ($('#selectedVendor').length === 0) {
+      console.error('Vendor select #selectedVendor not found!');
+      return;
+    }
     
     // Show loading in vendor select
     $('#selectedVendor').empty().append('<option value="">Memuat vendor...</option>').prop('disabled', true);
@@ -1181,6 +1258,7 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
         // Re-enable vendor select
         $('#selectedVendor').prop('disabled', false);
         console.log('Vendor response:', response);
+        console.log('Response type:', typeof response);
         
         let vendorSelect = $('#selectedVendor');
         vendorSelect.empty();
@@ -1372,19 +1450,47 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
 
   // Helper functions untuk modal state management
   function resetModalState() {
-    // Reset form
-    $('#formPilihVendor')[0].reset();
-    $('#pr_id_for_vendor').val('');
+    console.log('Resetting modal state...');
+    
+    // Reset form with safety check
+    if ($('#formPilihVendor').length > 0) {
+      try {
+        $('#formPilihVendor')[0].reset();
+        console.log('Form reset successful');
+      } catch (error) {
+        console.error('Error resetting form:', error);
+        // Fallback: manually reset form elements
+        $('#formPilihVendor input[type="text"], #formPilihVendor input[type="number"], #formPilihVendor textarea').val('');
+        $('#formPilihVendor select').prop('selectedIndex', 0);
+      }
+    } else {
+      console.error('Form #formPilihVendor not found!');
+    }
+    
+    // Reset hidden field
+    if ($('#pr_id_for_vendor').length > 0) {
+      $('#pr_id_for_vendor').val('');
+    }
     
     // Reset vendor selection
-    $('#selectedVendor').empty().append('<option value="">-- Pilih Vendor --</option>');
-    $('#vendorInfo').hide();
+    if ($('#selectedVendor').length > 0) {
+      $('#selectedVendor').empty().append('<option value="">-- Pilih Vendor --</option>');
+    }
+    
+    // Reset vendor info
+    if ($('#vendorInfo').length > 0) {
+      $('#vendorInfo').hide();
+    }
     
     // Reset PR info
     $('#vendor_pr_number, #vendor_delivery_date, #vendor_recepient, #vendor_jenis_pengadaan').text('-');
     
     // Reset items table
-    $('#pr_items_table tbody').empty();
+    if ($('#pr_items_table tbody').length > 0) {
+      $('#pr_items_table tbody').empty();
+    }
+    
+    console.log('Modal state reset completed');
     
     // Reset price
     $('#manualPrice').val('').attr('data-default-price', '');

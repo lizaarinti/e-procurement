@@ -94,7 +94,7 @@ class M_quotation extends CI_Model
     {
         $this->db->select('vq.*, t.tender_number, t.title as tender_title, 
                           t.jenis_pengadaan, t.submission_deadline, t.estimated_budget,
-                          v.company_name, v.contact_person');
+                          v.company_name, v.contact_person, v.email, v.phone, v.address');
         $this->db->from($this->table . ' vq');
         $this->db->join('tender t', 't.id_tender = vq.id_tender', 'left');
         $this->db->join('vendor v', 'v.id_vendor = vq.id_vendor', 'left');
@@ -538,7 +538,7 @@ class M_quotation extends CI_Model
             'vq.submission_status'
         );
 
-        $this->db->select('vq.*, v.company_name, v.contact_person, v.email, v.phone,
+        $this->db->select('vq.*, v.company_name, v.contact_person, v.email, v.phone, v.address,
                       t.tender_number, t.title as tender_title, t.submission_deadline');
         $this->db->from($this->table . ' vq');
         $this->db->join('vendor v', 'v.id_vendor = vq.id_vendor', 'left');
@@ -697,6 +697,10 @@ class M_quotation extends CI_Model
         $this->db->select('
             vq.*,
             v.company_name,
+            v.contact_person,
+            v.email,
+            v.phone,
+            v.address,
             v.contact_person as vendor_name,
             v.registration_status as vendor_status,
             v.created_at as vendor_registration_date,
@@ -722,6 +726,10 @@ class M_quotation extends CI_Model
         $this->db->select('
             vq.*,
             v.company_name,
+            v.contact_person,
+            v.email,
+            v.phone,
+            v.address,
             v.contact_person as vendor_name,
             v.registration_status as vendor_status,
             v.created_at as vendor_registration_date,
