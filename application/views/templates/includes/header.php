@@ -48,5 +48,18 @@
 
         <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
 
+        <!-- jQuery CDN as fallback -->
+        <script src="https://code.jquery.com/jquery-3.6.0.min.js" 
+                integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" 
+                crossorigin="anonymous"></script>
+
+        <style>
+        /* Ensure hamburger button is clickable */
+        .button-menu-mobile {
+            position: relative;
+            z-index: 1000;
+            cursor: pointer;
+        }
+        </style>
 
     </head>

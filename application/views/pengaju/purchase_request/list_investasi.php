@@ -58,7 +58,15 @@
                     serverSide: true,
                     ajax: {
                         url: base_url + "Purchase_request_investasi/ajax_list",
-                        type: "POST"
+                        type: "POST",
+                        error: function(xhr, status, error) {
+                            console.error('DataTables AJAX Error:', {
+                                status: status,
+                                error: error,
+                                responseText: xhr.responseText,
+                                url: base_url + "Purchase_request_investasi/ajax_list"
+                            });
+                        }
                     },
                     columns: columns.map((_, index) => ({
                         data: index
@@ -159,20 +167,38 @@
     });
 
     function update_investasi(id_encrypted) {
+        console.log('update_investasi called with ID:', id_encrypted);
+        alert('Update investasi clicked with ID: ' + id_encrypted);
+        
         save_method = 'update';
         $('#form_investasi')[0].reset();
         $('.form-group').removeClass('has-error');
         $('.help-block').empty();
 
+        console.log('Making AJAX request to:', base_url + "Purchase_request_investasi/get_by_id/" + id_encrypted);
+        
         $.ajax({
             url: base_url + "Purchase_request_investasi/get_by_id/" + id_encrypted,
             type: "GET",
             dataType: "JSON",
             success: function(data) {
+                console.log('AJAX Success - Data received:', data);
+                console.log('PR Number from server:', data.pr_number);
+                alert('Data received: ' + JSON.stringify(data).substring(0, 100) + '...');
+                
                 // Data utama
                 $('[name="id_pengajuan_pembelian_investasi"]').val(data.id_pengajuan_pembelian_investasi);
+                
+                // Debug: check if PR Number field exists
+                console.log('PR Number field exists:', $('[name="pr_number"]').length);
+                console.log('Jenis Pengadaan field exists:', $('[name="jenis_pengadaan"]').length);
+                
                 $('[name="pr_number"]').val(data.pr_number);
                 $('[name="jenis_pengadaan"]').val(data.jenis_pengadaan);
+                
+                // Debug: check if values are set
+                console.log('PR Number field value after set:', $('[name="pr_number"]').val());
+                console.log('Jenis Pengadaan field value after set:', $('[name="jenis_pengadaan"]').val());
                 $('[name="perusahaan"]').val(data.perusahaan);
                 $('[name="unit_bisnis"]').val(data.unit_bisnis);
                 $('[name="direktur"]').val(data.direktur);
@@ -205,8 +231,14 @@
                 $('#modal_form_investasi').modal('show');
                 $('.modal-title').text('Edit Purchase Request');
             },
-            error: function() {
-                alert('Gagal mengambil data.');
+            error: function(xhr, status, error) {
+                console.error('AJAX Error:', {
+                    status: status,
+                    error: error,
+                    responseText: xhr.responseText,
+                    url: base_url + "Purchase_request_investasi/get_by_id/" + id_encrypted
+                });
+                alert('Gagal mengambil data. Error: ' + error + '\nStatus: ' + status);
             }
         });
     }
@@ -795,24 +827,82 @@
         });
     }
 
-    function generateTenderFromInvestasi(idEncrypted) {
-        if (confirm('Apakah Anda yakin ingin generate Public Tender dari PR Investasi ini?')) {
-            $.ajax({
-                url: base_url + 'Purchase_request/generate_tender_from_investasi/' + idEncrypted,
-                type: 'POST',
-                dataType: 'json',
-                success: function(response) {
-                    if (response.status === 'success') {
-                        alert(response.message + '\\nTender Number: ' + response.data.tender_number);
-                        location.reload();
-                    } else {
-                        alert('Error: ' + response.message);
-                    }
-                },
-                error: function() {
-                    alert('Terjadi kesalahan sistem');
-                }
-            });
-        }
+    // Global variable to store current PR ID
+    var currentPrInvestasiId = null;
+
+    // Function to show the modal instead of confirm()
+    function showGenerateTenderModal(idEncrypted) {
+        currentPrInvestasiId = idEncrypted;
+        $('#generateTenderModal').modal('show');
     }
+
+    // Legacy function for backward compatibility (if still called somewhere)
+    function generateTenderFromInvestasi(idEncrypted) {
+        showGenerateTenderModal(idEncrypted);
+    }
+
+    // Modal confirmation handler
+    $(document).ready(function() {
+        $('#confirmGenerateTender').click(function() {
+            if (currentPrInvestasiId) {
+                var $button = $(this);
+                $button.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Generating...');
+                
+                $.ajax({
+                    url: base_url + 'Purchase_request_investasi/generate_tender_from_investasi',
+                    type: 'POST',
+                    data: {
+                        id_pengajuan_pembelian_investasi: currentPrInvestasiId
+                    },
+                    dataType: 'json',
+                    success: function(response) {
+                        $('#generateTenderModal').modal('hide');
+                        
+                        if (response.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Public Tender Berhasil Dibuat!',
+                                html: '<p>' + response.message + '</p>' +
+                                      '<div class="alert alert-info mt-3">' +
+                                      '<strong>Tender Number:</strong> ' + response.tender_number + '<br>' +
+                                      '<strong>Submission Deadline:</strong> ' + response.submission_deadline +
+                                      '</div>',
+                                showConfirmButton: true,
+                                confirmButtonText: 'OK'
+                            }).then(() => {
+                                // Reload table to show updated status
+                                if (typeof table_investasi !== 'undefined' && table_investasi) {
+                                    table_investasi.ajax.reload(null, false);
+                                }
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error!',
+                                text: response.message || 'Terjadi kesalahan saat generate tender'
+                            });
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        $('#generateTenderModal').modal('hide');
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Kesalahan Sistem!',
+                            text: 'Terjadi kesalahan saat menghubungi server: ' + error
+                        });
+                    },
+                    complete: function() {
+                        $button.prop('disabled', false).html('<i class="fa fa-bullhorn"></i> Generate Public Tender');
+                        currentPrInvestasiId = null;
+                    }
+                });
+            }
+        });
+
+        // Reset modal when closed
+        $('#generateTenderModal').on('hidden.bs.modal', function() {
+            currentPrInvestasiId = null;
+            $('#confirmGenerateTender').prop('disabled', false).html('<i class="fa fa-bullhorn"></i> Generate Public Tender');
+        });
+    });
 </script>

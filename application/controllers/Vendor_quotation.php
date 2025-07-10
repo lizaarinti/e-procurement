@@ -496,8 +496,12 @@ class Vendor_quotation extends CI_Controller
                 '<span class="text-muted">Belum diisi</span>';
             $row[] = $price_display;
 
-            // Status
-            $row[] = $this->_get_status_badge($quotation->submission_status);
+            // Status - check if winner first, then submission status
+            if ($quotation->is_winner == 1) {
+                $row[] = $this->_get_status_badge('won');
+            } else {
+                $row[] = $this->_get_status_badge($quotation->submission_status);
+            }
 
             // Submission date
             $submission_date = $quotation->submitted_at ? 
@@ -1530,8 +1534,12 @@ class Vendor_quotation extends CI_Controller
                 // Items count
                 $row[] = '<span class="badge badge-secondary">' . ($quotation->total_items_count ?: 0) . ' items</span>';
 
-                // Status
-                $row[] = $this->_get_status_badge($quotation->submission_status);
+                // Status - check if winner first, then submission status
+                if ($quotation->is_winner == 1) {
+                    $row[] = $this->_get_status_badge('won');
+                } else {
+                    $row[] = $this->_get_status_badge($quotation->submission_status);
+                }
 
                 // Submission date
                 $submission_date = $quotation->submitted_at ? 
@@ -1671,8 +1679,8 @@ class Vendor_quotation extends CI_Controller
             redirect('vendor_quotation');
         }
 
-        // Get tender detail
-        $tender = $this->M_tender->get_by_id($quotation_data['quotation']->id_tender);
+        // Get tender detail with complete PR data
+        $tender = $this->M_tender->get_tender_detail_for_vendor($quotation_data['quotation']->id_tender, $vendor->id_vendor);
         if (!$tender) {
             show_404();
         }

@@ -94,7 +94,7 @@ class M_quotation extends CI_Model
     {
         $this->db->select('vq.*, t.tender_number, t.title as tender_title, 
                           t.jenis_pengadaan, t.submission_deadline, t.estimated_budget,
-                          v.company_name, v.contact_person');
+                          v.company_name, v.contact_person, v.email, v.phone, v.address');
         $this->db->from($this->table . ' vq');
         $this->db->join('tender t', 't.id_tender = vq.id_tender', 'left');
         $this->db->join('vendor v', 'v.id_vendor = vq.id_vendor', 'left');
@@ -125,6 +125,16 @@ class M_quotation extends CI_Model
 
         $this->db->where($this->id, $id_quotation);
         return $this->db->update($this->table, $data);
+    }
+
+    /**
+     * Count quotations by tender (for finish now validation)
+     */
+    public function count_quotations_by_tender($id_tender)
+    {
+        $this->db->where('id_tender', $id_tender);
+        $this->db->where('submission_status', 'submitted'); // Only count submitted quotations
+        return $this->db->count_all_results($this->table);
     }
 
     /**
@@ -528,7 +538,7 @@ class M_quotation extends CI_Model
             'vq.submission_status'
         );
 
-        $this->db->select('vq.*, v.company_name, v.contact_person, v.email, v.phone,
+        $this->db->select('vq.*, v.company_name, v.contact_person, v.email, v.phone, v.address,
                       t.tender_number, t.title as tender_title, t.submission_deadline');
         $this->db->from($this->table . ' vq');
         $this->db->join('vendor v', 'v.id_vendor = vq.id_vendor', 'left');
@@ -687,6 +697,10 @@ class M_quotation extends CI_Model
         $this->db->select('
             vq.*,
             v.company_name,
+            v.contact_person,
+            v.email,
+            v.phone,
+            v.address,
             v.contact_person as vendor_name,
             v.registration_status as vendor_status,
             v.created_at as vendor_registration_date,
@@ -712,6 +726,10 @@ class M_quotation extends CI_Model
         $this->db->select('
             vq.*,
             v.company_name,
+            v.contact_person,
+            v.email,
+            v.phone,
+            v.address,
             v.contact_person as vendor_name,
             v.registration_status as vendor_status,
             v.created_at as vendor_registration_date,
@@ -746,6 +764,47 @@ class M_quotation extends CI_Model
         }
         
         return $quotation;
+    }
+
+    /**
+     * Update quotation data
+     */
+    public function update_quotation($id_quotation, $data)
+    {
+        $this->db->where('id_quotation', $id_quotation);
+        return $this->db->update($this->table, $data);
+    }
+
+    /**
+     * Count quotations needing review
+     */
+    public function count_quotations_needing_review()
+    {
+        $this->db->where('submission_status', 'submitted');
+        $this->db->where('(technical_score IS NULL OR financial_score IS NULL)');
+        return $this->db->count_all_results($this->table);
+    }
+
+    /**
+     * Get quotations statistics for dashboard  
+     */
+    public function get_statistics()
+    {
+        $stats = array();
+        
+        // Total quotations
+        $stats['total'] = $this->count_all_quotations();
+        
+        // By status
+        $stats['draft'] = $this->count_quotations_by_status('draft');
+        $stats['submitted'] = $this->count_quotations_by_status('submitted');
+        $stats['evaluated'] = $this->count_evaluated_quotations();
+        $stats['winners'] = $this->count_winner_quotations();
+        
+        // Pending actions
+        $stats['need_review'] = $this->count_quotations_needing_review();
+        
+        return $stats;
     }
 }
 

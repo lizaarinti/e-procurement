@@ -6,6 +6,34 @@
  */
 ?>
 
+<style>
+/* Fix for SweetAlert2 modal centering */
+.swal2-container {
+    z-index: 9999 !important;
+}
+
+.swal2-popup {
+    font-family: inherit;
+}
+
+.swal2-confirm, .swal2-cancel {
+    min-width: 100px;
+}
+
+/* Ensure text is centered in success modals */
+.swal2-popup.swal2-modal {
+    text-align: center !important;
+}
+
+.swal2-title {
+    text-align: center !important;
+}
+
+.swal2-content {
+    text-align: center !important;
+}
+</style>
+
 <!-- Breadcrumb & Page Title - Sama seperti system yang ada -->
 <div class="row">
     <div class="col-12">
@@ -276,7 +304,7 @@
             confirmButtonColor: '#ffc107',
             cancelButtonColor: '#6c757d'
         }).then((result) => {
-            if (result.isConfirmed) {
+            if (result.value || result.isConfirmed) {
                 // Show loading
                 Swal.fire({
                     title: 'Loading...',
@@ -337,7 +365,7 @@
             confirmButtonColor: '#28a745',
             cancelButtonColor: '#6c757d'
         }).then((result) => {
-            if (result.isConfirmed) {
+            if (result.value || result.isConfirmed) {
                 // Show loading
                 Swal.fire({
                     title: 'Loading...',
@@ -370,7 +398,7 @@
             confirmButtonColor: '#dc3545',
             cancelButtonColor: '#6c757d'
         }).then((result) => {
-            if (result.isConfirmed) {
+            if (result.value || result.isConfirmed) {
                 // Show loading
                 Swal.fire({
                     title: 'Processing...',
@@ -461,7 +489,7 @@
             confirmButtonColor: '#28a745',
             cancelButtonColor: '#6c757d'
         }).then((result) => {
-            if (result.isConfirmed) {
+            if (result.value || result.isConfirmed) {
                 // Show loading
                 Swal.fire({
                     title: 'Submitting...',
@@ -533,7 +561,7 @@
             confirmButtonColor: '#28a745',
             cancelButtonColor: '#6c757d'
         }).then((result) => {
-            if (result.isConfirmed) {
+            if (result.value || result.isConfirmed) {
                 // Show loading
                 Swal.fire({
                     title: 'Submitting...',
@@ -602,7 +630,7 @@
             confirmButtonColor: '#dc3545',
             cancelButtonColor: '#6c757d'
         }).then((result) => {
-            if (result.isConfirmed) {
+            if (result.value || result.isConfirmed) {
                 // Show loading
                 Swal.fire({
                     title: 'Deleting...',
@@ -667,7 +695,7 @@
             confirmButtonColor: '#17a2b8',
             cancelButtonColor: '#6c757d'
         }).then((result) => {
-            if (result.isConfirmed) {
+            if (result.value || result.isConfirmed) {
                 // Show loading
                 Swal.fire({
                     title: 'Cloning...',

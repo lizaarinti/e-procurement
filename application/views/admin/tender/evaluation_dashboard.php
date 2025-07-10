@@ -213,8 +213,9 @@
                         <thead class="thead-light">
                             <tr>
                                 <th width="5%">Rank</th>
-                                <th width="15%">Vendor</th>
-                                <th width="15%">Company</th>
+                                <th width="12%">No. Quotation</th>
+                                <th width="13%">Vendor</th>
+                                <th width="13%">Company</th>
                                 <th width="12%">Total Price</th>
                                 <th width="8%">Technical</th>
                                 <th width="8%">Financial</th>
@@ -237,6 +238,9 @@
                                             <span class="badge badge-secondary">#<?= $item['ranking'] ?></span>
                                         <?php endif; ?>
                                     </h5>
+                                </td>
+                                <td>
+                                    <strong><?= html_escape($item['quotation_number']) ?></strong>
                                 </td>
                                 <td>
                                     <strong><?= html_escape($item['vendor_name']) ?></strong>
@@ -282,12 +286,6 @@
                                            class="btn btn-info" title="View Detail">
                                             <i class="fe-eye"></i>
                                         </a>
-                                        <?php if ($item['ranking'] === 1): ?>
-                                        <button type="button" class="btn btn-success" 
-                                                onclick="selectWinner(<?= $item['id_quotation'] ?>)" title="Select as Winner">
-                                            <i class="fe-award"></i>
-                                        </button>
-                                        <?php endif; ?>
                                     </div>
                                 </td>
                             </tr>
@@ -341,51 +339,17 @@
     </div>
 </div>
 
-<!-- Winner Selection Modal -->
-<div class="modal fade" id="winnerModal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-success text-white">
-                <h5 class="modal-title">Select Winner</h5>
-                <button type="button" class="close text-white" data-dismiss="modal">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <form action="<?= base_url('tender_evaluation/save_decision') ?>" method="POST">
-                <div class="modal-body">
-                    <input type="hidden" name="id_tender" value="<?= $tender->id_tender ?>">
-                    <input type="hidden" name="winner_quotation" id="winner_quotation_id">
-                    
-                    <div class="form-group">
-                        <label>Decision Notes</label>
-                        <textarea class="form-control" name="decision_notes" rows="4" 
-                                  placeholder="Catatan keputusan evaluasi..."></textarea>
-                    </div>
-                    
-                    <div class="alert alert-info">
-                        <i class="fe-info mr-2"></i>
-                        Keputusan ini akan menetapkan pemenang tender dan mengubah status quotation lain menjadi tidak terpilih.
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-success">
-                        <i class="fe-award mr-1"></i> Confirm Winner
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
+
+<?php $this->load->view('templates/includes/footer') ?>
 
 <script>
 // Initialize DataTable
 $(document).ready(function() {
     $('#evaluationTable').DataTable({
         "pageLength": 25,
-        "order": [[7, "desc"]], // Sort by total score
+        "order": [[0, "asc"]], // Sort by rank (ascending)
         "columnDefs": [
-            { "orderable": false, "targets": [9] }
+            { "orderable": false, "targets": [10] }
         ]
     });
 });
@@ -425,9 +389,4 @@ function recalculateScores() {
     });
 }
 
-// Select winner
-function selectWinner(quotationId) {
-    $('#winner_quotation_id').val(quotationId);
-    $('#winnerModal').modal('show');
-}
 </script>

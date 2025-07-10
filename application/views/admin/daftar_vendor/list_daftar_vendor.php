@@ -238,28 +238,34 @@
     window.APP_BASE_URL = '<?= base_url() ?>';
 </script>
 
-<!-- Load Vendor Module JS -->
-<script src="<?= base_url('assets/js/vendor-module.js') ?>"></script>
-
 <!-- Page specific initialization -->
 <script>
 $(document).ready(function() {
-    // Initialize VendorModule dengan custom config
-    VendorModule.init({
-        baseUrl: window.APP_BASE_URL,
-        debug: <?= ENVIRONMENT === 'development' ? 'true' : 'false' ?>, // Enable debug di development
-        endpoints: {
-            ajax_list: 'daftar_vendor/ajax_list',
-            get_by_id: 'daftar_vendor/get_by_id/',
-            get_documents: 'daftar_vendor/get_vendor_documents/',
-            approve: 'daftar_vendor/approve_vendor/',
-            reject: 'daftar_vendor/reject_vendor/',
-            download_doc: 'daftar_vendor/download_document/'
-        }
+    console.log('Document ready, base URL:', window.APP_BASE_URL);
+    console.log('Environment:', '<?= ENVIRONMENT ?>');
+    
+    // Load vendor module script first, then initialize
+    $.getScript('<?= base_url('assets/js/vendor-module.js') ?>')
+    .done(function() {
+        console.log('VendorModule script loaded successfully');
+        
+        // Initialize VendorModule dengan custom config
+        VendorModule.init({
+            baseUrl: window.APP_BASE_URL,
+            debug: true, // Force debug on
+            endpoints: {
+                ajax_list: 'daftar_vendor/ajax_list',
+                get_by_id: 'daftar_vendor/get_by_id/',
+                get_documents: 'daftar_vendor/get_vendor_documents/',
+                approve: 'daftar_vendor/approve_vendor/',
+                reject: 'daftar_vendor/reject_vendor/',
+                download_doc: 'daftar_vendor/download_document/'
+            }
+        });
+    })
+    .fail(function() {
+        console.error('Failed to load VendorModule script');
     });
-
-    // Custom page-specific handlers jika diperlukan
-    console.log('Daftar Vendor page loaded');
 });
 </script>
 <style>

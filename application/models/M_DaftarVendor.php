@@ -4,9 +4,9 @@ defined('BASEPATH') or exit('No direct script access allowed');
 class M_DaftarVendor extends CI_Model
 {
     private $table = 'vendor';
-    private $column_order = array('id_vendor', 'company_name', 'business_category', 'registration_status', 'created_at');
+    private $column_order = array(null, null, 'registration_status', 'company_name', 'business_category', 'created_at', null, null);
     private $column_search = array('company_name', 'contact_person', 'business_category', 'registration_status', 'email');
-    private $order = array('id_vendor' => 'desc');
+    private $order = array('created_at' => 'desc');
 
     public function __construct()
     {
@@ -17,9 +17,14 @@ class M_DaftarVendor extends CI_Model
     {
         $this->db->from($this->table);
 
+        // Apply status filter if provided
+        if (isset($_POST['status']) && !empty($_POST['status'])) {
+            $this->db->where('registration_status', $_POST['status']);
+        }
+
         $i = 0;
         foreach ($this->column_search as $item) {
-            if ($_POST['search']['value']) {
+            if (isset($_POST['search']['value']) && $_POST['search']['value']) {
                 if ($i === 0) {
                     $this->db->group_start();
                     $this->db->like($item, $_POST['search']['value']);
@@ -35,7 +40,14 @@ class M_DaftarVendor extends CI_Model
         }
 
         if (isset($_POST['order'])) {
-            $this->db->order_by($this->column_order[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
+            $column_index = $_POST['order']['0']['column'];
+            if (isset($this->column_order[$column_index]) && !is_null($this->column_order[$column_index])) {
+                $this->db->order_by($this->column_order[$column_index], $_POST['order']['0']['dir']);
+            } else {
+                // Default order jika column tidak valid
+                $order = $this->order;
+                $this->db->order_by(key($order), $order[key($order)]);
+            }
         } else if (isset($this->order)) {
             $order = $this->order;
             $this->db->order_by(key($order), $order[key($order)]);
@@ -45,8 +57,9 @@ class M_DaftarVendor extends CI_Model
     public function get_datatables()
     {
         $this->_get_datatables_query();
-        if ($_POST['length'] != -1) {
-            $this->db->limit($_POST['length'], $_POST['start']);
+        if (isset($_POST['length']) && $_POST['length'] != -1) {
+            $start = isset($_POST['start']) ? $_POST['start'] : 0;
+            $this->db->limit($_POST['length'], $start);
         }
         $query = $this->db->get();
         return $query->result();

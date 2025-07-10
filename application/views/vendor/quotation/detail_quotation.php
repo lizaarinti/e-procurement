@@ -6,6 +6,34 @@
  */
 ?>
 
+<style>
+/* Fix for SweetAlert2 modal centering */
+.swal2-container {
+    z-index: 9999 !important;
+}
+
+.swal2-popup {
+    font-family: inherit;
+}
+
+.swal2-confirm, .swal2-cancel {
+    min-width: 100px;
+}
+
+/* Ensure text is centered in success modals */
+.swal2-popup.swal2-modal {
+    text-align: center !important;
+}
+
+.swal2-title {
+    text-align: center !important;
+}
+
+.swal2-content {
+    text-align: center !important;
+}
+</style>
+
 <!-- Breadcrumb & Page Title -->
 <div class="row">
     <div class="col-12">
@@ -35,24 +63,33 @@
 <div class="row">
     <div class="col-12">
         <?php 
-        $alert_class = 'warning';
-        $icon = 'clock';
-        $message = 'Quotation masih dalam status draft. Anda dapat melakukan edit sebelum submit.';
-        
-        if ($quotation->submission_status === 'submitted') {
+        // Check if winner first, then submission status
+        if ($quotation->is_winner == 1) {
+            $alert_class = 'primary';
+            $icon = 'award';
+            $status_text = 'Won';
+            $message = 'Selamat! Quotation Anda telah terpilih sebagai pemenang tender pada ' . date('d/m/Y H:i', strtotime($quotation->updated_at));
+        } elseif ($quotation->submission_status === 'submitted') {
             $alert_class = 'success';
             $icon = 'check-circle';
+            $status_text = 'Submitted';
             $message = 'Quotation telah berhasil disubmit pada ' . date('d/m/Y H:i', strtotime($quotation->submitted_at));
         } elseif ($quotation->submission_status === 'withdrawn') {
             $alert_class = 'danger';
             $icon = 'x-circle';
+            $status_text = 'Withdrawn';
             $message = 'Quotation telah ditarik. Anda dapat submit ulang jika diperlukan.';
+        } else {
+            $alert_class = 'warning';
+            $icon = 'clock';
+            $status_text = 'Draft';
+            $message = 'Quotation masih dalam status draft. Anda dapat melakukan edit sebelum submit.';
         }
         ?>
         <div class="alert alert-<?= $alert_class ?> alert-dismissible">
             <h5 class="alert-heading">
                 <i class="fe-<?= $icon ?>"></i>
-                Status: <?= ucfirst($quotation->submission_status) ?>
+                Status: <?= $status_text ?>
             </h5>
             <p class="mb-0">
                 <?= $message ?>
@@ -507,22 +544,23 @@
                     <i class="fe-arrow-left mr-1"></i> Kembali ke List
                 </a>
                 
-                <?php if ($quotation->submission_status === 'draft'): ?>
+                <?php if ($quotation->is_winner == 1): ?>
+                    <div class="alert alert-success mt-3">
+                        <i class="fe-award mr-2"></i>
+                        <strong>Congratulations!</strong> Quotation ini telah terpilih sebagai pemenang tender.
+                    </div>
+                <?php elseif ($quotation->submission_status === 'draft'): ?>
                     <a href="<?= base_url('vendor_quotation/edit/' . $quotation->id_quotation) ?>" class="btn btn-warning waves-effect waves-light ml-2">
                         <i class="fe-edit mr-1"></i> Edit Quotation
                     </a>
                     <button type="button" class="btn btn-success waves-effect waves-light ml-2" onclick="submitQuotation(<?= $quotation->id_quotation ?>)">
                         <i class="fe-send mr-1"></i> Submit Quotation
                     </button>
-                <?php endif; ?>
-                
-                <?php if ($quotation->submission_status === 'submitted'): ?>
+                <?php elseif ($quotation->submission_status === 'submitted'): ?>
                     <button type="button" class="btn btn-warning waves-effect waves-light ml-2" onclick="withdrawQuotation(<?= $quotation->id_quotation ?>)">
                         <i class="fe-x mr-1"></i> Withdraw Quotation
                     </button>
-                <?php endif; ?>
-                
-                <?php if ($quotation->submission_status === 'withdrawn'): ?>
+                <?php elseif ($quotation->submission_status === 'withdrawn'): ?>
                     <button type="button" class="btn btn-success waves-effect waves-light ml-2" onclick="submitQuotation(<?= $quotation->id_quotation ?>)">
                         <i class="fe-send mr-1"></i> Submit Ulang
                     </button>
@@ -557,7 +595,7 @@ $(document).ready(function() {
             confirmButtonColor: '#28a745',
             cancelButtonColor: '#6c757d'
         }).then((result) => {
-            if (result.isConfirmed) {
+            if (result.value || result.isConfirmed) {
                 // Show loading
                 Swal.fire({
                     title: 'Processing...',
@@ -606,10 +644,6 @@ $(document).ready(function() {
             const withdrawUrl = '<?= base_url() ?>vendor_quotation/withdraw/' + id_quotation;
             console.log('Withdraw URL:', withdrawUrl);
             console.log('ID Quotation:', id_quotation);
-            
-            // Test: Try simple redirect first (temporary for testing)
-            // window.location.href = withdrawUrl;
-            // return;
             
             // Send AJAX request using vanilla JavaScript
             const xhr = new XMLHttpRequest();

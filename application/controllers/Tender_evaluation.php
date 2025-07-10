@@ -31,7 +31,11 @@ class Tender_evaluation extends CI_Controller
         $this->db->from('tender t');
         $this->db->join('vendor_quotation q', 't.id_tender = q.id_tender', 'left');
         $this->db->where('q.submission_status', 'submitted');
-        $this->db->where_in('t.status', ['active', 'published', 'submission_open']);
+        $this->db->group_start();
+        $this->db->where_in('t.status', ['active', 'published', 'submission_open', 'evaluation']);
+        $this->db->or_where('t.status IS NULL');
+        $this->db->or_where('t.status', '');
+        $this->db->group_end();
         $this->db->group_by('t.id_tender');
         $this->db->having('total_quotations >', 0);
         $this->db->order_by('t.submission_deadline', 'DESC');
@@ -97,6 +101,9 @@ class Tender_evaluation extends CI_Controller
 
         // Get criteria breakdown
         $criteria = $this->M_evaluation->get_evaluation_criteria();
+
+        // Auto-check and update tender evaluation status
+        $this->M_evaluation->check_and_update_tender_evaluation_status($quotation->id_tender);
 
         $this->data['title'] = 'Detail Evaluasi Quotation';
         $this->data['app'] = $this->App->aplikasi();
@@ -230,57 +237,4 @@ class Tender_evaluation extends CI_Controller
         fclose($output);
     }
 
-    /**
-     * Save evaluation decision
-     */
-    public function save_decision()
-    {
-        $id_tender = $this->input->post('id_tender');
-        $winner_quotation = $this->input->post('winner_quotation');
-        $decision_notes = $this->input->post('decision_notes');
-
-        $this->form_validation->set_rules('id_tender', 'Tender ID', 'required');
-        $this->form_validation->set_rules('winner_quotation', 'Winner Quotation', 'required');
-
-        if ($this->form_validation->run() == FALSE) {
-            $this->session->set_flashdata('message', 
-                '<div class="alert alert-danger">Validation Error: ' . validation_errors() . '</div>');
-            redirect('tender_evaluation/dashboard/' . $id_tender);
-            return;
-        }
-
-        try {
-            // Update tender status
-            $this->db->where('id_tender', $id_tender);
-            $this->db->update('tender', [
-                'status' => 'evaluated',
-                'winner_quotation_id' => $winner_quotation,
-                'evaluation_notes' => $decision_notes,
-                'evaluated_by' => $this->session->userdata('user_id'),
-                'evaluated_at' => date('Y-m-d H:i:s')
-            ]);
-
-            // Update winner quotation status
-            $this->db->where('id_quotation', $winner_quotation);
-            $this->db->update('vendor_quotation', [
-                'evaluation_status' => 'winner'
-            ]);
-
-            // Update other quotations as not selected
-            $this->db->where('id_tender', $id_tender);
-            $this->db->where('id_quotation !=', $winner_quotation);
-            $this->db->update('vendor_quotation', [
-                'evaluation_status' => 'not_selected'
-            ]);
-
-            $this->session->set_flashdata('message', 
-                '<div class="alert alert-success">Keputusan evaluasi berhasil disimpan!</div>');
-                
-        } catch (Exception $e) {
-            $this->session->set_flashdata('message', 
-                '<div class="alert alert-danger">Error: ' . $e->getMessage() . '</div>');
-        }
-
-        redirect('tender_evaluation/dashboard/' . $id_tender);
-    }
 }

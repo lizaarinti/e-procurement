@@ -14,6 +14,7 @@ class Purchase_request_investasi extends CI_Controller
         $this->load->model('M_pengajuan_pembelian_non_investasi', 'purchase_request');
         $this->load->model('M_keekonomian', 'keekonomian');
         $this->load->model('M_pengajuan_pembelian_investasi_file', 'pbif');
+        $this->load->model('M_tender', 'tender');
         $this->load->model('App');
         $this->load->library('upload');
     }
@@ -25,14 +26,15 @@ class Purchase_request_investasi extends CI_Controller
         $columns = ['No']; // default kolom awal
         $role    = $this->App->aplikasi()['role'];
         $no      = $_POST['start'];
+        
 
         // definisi struktur kolom per role - SUDAH DIMODIFIKASI
         $role_columns = [
-            'Admin'    => ['Aksi', 'Status', 'Detail', 'Generate Tender', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD'],
-            'Pengaju'  => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD'],
-            'CPI'      => ['Aksi', 'Status', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
-            'VP'       => ['TTD VP Finance', 'TTD VP Business Development Marketing', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
-            'Direktur' => ['Aksi', 'Review', 'Detail', 'PR Number', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Wilayah Operasi', 'File FSNBD'],
+            'Admin'    => ['Aksi', 'Status', 'Detail', 'Generate Tender', 'PR Number', 'Jenis Pengadaan', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Jumlah Unit', 'Wilayah Operasi', 'File FSNBD'],
+            'Pengaju'  => ['Aksi', 'Status', 'Detail', 'PR Number', 'Jenis Pengadaan', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Jumlah Unit', 'Wilayah Operasi', 'File FSNBD'],
+            'CPI'      => ['Aksi', 'Status', 'Detail', 'PR Number', 'Jenis Pengadaan', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Jumlah Unit', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
+            'VP'       => ['TTD VP Finance', 'TTD VP Business Development Marketing', 'Detail', 'PR Number', 'Jenis Pengadaan', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Jumlah Unit', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
+            'Direktur' => ['Aksi', 'Review', 'Detail', 'PR Number', 'Jenis Pengadaan', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Jumlah Unit', 'Wilayah Operasi', 'File FSNBD'],
         ];
 
         if (isset($role_columns[$role])) {
@@ -43,7 +45,8 @@ class Purchase_request_investasi extends CI_Controller
             $no++;
             $row = [$no];
 
-            $id = "'" . encrypt_url($item->id_pengajuan_pembelian_investasi) . "'";
+
+            $id_encrypted = encrypt_url($item->id_pengajuan_pembelian_investasi);
             switch (strtolower($item->status)) {
                 case 'diproses':
                     $status_badge = '<span class="badge badge-warning">Diproses</span>';
@@ -64,22 +67,23 @@ class Purchase_request_investasi extends CI_Controller
             $actions = '';
             $review  = '';
             if (in_array($role, ['Admin', 'Pengaju'])) {
-                $btnUpdate = '<button class="btn-xs btn-primary" %s onclick="update_investasi(' . $id . ')"><i class="fas fa-edit"></i> Update </button>';
-                $btnDelete = '<button class="btn-xs btn-danger" %s onclick="deletedatainvestasi(' . $id . ')"><i class="fas fa-trash"></i> Delete </button>';
+                $btnUpdate = '<button type="button" class="btn-xs btn-primary" %s onclick="update_investasi(\'' . $id_encrypted . '\')"><i class="fas fa-edit"></i> Update </button>';
+                $btnDelete = '<button type="button" class="btn-xs btn-danger" %s onclick="deletedatainvestasi(\'' . $id_encrypted . '\')"><i class="fas fa-trash"></i> Delete </button>';
 
-                $updateDisabled = in_array($item->status, ['diproses', 'disetujui']) ? 'disabled' : '';
-                $deleteDisabled = in_array($item->status, ['diproses', 'disetujui', 'ditolak']) ? 'disabled' : '';
+                $updateDisabled = in_array($item->status, []) ? 'disabled' : ''; // Never disable update
+                $deleteDisabled = in_array($item->status, ['ditolak']) ? 'disabled' : ''; // Only disable delete for 'ditolak'
+
 
                 $actions .= sprintf($btnUpdate, $updateDisabled) . sprintf($btnDelete, $deleteDisabled);
             }
 
             if ($role === 'CPI') {
                 if (in_array($item->status, ['diproses', 'direview'])) {
-                    $actions .= '<a href="javascript:void(0)" class="btn-xs btn-success waves-effect waves-light" onclick="submit_approval_status_investasi(' . $id . ')"><i class="fas fa-check-circle"></i> Approval </a>';
+                    $actions .= '<a href="javascript:void(0)" class="btn-xs btn-success waves-effect waves-light" onclick="submit_approval_status_investasi(\'' . $id_encrypted . '\')"><i class="fas fa-check-circle"></i> Approval </a>';
                 } elseif ($item->status === 'disetujui') {
                     $actions .= $item->id_keekonomian
                         ? '<button class="btn-xs btn-success" disabled>Sudah di Approve</button>'
-                        : '<a href="javascript:void(0)" class="btn-xs btn-warning waves-effect waves-light" onclick="show_keekonomian_modal(' . $id . ')"><i class="fas fa-check-circle"></i> Keekonomian </a>';
+                        : '<a href="javascript:void(0)" class="btn-xs btn-warning waves-effect waves-light" onclick="show_keekonomian_modal(\'' . $id_encrypted . '\')"><i class="fas fa-check-circle"></i> Keekonomian </a>';
                 }
             }
 
@@ -132,14 +136,23 @@ class Purchase_request_investasi extends CI_Controller
                 $actions = '<a href="javascript:void(0)" onclick="show_approval_direktur(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\')" class="btn-xs btn-success waves-effect waves-light"><i class="fas fa-users"></i>Approve</a>';
             }
 
-            // TAMBAHAN BARU: Generate Tender Logic untuk Admin
+            // TAMBAHAN BARU: Generate Tender Logic untuk Admin dengan Check Existing Tender
             $generateTender = '';
             if ($role === 'Admin' && $item->is_approve_direktur == 1) {
-                $generateTender = '<button type="button" class="btn btn-success btn-xs" 
-                              onclick="generateTenderFromInvestasi(' . $id . ')" 
-                              title="Generate Public Tender">
-                              <i class="fa fa-bullhorn"></i> Generate Public Tender
-                              </button>';
+                // Check if tender already exists for this PR Investasi
+                $existing_tender = $this->tender->get_by_pr_investasi_id($item->id_pengajuan_pembelian_investasi);
+                
+                if ($existing_tender) {
+                    $generateTender = '<span class="badge badge-info" title="Tender telah dibuat">
+                                      <i class="fa fa-check-circle"></i> Tender: ' . $existing_tender->tender_number . '
+                                      </span>';
+                } else {
+                    $generateTender = '<button type="button" class="btn btn-success btn-xs" 
+                                  onclick="showGenerateTenderModal(\'' . $id_encrypted . '\')" 
+                                  title="Generate Public Tender">
+                                  <i class="fa fa-bullhorn"></i> Generate Public Tender
+                                  </button>';
+                }
             } elseif ($role === 'Admin' && $item->is_approve_direktur != 1) {
                 $generateTender = '<span class="text-muted">Belum Disetujui Direktur</span>';
             }
@@ -170,6 +183,10 @@ class Purchase_request_investasi extends CI_Controller
                 $row[] = $item->pr_number;
             }
 
+            if (in_array('Jenis Pengadaan', $columns)) {
+                $row[] = $item->jenis_pengadaan;
+            }
+
             if (in_array('Perusahaan', $columns)) {
                 $row[] = $item->perusahaan;
             }
@@ -188,6 +205,10 @@ class Purchase_request_investasi extends CI_Controller
 
             if (in_array('Nilai Investasi', $columns)) {
                 $row[] = $item->nilai_investasi;
+            }
+
+            if (in_array('Jumlah Unit', $columns)) {
+                $row[] = $item->jumlah_unit;
             }
 
             if (in_array('Wilayah Operasi', $columns)) {
@@ -342,6 +363,10 @@ class Purchase_request_investasi extends CI_Controller
         $data->items   = $this->db->get_where('pengajuan_pembelian_non_investasi_item', ['id_pengajuan_pembelian_non_investasi' => $id])->result();
         $data->rekanan = $this->db->get_where('pengajuan_pembelian_non_investasi_rekan', ['id_pengajuan_pembelian_non_investasi' => $id])->result();
 
+        // Debug: log data before sending
+        log_message('debug', 'Get by ID data: ' . json_encode($data));
+        
+        header('Content-Type: application/json');
         echo json_encode($data);
     }
 
@@ -986,6 +1011,58 @@ class Purchase_request_investasi extends CI_Controller
                     'id_encrypted' => $id,
                     'error_occurred' => true
                 ]
+            ]);
+        }
+    }
+
+    /**
+     * Generate tender from PR Investasi
+     */
+    public function generate_tender_from_investasi()
+    {
+        try {
+            $id_encrypted = $this->input->post('id_pengajuan_pembelian_investasi');
+            
+            if (empty($id_encrypted)) {
+                echo json_encode([
+                    'status' => false,
+                    'message' => 'ID pengajuan pembelian investasi tidak ditemukan'
+                ]);
+                return;
+            }
+
+            $id_pr_investasi = decrypt_url($id_encrypted);
+            
+            if (!$id_pr_investasi) {
+                echo json_encode([
+                    'status' => false,
+                    'message' => 'ID pengajuan pembelian investasi tidak valid'
+                ]);
+                return;
+            }
+
+            // Check if user has permission (Admin role)
+            if ($this->App->aplikasi()['role'] !== 'Admin') {
+                echo json_encode([
+                    'status' => false,
+                    'message' => 'Anda tidak memiliki hak akses untuk melakukan aksi ini'
+                ]);
+                return;
+            }
+
+            // Get current user ID
+            $created_by = $this->App->aplikasi()['user_id'];
+
+            // Call tender model to generate tender
+            $result = $this->tender->generate_from_pr_investasi($id_pr_investasi, $created_by);
+
+            echo json_encode($result);
+
+        } catch (Exception $e) {
+            log_message('error', 'Error in generate_tender_from_investasi: ' . $e->getMessage());
+            echo json_encode([
+                'status' => false,
+                'message' => 'Terjadi kesalahan sistem: ' . $e->getMessage()
             ]);
         }
     }

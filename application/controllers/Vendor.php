@@ -12,6 +12,7 @@ class Vendor extends CI_Controller
         $this->load->library('upload');
         $this->load->helper('url');
         $this->load->helper('file');
+        $this->load->helper('text'); // For character_limiter function
     }
 
     /**
@@ -69,6 +70,8 @@ class Vendor extends CI_Controller
             $data['active_proposals'] = $this->_count_active_proposals($vendor->id_vendor);
             $data['won_tenders'] = $this->_count_won_tenders($vendor->id_vendor);
             $data['available_tenders'] = $this->_count_available_tenders_for_vendor($vendor->business_category);
+            
+            
         } catch (Exception $e) {
             log_message('error', 'Error loading vendor statistics: ' . $e->getMessage());
             // Default values jika error
@@ -84,12 +87,15 @@ class Vendor extends CI_Controller
             $data['available_tender_list'] = $this->_get_available_tenders_for_vendor($vendor->business_category);
             $data['recent_notifications'] = $this->_get_vendor_notifications($vendor->id_vendor);
             $data['profile_completion'] = $this->_check_profile_completion($vendor);
+            $data['my_won_tenders'] = $this->_get_won_tenders($vendor->id_vendor);
+            
         } catch (Exception $e) {
             log_message('error', 'Error loading vendor data: ' . $e->getMessage());
             // Default values jika error
             $data['my_recent_proposals'] = array();
             $data['available_tender_list'] = array();
             $data['recent_notifications'] = array();
+            $data['my_won_tenders'] = array();
             $data['profile_completion'] = array(
                 'percentage' => 50,
                 'completed_fields' => 3,
@@ -298,7 +304,7 @@ class Vendor extends CI_Controller
 
         $this->db->order_by('submission_deadline', 'ASC');
         $this->db->limit($limit);
-        return $this->db->get('tender')->result_array();
+        return $this->db->get('tender')->result();
     }
 
     private function _get_vendor_notifications($id_vendor, $limit = 5)
@@ -412,21 +418,70 @@ class Vendor extends CI_Controller
             // Log request untuk debugging
             log_message('info', 'Vendor registration started for email: ' . $this->input->post('email'));
 
-            $this->form_validation->set_rules('company_name', 'Nama Perusahaan', 'required|min_length[3]');
-            $this->form_validation->set_rules('email', 'Email', 'required|valid_email');
-            $this->form_validation->set_rules('password', 'Password', 'required|min_length[6]');
+            // Set custom validation messages
+            $this->form_validation->set_message('required', '{field} wajib diisi');
+            $this->form_validation->set_message('min_length', '{field} minimal {param} karakter');
+            $this->form_validation->set_message('valid_email', 'Format email tidak valid');
+            $this->form_validation->set_message('matches', 'Konfirmasi password tidak sesuai');
+            $this->form_validation->set_message('alpha_numeric', '{field} hanya boleh berisi huruf dan angka');
+            $this->form_validation->set_message('numeric', '{field} hanya boleh berisi angka');
+            
+            // Set validation rules
+            $this->form_validation->set_rules('company_name', 'Nama Perusahaan', 'required|min_length[3]|max_length[100]');
+            $this->form_validation->set_rules('email', 'Email', 'required|valid_email|max_length[100]');
+            $this->form_validation->set_rules('password', 'Password', 'required|min_length[6]|max_length[50]');
             $this->form_validation->set_rules('confirm_password', 'Konfirmasi Password', 'required|matches[password]');
-            $this->form_validation->set_rules('contact_person', 'Nama Contact Person', 'required');
-            $this->form_validation->set_rules('phone', 'Nomor Telepon', 'required');
-            $this->form_validation->set_rules('address', 'Alamat', 'required');
+            $this->form_validation->set_rules('contact_person', 'Nama Contact Person', 'required|min_length[3]|max_length[100]');
+            $this->form_validation->set_rules('phone', 'Nomor Telepon', 'required|min_length[10]|max_length[20]');
+            $this->form_validation->set_rules('address', 'Alamat', 'required|min_length[10]|max_length[500]');
             $this->form_validation->set_rules('business_category[]', 'Kategori Bisnis', 'required');
+            
+            // Optional fields validation
+            if ($this->input->post('business_license')) {
+                $this->form_validation->set_rules('business_license', 'Nomor SIUP/NIB', 'max_length[50]');
+            }
+            if ($this->input->post('npwp')) {
+                $this->form_validation->set_rules('npwp', 'NPWP', 'max_length[20]');
+            }
+            if ($this->input->post('website')) {
+                $this->form_validation->set_rules('website', 'Website', 'valid_url|max_length[100]');
+            }
+            if ($this->input->post('experience_years')) {
+                $this->form_validation->set_rules('experience_years', 'Pengalaman', 'numeric|greater_than_equal_to[0]');
+            }
 
             if ($this->form_validation->run() == FALSE) {
+                // Format validation errors for better display
+                $errors = array();
+                
+                // Get individual field errors
+                $field_errors = $this->form_validation->error_array();
+                foreach ($field_errors as $field => $error) {
+                    $errors[$field] = strip_tags($error);
+                }
+                
+                // Handle business_category array field specifically
+                if (form_error('business_category[]')) {
+                    $errors['business_category'] = strip_tags(form_error('business_category[]'));
+                }
+                
+                // Additional validation for business categories
+                $business_categories = $this->input->post('business_category');
+                if (empty($business_categories) || !is_array($business_categories)) {
+                    $errors['business_category'] = 'Minimal pilih satu kategori bisnis';
+                }
+                
+                // Validate terms agreement
+                if (!$this->input->post('terms_agreement')) {
+                    $errors['terms_agreement'] = 'Anda harus menyetujui syarat dan ketentuan';
+                }
+                
                 $response = array(
                     'status' => 'error',
-                    'message' => validation_errors(),
+                    'message' => 'Mohon perbaiki kesalahan pada form berikut:',
+                    'errors' => $errors
                 );
-                log_message('error', 'Vendor registration validation failed: ' . validation_errors());
+                log_message('error', 'Vendor registration validation failed: ' . json_encode($errors));
             } else {
 
                 // Check email uniqueness manually
@@ -436,6 +491,9 @@ class Vendor extends CI_Controller
                     $response = array(
                         'status' => 'error',
                         'message' => 'Email sudah terdaftar. Gunakan email lain.',
+                        'errors' => array(
+                            'email' => 'Email sudah terdaftar. Gunakan email lain.'
+                        )
                     );
                     log_message('error', 'Email already exists: ' . $email);
                 } else {
@@ -574,6 +632,26 @@ class Vendor extends CI_Controller
         $data['vendor'] = $vendor;
 
         $this->load->view('vendor/profile', $data);
+    }
+
+    /**
+     * Get won tenders with details for vendor dashboard
+     */
+    private function _get_won_tenders($id_vendor)
+    {
+        if (!$this->db->table_exists('vendor_quotation') || !$this->db->table_exists('tender')) {
+            return array();
+        }
+
+        $this->db->select('vq.*, t.tender_number, t.title as tender_title, t.estimated_budget as total_estimation, vq.total_price, vq.updated_at as awarded_date');
+        $this->db->from('vendor_quotation vq');
+        $this->db->join('tender t', 't.id_tender = vq.id_tender', 'left');
+        $this->db->where('vq.id_vendor', $id_vendor);
+        $this->db->where('vq.is_winner', 1);
+        $this->db->order_by('vq.updated_at', 'DESC');
+        $this->db->limit(5); // Limit untuk recent won tenders
+
+        return $this->db->get()->result();
     }
 
 }

@@ -18,7 +18,9 @@ function is_logged_in()
                 'dashboard',        // Dashboard umum
                 'vendor_quotation', // Quotation (future)
                 'vendors',          // Fix: Add vendors for vendors/quotation route
-                'test_vendor_tender' // Testing
+                'test_vendor_tender', // Testing
+                'vendor_po',        // Vendor Purchase Orders
+                'vendor_negotiation' // Vendor Negotiation
             ];
             
             if (in_array($menu, $vendor_allowed_menus)) {
@@ -28,6 +30,26 @@ function is_logged_in()
             }
         }
         // *** END VENDOR BYPASS ***
+
+        // *** ADMIN BYPASS - For admin menus ***
+        if ($role_id == 1) {
+            // Admin diizinkan akses menu-menu admin tanpa pengecekan database
+            $admin_allowed_menus = [
+                'admin_tender',     // Admin tender management
+                'dashboard',        // Dashboard umum
+                'quotation',        // Quotation management
+                'tender_evaluation', // Tender evaluation
+                'tender_negotiation', // Tender negotiation
+                'purchase_order',   // Purchase order management
+                'daftar_vendor'     // Vendor list management
+            ];
+            
+            if (in_array($menu, $admin_allowed_menus)) {
+                log_message('info', 'Admin access granted for menu: ' . $menu);
+                return; // Allow access - skip database check
+            }
+        }
+        // *** END ADMIN BYPASS ***
 
         // Proses normal untuk role lain dengan error handling
         $queryMenu = $ci->db->get_where('_user_menu', ['url' => $menu])->row_array();

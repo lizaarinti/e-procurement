@@ -1,330 +1,589 @@
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $title ?></title>
-
-    <!-- Bootstrap 4 CSS - Prioritas: Local dulu, CDN sebagai backup -->
-    <link rel="stylesheet" href="<?= base_url('assets/vendor/bootstrap/css/bootstrap.min.css') ?>" 
-          onerror="this.onerror=null; this.href='https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css';">
     
-    <!-- Font Awesome - Prioritas: Local dulu, CDN sebagai backup -->
-    <link rel="stylesheet" href="<?= base_url('assets/vendor/fontawesome/css/all.min.css') ?>" 
-          onerror="this.onerror=null; this.href='https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css';">
+    <!-- App favicon -->
+    <link rel="shortcut icon" href="<?= base_url('templates/') ?>assets/images/favicon.ico">
 
-
+    <!-- App css -->
+    <link href="<?= base_url('templates/') ?>assets/css/bootstrap.min.css" rel="stylesheet" type="text/css" />
+    <link href="<?= base_url('templates/') ?>assets/css/icons.min.css" rel="stylesheet" type="text/css" />
+    <link href="<?= base_url('templates/') ?>assets/css/app.min.css" rel="stylesheet" type="text/css" />
+    
+    <!-- FontAwesome for modern icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
     <style>
-        .tender-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 2rem 0;
+        :root {
+            --primary-color: #3b82f6;
+            --primary-dark: #1e40af;
+            --secondary-color: #64748b;
+            --accent-color: #f59e0b;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --dark-color: #1e293b;
+            --light-color: #f8fafc;
+            --border-radius: 12px;
+            --box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --box-shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
         }
 
-        .info-card {
-            border: none;
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            color: var(--dark-color);
+            background-color: #ffffff;
+        }
+
+        /* Modern Navbar */
+        .navbar-modern {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            padding: 1rem 0;
+        }
+
+        .navbar-brand-modern {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--primary-color) !important;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav-link-modern {
+            font-weight: 500;
+            color: var(--secondary-color) !important;
+            padding: 0.75rem 1.25rem !important;
             border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            margin: 0 0.25rem;
+        }
+
+        .nav-link-modern:hover {
+            color: var(--primary-color) !important;
+            background-color: rgba(59, 130, 246, 0.1);
+        }
+
+        /* Modern Hero Section */
+        .detail-hero {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 3rem 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .detail-hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="1" fill="white" opacity="0.1"/><circle cx="80" cy="80" r="1" fill="white" opacity="0.1"/><circle cx="40" cy="60" r="1" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+            pointer-events: none;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: white;
+        }
+
+        .hero-subtitle {
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+            opacity: 0.9;
+            color: white;
+        }
+
+        .tender-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
             margin-bottom: 1.5rem;
         }
 
-        /* Enhanced Deadline Counter Styles */
-        .deadline-card {
-            border-radius: 5px;
-            overflow: hidden;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-            border: none;
-            position: relative;
-        }
-
-        .deadline-safe {
-            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-        }
-
-        .deadline-warning {
-            background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
-        }
-
-        .deadline-counter {
-            background: linear-gradient(135deg, #ff6b6b 0%, #ffa500 100%);
-            animation: pulse-urgent 2s infinite;
-        }
-
-        .deadline-expired {
-            background: linear-gradient(135deg, #dc3545 0%, #6c757d 100%);
-        }
-
-        @keyframes pulse-urgent {
-            0% { box-shadow: 0 10px 30px rgba(255, 107, 107, 0.3); }
-            50% { box-shadow: 0 15px 40px rgba(255, 107, 107, 0.6); }
-            100% { box-shadow: 0 10px 30px rgba(255, 107, 107, 0.3); }
-        }
-
-        .deadline-header {
+        .meta-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
             color: white;
-            padding: 1.5rem;
-            text-align: center;
-            position: relative;
-            border-radius: 15px 15px 0 0;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
         }
 
-        .deadline-status {
-            font-size: 1.4rem;
-            font-weight: bold;
+        /* Modern Cards */
+        .card-modern {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            border: 1px solid #f1f5f9;
+            margin-bottom: 2rem;
+            overflow: hidden;
+        }
+
+        .card-modern:hover {
+            box-shadow: var(--box-shadow-lg);
+            transform: translateY(-1px);
+            transition: all 0.3s ease;
+        }
+
+        .card-header-modern {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark)) !important;
+            color: white !important;
+            padding: 1.5rem 2rem;
+            border: none;
+        }
+
+        .card-header-modern h5 {
+            margin: 0 !important;
+            font-weight: 600 !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 0.5rem !important;
+            color: white !important;
+        }
+
+        .card-header-modern h5 i {
+            color: white !important;
+        }
+
+        .card-header-modern * {
+            color: white !important;
+        }
+
+        .card-body-modern {
+            padding: 2rem;
+        }
+
+        /* Countdown Timer */
+        .countdown-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: var(--box-shadow-lg);
+            margin-bottom: 2rem;
+        }
+
+        .countdown-header {
+            padding: 1.5rem 2rem;
+            text-align: center;
+            color: white;
+        }
+
+        .countdown-status {
+            font-size: 1.25rem;
+            font-weight: 700;
             margin-bottom: 0.5rem;
             text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .deadline-icon {
-            position: absolute;
-            top: 15px;
-            right: 20px;
-            font-size: 1.5rem;
-            opacity: 0.8;
-        }
-
-        .countdown-container {
-            background: rgba(255, 255, 255, 0.95);
-            color: #333;
-            padding: 1.5rem;
-            border-radius: 0 0 5px 5px;
+            letter-spacing: 0.05em;
         }
 
         .countdown-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
-            gap: 10px;
-            margin-bottom: 1rem;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
         }
 
         .countdown-item {
             text-align: center;
-            padding: 0.8rem 0.5rem;
+            padding: 1rem 0.5rem;
             background: white;
-            border-radius: 5px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
             transition: all 0.3s ease;
+            border: 1px solid rgba(59, 130, 246, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .countdown-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary-color), var(--primary-dark));
         }
 
         .countdown-item:hover {
             transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.15);
+            border-color: var(--primary-color);
         }
 
         .countdown-number {
-            font-size: 1.8rem;
-            font-weight: bold;
-            color: #333;
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--primary-color);
             display: block;
             line-height: 1;
+            font-family: 'Courier New', monospace;
         }
 
         .countdown-label {
-            font-size: 0.75rem;
-            color: #666;
+            font-size: 0.7rem;
+            color: var(--secondary-color);
             text-transform: uppercase;
-            font-weight: 500;
-            margin-top: 4px;
+            font-weight: 600;
+            margin-top: 0.5rem;
+            letter-spacing: 0.5px;
+        }
+
+        .countdown-expired-content {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 1rem;
         }
 
         .deadline-info {
-            font-size: 0.9rem;
-            color: #666;
             text-align: center;
+            padding: 1rem 1.5rem;
+            background: rgba(255, 255, 255, 0.95);
+            color: var(--dark-color);
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
         }
 
-        .deadline-date {
+        /* Status Classes */
+        .countdown-warning {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+
+        .countdown-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            animation: pulse-urgent 2s infinite;
+        }
+
+        .countdown-expired {
+            background: linear-gradient(135deg, #6b7280 0%, #374151 100%);
+        }
+
+        @keyframes pulse-urgent {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            50% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        /* Badges */
+        .badge-modern {
+            padding: 0.375rem 0.75rem;
+            border-radius: 6px;
+            font-weight: 500;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.025em;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .badge-primary-modern {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--primary-color);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .badge-success-modern {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success-color);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .badge-warning-modern {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning-color);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .badge-danger-modern {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger-color);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        /* Buttons */
+        .btn-modern {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
             font-weight: 600;
-            color: #333;
-        }
-
-        .progress-bar-custom {
-            height: 6px;
-            border-radius: 3px;
-            background: #e9ecef;
-            margin: 1rem 0;
-            overflow: hidden;
-        }
-
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #28a745, #20c997);
-            border-radius: 3px;
-            transition: width 1s ease;
-        }
-
-        .warning-fill {
-            background: linear-gradient(90deg, #ffc107, #fd7e14);
-        }
-
-        .urgent-fill {
-            background: linear-gradient(90deg, #ff6b6b, #ffa500);
-        }
-
-        .expired-fill {
-            background: linear-gradient(90deg, #dc3545, #6c757d);
-        }
-
-        .status-indicator {
-            display: inline-block;
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            margin-right: 8px;
-            animation: blink 1.5s infinite;
-        }
-
-        .status-safe { background: #28a745; animation: none; }
-        .status-warning { background: #ffc107; }
-        .status-urgent { background: #ff6b6b; }
-        .status-expired { background: #dc3545; animation: none; }
-
-        @keyframes blink {
-            0%, 50% { opacity: 1; }
-            51%, 100% { opacity: 0.3; }
-        }
-
-        @media (max-width: 576px) {
-            .countdown-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-            .countdown-number {
-                font-size: 1.5rem;
-            }
-            .deadline-status {
-                font-size: 1.1rem;
-            }
-        }
-
-        .document-item {
-            border: 1px solid #dee2e6;
-            border-radius: 5px;
-            padding: 1rem;
-            margin-bottom: 0.5rem;
             transition: all 0.3s ease;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary-modern {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary-modern:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+            color: white;
+        }
+
+        .btn-success-modern {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-success-modern:hover {
+            background: #059669;
+            transform: translateY(-1px);
+            color: white;
+        }
+
+        .btn-outline-modern {
+            background: transparent;
+            border: 2px solid #e2e8f0;
+            color: var(--secondary-color);
+        }
+
+        .btn-outline-modern:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        /* Document Items */
+        .document-item {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+            background: white;
         }
 
         .document-item:hover {
-            background-color: #f8f9fa;
-            border-color: #007bff;
+            border-color: var(--primary-color);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);
         }
 
-        .status-badge {
-            font-size: 1rem;
-            padding: 0.5rem 1rem;
+        .document-icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(239, 68, 68, 0.1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #dc2626;
+            font-size: 1.5rem;
         }
 
-        .section-title {
-            border-bottom: 2px solid #007bff;
-            padding-bottom: 0.5rem;
-            margin-bottom: 1.5rem;
+        /* Info Grid */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
         }
-        
-        /* Fallback styling jika Bootstrap tidak load */
-        .container { max-width: 1200px; margin: 0 auto; padding: 0 15px; }
-        .row { display: flex; flex-wrap: wrap; margin: 0 -15px; }
-        .col-lg-8 { flex: 0 0 66.666667%; max-width: 66.666667%; padding: 0 15px; }
-        .col-lg-4 { flex: 0 0 33.333333%; max-width: 33.333333%; padding: 0 15px; }
-        .col-md-6 { flex: 0 0 50%; max-width: 50%; padding: 0 15px; }
-        .col-md-12 { flex: 0 0 100%; max-width: 100%; padding: 0 15px; }
-        .card { border: 1px solid #dee2e6; border-radius: 0.25rem; background: white; }
-        .card-header { padding: 0.75rem 1.25rem; background: #f8f9fa; border-bottom: 1px solid #dee2e6; }
-        .card-body { padding: 1.25rem; }
-        .btn { display: inline-block; padding: 0.375rem 0.75rem; text-decoration: none; border-radius: 0.25rem; }
-        .btn-primary { background: #007bff; color: white; border: 1px solid #007bff; }
-        .btn-success { background: #28a745; color: white; border: 1px solid #28a745; }
-        .btn-outline-primary { background: transparent; color: #007bff; border: 1px solid #007bff; }
-        .navbar { background: #343a40 !important; padding: 0.5rem 1rem; }
-        .navbar-brand { color: white !important; font-size: 1.25rem; text-decoration: none; }
-        .nav-link { color: white !important; text-decoration: none; padding: 0.5rem 1rem; }
+
+        .info-item {
+            background: white !important;
+            padding: 1.5rem !important;
+            border-radius: 8px !important;
+            border-left: 4px solid var(--primary-color) !important;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05) !important;
+            border: 1px solid #e2e8f0 !important;
+            border-left: 4px solid var(--primary-color) !important;
+        }
+
+        .info-label {
+            font-size: 0.875rem !important;
+            color: #64748b !important;
+            font-weight: 600 !important;
+            margin-bottom: 0.75rem !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.5px !important;
+        }
+
+        .info-value {
+            font-weight: 700 !important;
+            color: #1e293b !important;
+            font-size: 1rem !important;
+            line-height: 1.4 !important;
+        }
+
+        .info-value.text-danger {
+            color: #dc2626 !important;
+            font-weight: 700 !important;
+        }
+
+        .info-value.text-success {
+            color: #059669 !important;
+            font-weight: 700 !important;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero-title {
+                font-size: 2rem;
+            }
+            
+            .countdown-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.5rem;
+                padding: 1rem;
+            }
+            
+            .countdown-item {
+                padding: 0.75rem 0.25rem;
+            }
+            
+            .countdown-number {
+                font-size: 1.5rem;
+            }
+            
+            .countdown-label {
+                font-size: 0.65rem;
+            }
+            
+            .tender-meta {
+                flex-direction: column;
+            }
+            
+            .countdown-status {
+                font-size: 1rem;
+            }
+            
+            .countdown-header {
+                padding: 1rem 1.5rem;
+            }
+        }
+
+        /* Print Styles */
+        @media print {
+            .navbar-modern, .btn, .countdown-card { display: none !important; }
+            .card-modern { border: 1px solid #000 !important; page-break-inside: avoid; }
+            .detail-hero { background: #f8f9fa !important; color: #000 !important; }
+            body { font-size: 12px; }
+        }
     </style>
 </head>
-
 <body>
-    <!-- Navigation -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+    <!-- Modern Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-modern fixed-top">
         <div class="container">
-            <a class="navbar-brand" href="<?= base_url('public_tender') ?>">
-                <i class="fas fa-gavel"></i> Portal Tender Publik
+            <a class="navbar-brand navbar-brand-modern" href="<?= base_url('tender') ?>">
+                <i class="fas fa-clipboard-list"></i>
+                Portal Tender Publik
             </a>
-
+            
             <div class="navbar-nav ml-auto">
-                <a class="nav-link" href="<?= base_url('public_tender') ?>">
-                    <i class="fas fa-arrow-left"></i> Kembali ke Daftar
+                <a class="nav-link nav-link-modern" href="<?= base_url('tender') ?>">
+                    <i class="fas fa-arrow-left mr-1"></i> Kembali ke Daftar
                 </a>
             </div>
         </div>
     </nav>
 
-    <!-- Tender Header -->
-    <section class="tender-header">
+    <!-- Detail Hero Section -->
+    <section class="detail-hero" style="margin-top: 80px;">
         <div class="container">
             <div class="row align-items-center">
                 <div class="col-lg-8">
-                    <h1 class="h2 mb-2"><?= $tender->title ?></h1>
-                    <p class="mb-1">
-                        <span class="badge badge-light status-badge">
-                            <?= $tender->tender_number ?>
-                        </span>
-                    </p>
-                    <p class="mb-0">
-                        <i class="fas fa-tag"></i>
-                        <?= ucfirst(str_replace('_', ' ', $tender->jenis_pengadaan)) ?>
-                    </p>
+                    <div class="hero-content">
+                        <div class="tender-meta">
+                            <div class="meta-item">
+                                <i class="fas fa-hashtag"></i>
+                                <?= $tender->tender_number ?>
+                            </div>
+                            <div class="meta-item">
+                                <i class="fas fa-tag"></i>
+                                <?= ucfirst(str_replace('_', ' ', $tender->jenis_pengadaan)) ?>
+                            </div>
+                            <?php if ($tender->status == 'published'): ?>
+                                <div class="meta-item">
+                                    <i class="fas fa-megaphone"></i>
+                                    Dipublikasi
+                                </div>
+                            <?php elseif ($tender->status == 'submission_open'): ?>
+                                <div class="meta-item">
+                                    <i class="fas fa-door-open"></i>
+                                    Buka Penawaran
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                        <h1 class="hero-title"><?= htmlspecialchars($tender->title) ?></h1>
+                        <?php if ($tender->description): ?>
+                            <p class="hero-subtitle"><?= substr(htmlspecialchars($tender->description), 0, 150) ?>...</p>
+                        <?php endif; ?>
+                    </div>
                 </div>
                 <div class="col-lg-4">
                     <?php
-                    $deadline_class = 'deadline-safe';
-                    $deadline_text = 'Masih Tersedia';
-                    $countdown_text = '';
-                    $icon_class = 'fas fa-check-circle';
-                    $status_class = 'status-safe';
-                    $progress_class = 'progress-fill';
-                    $progress_width = '75%';
-
+                    // Initialize default values
+                    $countdown_class = 'countdown-card';
+                    $status_text = 'Masih Tersedia';
+                    $status_icon = 'fas fa-check-circle';
+                    $remaining = 0;
+                    $days = 0;
+                    $hours = 0;
+                    $minutes = 0;
+                    $seconds = 0;
+                    $show_countdown = false;
+                    
                     if ($tender->submission_deadline) {
                         $deadline = strtotime($tender->submission_deadline);
                         $now = time();
                         $remaining = $deadline - $now;
-
+                        
                         if ($remaining < 0) {
-                            $deadline_class = 'deadline-expired';
-                            $deadline_text = 'TENDER DITUTUP';
-                            $countdown_text = 'Deadline telah berakhir';
-                            $icon_class = 'fas fa-times-circle';
-                            $status_class = 'status-expired';
-                            $progress_class = 'progress-fill expired-fill';
-                            $progress_width = '0%';
+                            $countdown_class = 'countdown-card countdown-expired';
+                            $status_text = 'Tender Ditutup';
+                            $status_icon = 'fas fa-times-circle';
+                            $show_countdown = false;
                         } elseif ($remaining < 86400) { // < 1 day
-                            $deadline_class = 'deadline-counter';
-                            $deadline_text = 'SEGERA DITUTUP';
-                            $icon_class = 'fas fa-clock';
-                            $status_class = 'status-urgent';
-                            $progress_class = 'progress-fill urgent-fill';
-                            $progress_width = '15%';
-                            $hours = floor($remaining / 3600);
-                            $minutes = floor(($remaining % 3600) / 60);
-                            $seconds = $remaining % 60;
+                            $countdown_class = 'countdown-card countdown-danger';
+                            $status_text = 'Segera Ditutup';
+                            $status_icon = 'fas fa-clock';
+                            $show_countdown = true;
                         } elseif ($remaining < 259200) { // < 3 days
-                            $deadline_class = 'deadline-warning';
-                            $deadline_text = 'MENDESAK';
-                            $icon_class = 'fas fa-exclamation-triangle';
-                            $status_class = 'status-warning';
-                            $progress_class = 'progress-fill warning-fill';
-                            $progress_width = '35%';
-                            $days = floor($remaining / 86400);
-                            $hours = floor(($remaining % 86400) / 3600);
-                            $minutes = floor(($remaining % 3600) / 60);
-                            $seconds = $remaining % 60;
+                            $countdown_class = 'countdown-card countdown-warning';
+                            $status_text = 'Mendesak';
+                            $status_icon = 'fas fa-exclamation-triangle';
+                            $show_countdown = true;
                         } else {
-                            $deadline_class = 'deadline-safe';
-                            $deadline_text = 'MASIH TERSEDIA';
-                            $icon_class = 'fas fa-check-circle';
-                            $status_class = 'status-safe';
-                            $progress_class = 'progress-fill';
-                            $progress_width = '75%';
+                            $countdown_class = 'countdown-card';
+                            $status_text = 'Masih Tersedia';
+                            $status_icon = 'fas fa-check-circle';
+                            $show_countdown = true;
+                        }
+                        
+                        if ($remaining > 0) {
                             $days = floor($remaining / 86400);
                             $hours = floor(($remaining % 86400) / 3600);
                             $minutes = floor(($remaining % 3600) / 60);
@@ -332,61 +591,48 @@
                         }
                     }
                     ?>
-
-                    <div class="deadline-card <?= $deadline_class ?>">
-                        <?php if ($remaining >= 0): ?>
-                            <div class="deadline-header">
-                                <i class="<?= $icon_class ?> deadline-icon"></i>
-                                <div class="deadline-status">
-                                    <span class="status-indicator <?= $status_class ?>"></span>
-                                    <?= $deadline_text ?>
-                                </div>
+                    
+                    <div class="<?= $countdown_class ?>">
+                        <div class="countdown-header">
+                            <div class="countdown-status">
+                                <i class="<?= $status_icon ?> mr-2"></i>
+                                <?= $status_text ?>
                             </div>
-                            <div class="countdown-container">
-                                <div class="countdown-grid">
-                                    <div class="countdown-item">
-                                        <span class="countdown-number" id="days"><?= isset($days) ? $days : 0 ?></span>
-                                        <span class="countdown-label">Hari</span>
-                                    </div>
-                                    <div class="countdown-item">
-                                        <span class="countdown-number" id="hours"><?= isset($hours) ? $hours : 0 ?></span>
-                                        <span class="countdown-label">Jam</span>
-                                    </div>
-                                    <div class="countdown-item">
-                                        <span class="countdown-number" id="minutes"><?= isset($minutes) ? $minutes : 0 ?></span>
-                                        <span class="countdown-label">Menit</span>
-                                    </div>
-                                    <div class="countdown-item">
-                                        <span class="countdown-number" id="seconds"><?= isset($seconds) ? $seconds : 0 ?></span>
-                                        <span class="countdown-label">Detik</span>
-                                    </div>
+                        </div>
+                        
+                        <?php if ($show_countdown): ?>
+                            <div class="countdown-grid">
+                                <div class="countdown-item">
+                                    <span class="countdown-number" id="days"><?= str_pad($days, 2, '0', STR_PAD_LEFT) ?></span>
+                                    <span class="countdown-label">Hari</span>
                                 </div>
-                                <div class="progress-bar-custom">
-                                    <div class="<?= $progress_class ?>" style="width: <?= $progress_width ?>;"></div>
+                                <div class="countdown-item">
+                                    <span class="countdown-number" id="hours"><?= str_pad($hours, 2, '0', STR_PAD_LEFT) ?></span>
+                                    <span class="countdown-label">Jam</span>
                                 </div>
-                                <?php if ($tender->submission_deadline): ?>
-                                    <div class="deadline-info">
-                                        Deadline: <span class="deadline-date"><?= date('d/m/Y H:i', strtotime($tender->submission_deadline)) ?></span>
-                                    </div>
-                                <?php endif; ?>
+                                <div class="countdown-item">
+                                    <span class="countdown-number" id="minutes"><?= str_pad($minutes, 2, '0', STR_PAD_LEFT) ?></span>
+                                    <span class="countdown-label">Menit</span>
+                                </div>
+                                <div class="countdown-item">
+                                    <span class="countdown-number" id="seconds"><?= str_pad($seconds, 2, '0', STR_PAD_LEFT) ?></span>
+                                    <span class="countdown-label">Detik</span>
+                                </div>
                             </div>
                         <?php else: ?>
-                            <div class="deadline-header">
-                                <i class="<?= $icon_class ?> deadline-icon"></i>
-                                <div class="deadline-status">
-                                    <span class="status-indicator <?= $status_class ?>"></span>
-                                    <?= $deadline_text ?>
+                            <div class="countdown-expired-content">
+                                <div class="text-center py-4">
+                                    <i class="fas fa-ban fa-3x text-white mb-3" style="opacity: 0.7;"></i>
+                                    <h5 class="text-white mb-2">Deadline Berakhir</h5>
+                                    <p class="text-white mb-0" style="opacity: 0.9;">Tender telah ditutup</p>
                                 </div>
                             </div>
-                            <div class="countdown-container">
-                                <div class="text-center py-3">
-                                    <i class="fas fa-ban fa-3x text-muted mb-3"></i>
-                                    <h5 class="text-muted">Deadline Berakhir</h5>
-                                    <p class="text-muted mb-0">Tender telah ditutup pada:</p>
-                                    <?php if ($tender->submission_deadline): ?>
-                                        <p class="deadline-date mb-0"><?= date('d/m/Y H:i', strtotime($tender->submission_deadline)) ?></p>
-                                    <?php endif; ?>
-                                </div>
+                        <?php endif; ?>
+                        
+                        <?php if ($tender->submission_deadline): ?>
+                            <div class="deadline-info">
+                                <i class="fas fa-calendar-alt mr-2"></i>
+                                <strong>Deadline:</strong> <?= date('d/m/Y H:i', strtotime($tender->submission_deadline)) ?>
                             </div>
                         <?php endif; ?>
                     </div>
@@ -396,48 +642,54 @@
     </section>
 
     <!-- Main Content -->
-    <section class="py-4">
+    <section class="py-5">
         <div class="container">
             <div class="row">
                 <!-- Left Column - Tender Details -->
                 <div class="col-lg-8">
                     <!-- Basic Information -->
-                    <div class="card info-card">
-                        <div class="card-header">
-                            <h5 class="section-title mb-0">
-                                <i class="fas fa-info-circle"></i> Informasi Tender
-                            </h5>
+                    <div class="card-modern">
+                        <div class="card-header-modern">
+                            <h5><i class="fas fa-info-circle"></i> Informasi Tender</h5>
                         </div>
-                        <div class="card-body">
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <strong>Nomor Tender:</strong><br>
-                                    <span class="text-primary"><?= $tender->tender_number ?></span>
+                        <div class="card-body-modern">
+                            <div class="info-grid">
+                                <div class="info-item">
+                                    <div class="info-label">Nomor Tender</div>
+                                    <div class="info-value"><?= $tender->tender_number ?></div>
                                 </div>
-                                <div class="col-md-6 mb-3">
-                                    <strong>Status:</strong><br>
-                                    <?php if ($tender->status == 'published'): ?>
-                                        <span class="badge badge-info">Dipublikasi</span>
-                                    <?php elseif ($tender->status == 'submission_open'): ?>
-                                        <span class="badge badge-success">Buka Penawaran</span>
-                                    <?php endif; ?>
+                                <div class="info-item">
+                                    <div class="info-label">Status</div>
+                                    <div class="info-value">
+                                        <?php if ($tender->status == 'published'): ?>
+                                            <span class="badge-modern badge-primary-modern">
+                                                <i class="fas fa-megaphone"></i> Dipublikasi
+                                            </span>
+                                        <?php elseif ($tender->status == 'submission_open'): ?>
+                                            <span class="badge-modern badge-success-modern">
+                                                <i class="fas fa-door-open"></i> Buka Penawaran
+                                            </span>
+                                        <?php endif; ?>
+                                    </div>
                                 </div>
-                                <div class="col-md-6 mb-3">
-                                    <strong>Tanggal Publikasi:</strong><br>
-                                    <?= $tender->publish_date ? date('d/m/Y H:i', strtotime($tender->publish_date)) : '-' ?>
+                                <div class="info-item">
+                                    <div class="info-label">Tanggal Publikasi</div>
+                                    <div class="info-value"><?= $tender->publish_date ? date('d/m/Y H:i', strtotime($tender->publish_date)) : '-' ?></div>
                                 </div>
-                                <div class="col-md-6 mb-3">
-                                    <strong>Deadline Penawaran:</strong><br>
-                                    <span class="text-danger font-weight-bold">
-                                        <?= $tender->submission_deadline ? date('d/m/Y H:i', strtotime($tender->submission_deadline)) : '-' ?>
-                                    </span>
+                                <div class="info-item">
+                                    <div class="info-label">Deadline Penawaran</div>
+                                    <div class="info-value text-danger"><?= $tender->submission_deadline ? date('d/m/Y H:i', strtotime($tender->submission_deadline)) : '-' ?></div>
                                 </div>
                                 <?php if ($tender->estimated_budget > 0): ?>
-                                    <div class="col-md-12 mb-3">
-                                        <strong>Estimasi Budget:</strong><br>
-                                        <span class="text-success font-weight-bold">
-                                            Rp <?= number_format($tender->estimated_budget, 0, ',', '.') ?>
-                                        </span>
+                                    <div class="info-item">
+                                        <div class="info-label">Estimasi Budget</div>
+                                        <div class="info-value text-success">Rp <?= number_format($tender->estimated_budget, 0, ',', '.') ?></div>
+                                    </div>
+                                <?php endif; ?>
+                                <?php if ($tender->pr_number): ?>
+                                    <div class="info-item">
+                                        <div class="info-label">Nomor PR</div>
+                                        <div class="info-value"><?= $tender->pr_number ?></div>
                                     </div>
                                 <?php endif; ?>
                             </div>
@@ -446,27 +698,25 @@
 
                     <!-- Description -->
                     <?php if ($tender->description): ?>
-                        <div class="card info-card">
-                            <div class="card-header">
-                                <h5 class="section-title mb-0">
-                                    <i class="fas fa-file-alt"></i> Deskripsi Tender
-                                </h5>
+                        <div class="card-modern">
+                            <div class="card-header-modern">
+                                <h5><i class="fas fa-file-alt"></i> Deskripsi Tender</h5>
                             </div>
-                            <div class="card-body">
-                                <p><?= nl2br(htmlspecialchars($tender->description)) ?></p>
+                            <div class="card-body-modern">
+                                <div class="text-justify">
+                                    <?= nl2br(htmlspecialchars($tender->description)) ?>
+                                </div>
                             </div>
                         </div>
                     <?php endif; ?>
 
                     <!-- Specifications -->
                     <?php if ($tender->specifications): ?>
-                        <div class="card info-card">
-                            <div class="card-header">
-                                <h5 class="section-title mb-0">
-                                    <i class="fas fa-list-ul"></i> Spesifikasi Teknis
-                                </h5>
+                        <div class="card-modern">
+                            <div class="card-header-modern">
+                                <h5><i class="fas fa-list-ul"></i> Spesifikasi Teknis</h5>
                             </div>
-                            <div class="card-body">
+                            <div class="card-body-modern">
                                 <div class="text-justify">
                                     <?= nl2br(htmlspecialchars($tender->specifications)) ?>
                                 </div>
@@ -476,13 +726,11 @@
 
                     <!-- Terms & Conditions -->
                     <?php if ($tender->terms_conditions): ?>
-                        <div class="card info-card">
-                            <div class="card-header">
-                                <h5 class="section-title mb-0">
-                                    <i class="fas fa-gavel"></i> Syarat & Ketentuan
-                                </h5>
+                        <div class="card-modern">
+                            <div class="card-header-modern">
+                                <h5><i class="fas fa-gavel"></i> Syarat & Ketentuan</h5>
                             </div>
-                            <div class="card-body">
+                            <div class="card-body-modern">
                                 <div class="text-justify">
                                     <?= nl2br(htmlspecialchars($tender->terms_conditions)) ?>
                                 </div>
@@ -492,40 +740,38 @@
 
                     <!-- Documents -->
                     <?php if (!empty($documents)): ?>
-                        <div class="card info-card">
-                            <div class="card-header">
-                                <h5 class="section-title mb-0">
-                                    <i class="fas fa-download"></i> Dokumen Tender
-                                </h5>
+                        <div class="card-modern">
+                            <div class="card-header-modern">
+                                <h5><i class="fas fa-download"></i> Dokumen Tender</h5>
                             </div>
-                            <div class="card-body">
+                            <div class="card-body-modern">
                                 <?php foreach ($documents as $doc): ?>
                                     <div class="document-item">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <div>
-                                                <h6 class="mb-1">
-                                                    <i class="fas fa-file-pdf text-danger"></i>
-                                                    <?= $doc->document_name ?>
-                                                </h6>
+                                        <div class="d-flex align-items-center">
+                                            <div class="document-icon mr-3">
+                                                <i class="fas fa-file-pdf"></i>
+                                            </div>
+                                            <div class="flex-grow-1">
+                                                <h6 class="mb-1"><?= htmlspecialchars($doc->document_name) ?></h6>
                                                 <small class="text-muted">
-                                                    <i class="fas fa-calendar"></i>
+                                                    <i class="fas fa-calendar mr-1"></i>
                                                     <?= date('d/m/Y H:i', strtotime($doc->upload_date)) ?>
-                                                    |
-                                                    <i class="fas fa-hdd"></i>
+                                                    <span class="mx-2">|</span>
+                                                    <i class="fas fa-hdd mr-1"></i>
                                                     <?= number_format($doc->file_size / 1024, 0) ?> KB
                                                 </small>
                                             </div>
                                             <a href="<?= base_url('public_tender/download_document/' . $doc->id_document) ?>"
-                                                class="btn btn-outline-primary btn-sm">
+                                               class="btn btn-outline-modern btn-sm ml-3">
                                                 <i class="fas fa-download"></i> Download
                                             </a>
                                         </div>
                                     </div>
                                 <?php endforeach; ?>
 
-                                <div class="mt-3">
+                                <div class="mt-4">
                                     <a href="<?= base_url('public_tender/download_documents/' . $tender->id_tender) ?>"
-                                        class="btn btn-success">
+                                       class="btn btn-success-modern">
                                         <i class="fas fa-download"></i> Download Semua Dokumen
                                     </a>
                                 </div>
@@ -537,17 +783,15 @@
                 <!-- Right Column - Actions & Info -->
                 <div class="col-lg-4">
                     <!-- Action Panel -->
-                    <div class="card info-card">
-                        <div class="card-header">
-                            <h5 class="mb-0">
-                                <i class="fas fa-cogs"></i> Aksi
-                            </h5>
+                    <div class="card-modern">
+                        <div class="card-header-modern">
+                            <h5><i class="fas fa-cogs"></i> Aksi</h5>
                         </div>
-                        <div class="card-body">
+                        <div class="card-body-modern">
                             <?php if ($is_vendor_logged_in): ?>
                                 <?php if ($vendor_can_submit && $tender->status == 'submission_open' && $remaining_time > 0): ?>
                                     <a href="<?= base_url('vendors/submit_quotation/' . $tender->id_tender) ?>"
-                                        class="btn btn-primary btn-block btn-lg mb-3">
+                                       class="btn btn-primary-modern btn-block btn-lg mb-3">
                                         <i class="fas fa-paper-plane"></i> Submit Penawaran
                                     </a>
                                 <?php else: ?>
@@ -563,106 +807,93 @@
                                     </div>
                                 <?php endif; ?>
                             <?php else: ?>
-                                <div class="alert alert-info">
+                                <div class="alert alert-info mb-3">
                                     <i class="fas fa-info-circle"></i>
                                     Untuk submit penawaran, Anda harus login sebagai vendor terverifikasi.
                                 </div>
-                                <a href="<?= base_url('auth') ?>" class="btn btn-primary btn-block mb-2">
+                                <a href="<?= base_url('auth') ?>" class="btn btn-primary-modern btn-block mb-2">
                                     <i class="fas fa-sign-in-alt"></i> Login
                                 </a>
-                                <a href="<?= base_url('vendors/register') ?>" class="btn btn-outline-primary btn-block">
+                                <a href="<?= base_url('vendors/register') ?>" class="btn btn-outline-modern btn-block mb-3">
                                     <i class="fas fa-user-plus"></i> Daftar Sebagai Vendor
                                 </a>
                             <?php endif; ?>
 
                             <hr>
 
-                            <!-- Download Actions -->
+                            <!-- Additional Actions -->
                             <?php if (!empty($documents)): ?>
                                 <a href="<?= base_url('public_tender/download_documents/' . $tender->id_tender) ?>"
-                                    class="btn btn-success btn-block mb-2">
+                                   class="btn btn-success-modern btn-block mb-2">
                                     <i class="fas fa-download"></i> Download Dokumen
                                 </a>
                             <?php endif; ?>
 
-                            <a href="javascript:window.print()" class="btn btn-outline-secondary btn-block mb-2">
+                            <a href="javascript:window.print()" class="btn btn-outline-modern btn-block mb-2">
                                 <i class="fas fa-print"></i> Print Detail
                             </a>
 
-                            <button type="button" class="btn btn-outline-info btn-block" onclick="shareThis()">
+                            <button type="button" class="btn btn-outline-modern btn-block" onclick="shareThis()">
                                 <i class="fas fa-share-alt"></i> Share Tender
                             </button>
                         </div>
                     </div>
 
-                    <!-- Related Information -->
-                    <div class="card info-card">
-                        <div class="card-header">
-                            <h5 class="mb-0">
-                                <i class="fas fa-info"></i> Informasi Tambahan
-                            </h5>
+                    <!-- Additional Information -->
+                    <div class="card-modern">
+                        <div class="card-header-modern">
+                            <h5><i class="fas fa-info"></i> Informasi Tambahan</h5>
                         </div>
-                        <div class="card-body">
-                            <?php if ($tender->pr_number): ?>
-                                <div class="mb-3">
-                                    <strong>Nomor PR:</strong><br>
-                                    <span class="text-muted"><?= $tender->pr_number ?></span>
-                                </div>
-                            <?php endif; ?>
-
+                        <div class="card-body-modern">
                             <?php if ($tender->delivery_date): ?>
-                                <div class="mb-3">
-                                    <strong>Tanggal Pengiriman:</strong><br>
-                                    <span class="text-muted"><?= date('d/m/Y', strtotime($tender->delivery_date)) ?></span>
+                                <div class="info-item mb-3">
+                                    <div class="info-label">Tanggal Pengiriman</div>
+                                    <div class="info-value"><?= date('d/m/Y', strtotime($tender->delivery_date)) ?></div>
                                 </div>
                             <?php endif; ?>
 
                             <?php if ($tender->evaluation_deadline): ?>
-                                <div class="mb-3">
-                                    <strong>Deadline Evaluasi:</strong><br>
-                                    <span class="text-muted"><?= date('d/m/Y H:i', strtotime($tender->evaluation_deadline)) ?></span>
+                                <div class="info-item mb-3">
+                                    <div class="info-label">Deadline Evaluasi</div>
+                                    <div class="info-value"><?= date('d/m/Y H:i', strtotime($tender->evaluation_deadline)) ?></div>
                                 </div>
                             <?php endif; ?>
 
-                            <div class="mb-3">
-                                <strong>Dipublikasi oleh:</strong><br>
-                                <span class="text-muted"><?= $tender->created_by_name ?: 'Admin' ?></span>
+                            <div class="info-item mb-3">
+                                <div class="info-label">Dipublikasi oleh</div>
+                                <div class="info-value"><?= $tender->created_by_name ?: 'Admin' ?></div>
                             </div>
 
-                            <div class="mb-0">
-                                <strong>Terakhir diupdate:</strong><br>
-                                <small class="text-muted">
-                                    <?= date('d/m/Y H:i', strtotime($tender->updated_at ?: $tender->created_at)) ?>
-                                </small>
+                            <div class="info-item">
+                                <div class="info-label">Terakhir diupdate</div>
+                                <div class="info-value"><?= date('d/m/Y H:i', strtotime($tender->updated_at ?: $tender->created_at)) ?></div>
                             </div>
                         </div>
                     </div>
 
                     <!-- Contact Information -->
-                    <div class="card info-card">
-                        <div class="card-header">
-                            <h5 class="mb-0">
-                                <i class="fas fa-phone"></i> Kontak & Bantuan
-                            </h5>
+                    <div class="card-modern">
+                        <div class="card-header-modern">
+                            <h5><i class="fas fa-phone"></i> Kontak & Bantuan</h5>
                         </div>
-                        <div class="card-body">
-                            <p class="mb-2">
-                                <i class="fas fa-envelope text-primary"></i>
-                                <a href="mailto:procurement@company.com">procurement@company.com</a>
-                            </p>
-                            <p class="mb-2">
-                                <i class="fas fa-phone text-success"></i>
-                                <a href="tel:+6221xxxxxxx">+62-21-XXXXXXX</a>
-                            </p>
-                            <p class="mb-0">
-                                <i class="fas fa-clock text-info"></i>
-                                Jam Kerja: 08:00 - 17:00 WIB
-                            </p>
+                        <div class="card-body-modern">
+                            <div class="d-flex align-items-center mb-3">
+                                <i class="fas fa-envelope text-primary mr-3"></i>
+                                <a href="mailto:procurement@company.com" class="text-decoration-none">procurement@company.com</a>
+                            </div>
+                            <div class="d-flex align-items-center mb-3">
+                                <i class="fas fa-phone text-success mr-3"></i>
+                                <a href="tel:+6221xxxxxxx" class="text-decoration-none">+62-21-XXXXXXX</a>
+                            </div>
+                            <div class="d-flex align-items-center mb-3">
+                                <i class="fas fa-clock text-info mr-3"></i>
+                                <span>Jam Kerja: 08:00 - 17:00 WIB</span>
+                            </div>
 
                             <hr>
 
                             <small class="text-muted">
-                                <i class="fas fa-info-circle"></i>
+                                <i class="fas fa-info-circle mr-1"></i>
                                 Untuk pertanyaan teknis mengenai tender ini, silahkan hubungi tim procurement.
                             </small>
                         </div>
@@ -672,86 +903,15 @@
         </div>
     </section>
 
-    <!-- Related Tenders -->
-    <section class="py-4 bg-light">
-        <div class="container">
-            <h4 class="mb-4">
-                <i class="fas fa-list"></i> Tender Lainnya
-            </h4>
-            <div class="row">
-                <div class="col-md-4 mb-3">
-                    <div class="card">
-                        <div class="card-body">
-                            <h6 class="card-title">Tender Serupa</h6>
-                            <p class="card-text">Lihat tender lain dengan kategori yang sama</p>
-                            <a href="<?= base_url('public_tender?category=' . $tender->jenis_pengadaan) ?>"
-                                class="btn btn-outline-primary btn-sm">
-                                Lihat Semua
-                            </a>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4 mb-3">
-                    <div class="card">
-                        <div class="card-body">
-                            <h6 class="card-title">Tender Aktif</h6>
-                            <p class="card-text">Semua tender yang sedang buka penawaran</p>
-                            <a href="<?= base_url('public_tender?status=submission_open') ?>"
-                                class="btn btn-outline-success btn-sm">
-                                Lihat Semua
-                            </a>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4 mb-3">
-                    <div class="card">
-                        <div class="card-body">
-                            <h6 class="card-title">Kalender Tender</h6>
-                            <p class="card-text">Lihat jadwal semua tender dalam kalender</p>
-                            <a href="<?= base_url('public_tender/calendar') ?>"
-                                class="btn btn-outline-info btn-sm">
-                                Buka Kalender
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="bg-dark text-white py-4">
-        <div class="container">
-            <div class="row">
-                <div class="col-md-6">
-                    <h6>Portal Tender Publik</h6>
-                    <p class="mb-0">Sistem Pengadaan Elektronik yang Transparan dan Terpercaya</p>
-                </div>
-                <div class="col-md-6 text-md-right">
-                    <p class="mb-0">
-                        <i class="fas fa-phone"></i> +62-21-XXXXXXX |
-                        <i class="fas fa-envelope"></i> procurement@company.com
-                    </p>
-                    <p class="mb-0">
-                        <small>&copy; <?= date('Y') ?> Company Name. All rights reserved.</small>
-                    </p>
-                </div>
-            </div>
-        </div>
-    </footer>
-
     <!-- Scripts -->
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
-    
-    <!-- Local scripts (fallback) -->
-    <script src="<?= base_url('assets/vendor/jquery/jquery.min.js') ?>" onerror="console.log('Local jQuery not found, using CDN')"></script>
-    <script src="<?= base_url('assets/vendor/bootstrap/js/bootstrap.bundle.min.js') ?>" onerror="console.log('Local Bootstrap not found, using CDN')"></script>
+    <script src="<?= base_url('templates/') ?>assets/js/jquery.min.js"></script>
+    <script src="<?= base_url('templates/') ?>assets/js/bootstrap.bundle.min.js"></script>
+    <script src="<?= base_url('templates/') ?>assets/js/app.min.js"></script>
 
     <script>
-        // Enhanced countdown timer with real-time updates
+        // Enhanced countdown timer
         function updateCountdown() {
-            <?php if ($tender->submission_deadline && $remaining_time > 0): ?>
+            <?php if ($tender->submission_deadline && $show_countdown): ?>
                 var deadline = new Date('<?= date('c', strtotime($tender->submission_deadline)) ?>').getTime();
                 var now = new Date().getTime();
                 var remaining = deadline - now;
@@ -762,143 +922,78 @@
                     var minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
                     var seconds = Math.floor((remaining % (1000 * 60)) / 1000);
 
-                    // Update countdown numbers
-                    document.getElementById('days').textContent = days.toString().padStart(2, '0');
-                    document.getElementById('hours').textContent = hours.toString().padStart(2, '0');
-                    document.getElementById('minutes').textContent = minutes.toString().padStart(2, '0');
-                    document.getElementById('seconds').textContent = seconds.toString().padStart(2, '0');
+                    // Update countdown numbers with proper padding
+                    var daysEl = document.getElementById('days');
+                    var hoursEl = document.getElementById('hours');
+                    var minutesEl = document.getElementById('minutes');
+                    var secondsEl = document.getElementById('seconds');
+                    
+                    if (daysEl) daysEl.textContent = days.toString().padStart(2, '0');
+                    if (hoursEl) hoursEl.textContent = hours.toString().padStart(2, '0');
+                    if (minutesEl) minutesEl.textContent = minutes.toString().padStart(2, '0');
+                    if (secondsEl) secondsEl.textContent = seconds.toString().padStart(2, '0');
 
-                    // Update status and styling based on remaining time
-                    var deadlineCard = document.querySelector('.deadline-card');
-                    var statusIndicator = document.querySelector('.status-indicator');
-                    var deadlineStatus = document.querySelector('.deadline-status');
-                    var progressFill = document.querySelector('.progress-fill');
-                    var deadlineIcon = document.querySelector('.deadline-icon');
-
-                    if (remaining < 86400000) { // < 1 day (24 hours)
-                        deadlineCard.className = 'deadline-card deadline-counter';
-                        statusIndicator.className = 'status-indicator status-urgent';
-                        deadlineStatus.innerHTML = '<span class="status-indicator status-urgent"></span>SEGERA DITUTUP';
-                        progressFill.className = 'progress-fill urgent-fill';
-                        progressFill.style.width = '15%';
-                        deadlineIcon.className = 'fas fa-clock deadline-icon';
-                    } else if (remaining < 259200000) { // < 3 days
-                        deadlineCard.className = 'deadline-card deadline-warning';
-                        statusIndicator.className = 'status-indicator status-warning';
-                        deadlineStatus.innerHTML = '<span class="status-indicator status-warning"></span>MENDESAK';
-                        progressFill.className = 'progress-fill warning-fill';
-                        progressFill.style.width = '35%';
-                        deadlineIcon.className = 'fas fa-exclamation-triangle deadline-icon';
-                    } else {
-                        deadlineCard.className = 'deadline-card deadline-safe';
-                        statusIndicator.className = 'status-indicator status-safe';
-                        deadlineStatus.innerHTML = '<span class="status-indicator status-safe"></span>MASIH TERSEDIA';
-                        progressFill.className = 'progress-fill';
-                        progressFill.style.width = '75%';
-                        deadlineIcon.className = 'fas fa-check-circle deadline-icon';
+                    // Update styling based on remaining time
+                    var countdownCard = document.querySelector('.countdown-card');
+                    if (countdownCard) {
+                        if (remaining < 86400000) { // < 1 day
+                            countdownCard.className = 'countdown-card countdown-danger';
+                        } else if (remaining < 259200000) { // < 3 days
+                            countdownCard.className = 'countdown-card countdown-warning';
+                        } else {
+                            countdownCard.className = 'countdown-card';
+                        }
                     }
                 } else {
-                    // Deadline expired
-                    var deadlineCard = document.querySelector('.deadline-card');
-                    deadlineCard.innerHTML = `
-                        <div class="deadline-header">
-                            <i class="fas fa-times-circle deadline-icon"></i>
-                            <div class="deadline-status">
-                                <span class="status-indicator status-expired"></span>
-                                TENDER DITUTUP
-                            </div>
-                        </div>
-                        <div class="countdown-container">
-                            <div class="text-center py-3">
-                                <i class="fas fa-ban fa-3x text-muted mb-3"></i>
-                                <h5 class="text-muted">Deadline Berakhir</h5>
-                                <p class="text-muted mb-0">Tender telah ditutup pada:</p>
-                                <p class="deadline-date mb-0"><?= date('d/m/Y H:i', strtotime($tender->submission_deadline)) ?></p>
-                            </div>
-                        </div>
-                    `;
-                    deadlineCard.className = 'deadline-card deadline-expired';
-                    
-                    // Stop the countdown
-                    clearInterval(countdownInterval);
+                    // Deadline expired - reload page to show expired state
+                    window.location.reload();
                 }
             <?php endif; ?>
         }
 
         // Update every second
-        var countdownInterval = setInterval(updateCountdown, 1000);
-        updateCountdown();
-
-        // Progress bar animation on load
-        document.addEventListener('DOMContentLoaded', function() {
-            const progressBars = document.querySelectorAll('.progress-fill');
-            progressBars.forEach(bar => {
-                const width = bar.style.width;
-                bar.style.width = '0%';
-                setTimeout(() => {
-                    bar.style.width = width;
-                }, 500);
-            });
-        });
+        <?php if ($tender->submission_deadline && $show_countdown): ?>
+            var countdownInterval = setInterval(updateCountdown, 1000);
+            updateCountdown();
+        <?php endif; ?>
 
         // Share function
         function shareThis() {
             if (navigator.share) {
                 navigator.share({
-                    title: '<?= $tender->title ?>',
-                    text: 'Tender: <?= $tender->tender_number ?> - <?= $tender->title ?>',
+                    title: '<?= addslashes($tender->title) ?>',
+                    text: 'Tender: <?= addslashes($tender->tender_number) ?> - <?= addslashes($tender->title) ?>',
                     url: window.location.href
                 });
             } else {
                 // Fallback - copy to clipboard
-                var tempInput = document.createElement('input');
-                tempInput.value = window.location.href;
-                document.body.appendChild(tempInput);
-                tempInput.select();
-                document.execCommand('copy');
-                document.body.removeChild(tempInput);
-
-                alert('Link tender telah disalin ke clipboard!');
+                navigator.clipboard.writeText(window.location.href).then(function() {
+                    alert('Link tender telah disalin ke clipboard!');
+                }, function() {
+                    // Fallback for older browsers
+                    var tempInput = document.createElement('input');
+                    tempInput.value = window.location.href;
+                    document.body.appendChild(tempInput);
+                    tempInput.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(tempInput);
+                    alert('Link tender telah disalin ke clipboard!');
+                });
             }
         }
 
-        // Print styles
-        var printStyles = `
-            <style media="print">
-                .navbar, footer, .btn, .alert { display: none !important; }
-                .card { border: 1px solid #000 !important; page-break-inside: avoid; }
-                .tender-header { background: #f8f9fa !important; color: #000 !important; }
-                body { font-size: 12px; }
-                h1, h2, h3, h4, h5, h6 { font-size: 14px; font-weight: bold; }
-            </style>
-        `;
-        document.head.insertAdjacentHTML('beforeend', printStyles);
-
-        // Highlight search terms if coming from search
-        var urlParams = new URLSearchParams(window.location.search);
-        var searchTerm = urlParams.get('highlight');
-        if (searchTerm) {
-            var content = document.body.innerHTML;
-            var highlighted = content.replace(
-                new RegExp(searchTerm, 'gi'),
-                '<mark>$&</mark>'
-            );
-            document.body.innerHTML = highlighted;
-        }
-
-        // Document download tracking
-        $('a[href*="download"]').on('click', function() {
-            var docName = $(this).closest('.document-item').find('h6').text().trim();
-            console.log('Document downloaded: ' + docName);
+        // Smooth scrolling for internal links
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add any initialization code here
+            console.log('Tender detail page loaded');
         });
 
-        // Auto-refresh for deadline updates (every 5 minutes)
-        setInterval(function() {
-            <?php if ($tender->submission_deadline && $remaining_time > 0 && $remaining_time < 86400): ?>
+        // Auto-refresh for deadline updates (every 5 minutes for urgent deadlines)
+        <?php if ($tender->submission_deadline && isset($remaining) && $remaining > 0 && $remaining < 86400): ?>
+            setInterval(function() {
                 window.location.reload();
-            <?php endif; ?>
-        }, 300000);
+            }, 300000);
+        <?php endif; ?>
     </script>
 </body>
-
 </html>

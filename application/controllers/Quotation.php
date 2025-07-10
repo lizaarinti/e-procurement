@@ -13,6 +13,7 @@ class Quotation extends CI_Controller
         $this->load->model('M_Quotation');
         $this->load->model('M_tender');
         $this->load->model('M_vendor');
+        $this->load->model('M_evaluation');
         $this->load->model('App');
     }
 
@@ -134,7 +135,7 @@ class Quotation extends CI_Controller
         //     return;
         // }
 
-        $quotation = $this->M_Quotation->get_quotation_detail($id_quotation);
+        $quotation = $this->M_Quotation->get_quotation_with_items_for_evaluation($id_quotation);
         
         if (!$quotation) {
             show_404();
@@ -159,13 +160,102 @@ class Quotation extends CI_Controller
             $data['quotation'] = $quotation;
             $data['quotation_items'] = $this->M_Quotation->get_quotation_items($id_quotation);
             $data['tender_info'] = $this->M_tender->get_by_id($quotation->id_tender);
+            
+            // Calculate dynamic scores exactly like tender evaluation
+            $this->load->model('M_evaluation');
+            $all_quotations = $this->M_Quotation->get_quotations_for_evaluation($quotation->id_tender);
+            
+            // Use same calculations as tender_evaluation/detail
+            $data['technical_score'] = $this->M_evaluation->calculate_technical_score($quotation);
+            $data['financial_score'] = $this->M_evaluation->calculate_financial_score($quotation, $all_quotations);
+            $data['vendor_score'] = $this->M_evaluation->calculate_vendor_score($quotation);
+            $data['total_score'] = $this->M_evaluation->calculate_total_score($quotation, $all_quotations);
+            
+            // Always save the latest calculated scores to keep database updated
+            $this->save_calculated_scores($quotation->id_quotation, 
+                $data['technical_score'], 
+                $data['financial_score'], 
+                $data['vendor_score']);
+
+            // Auto-check and update tender evaluation status
+            $this->M_evaluation->check_and_update_tender_evaluation_status($quotation->id_tender);
 
             $this->template->load('templates/master', 'admin/Quotation/detail_quotation', $data);
         }
     }
 
     /**
-     * Evaluate Quotation - Set scores
+     * Auto-Evaluate Quotation - Calculate scores automatically
+     */
+    public function auto_evaluate()
+    {
+        if (!$this->input->is_ajax_request()) {
+            show_404();
+            return;
+        }
+
+        $id_quotation = $this->input->post('id_quotation');
+        
+        if (!$id_quotation) {
+            echo json_encode(array(
+                'status' => 'error',
+                'message' => 'ID Quotation tidak valid'
+            ));
+            return;
+        }
+
+        try {
+            // Get quotation with complete info
+            $quotation = $this->M_Quotation->get_quotation_detail($id_quotation);
+            if (!$quotation) {
+                throw new Exception('Quotation tidak ditemukan');
+            }
+
+            // Get all quotations for comparison (needed for financial scoring)
+            $all_quotations = $this->M_Quotation->get_quotations_for_evaluation($quotation->id_tender);
+
+            // Calculate scores automatically
+            $technical_score = $this->M_evaluation->calculate_technical_score($quotation);
+            $financial_score = $this->M_evaluation->calculate_financial_score($quotation, $all_quotations);
+            $vendor_score = $this->M_evaluation->calculate_vendor_score($quotation);
+            $total_score = $this->M_evaluation->calculate_total_score($quotation, $all_quotations);
+
+            // Update quotation with calculated scores
+            $update_data = array(
+                'technical_score' => round($technical_score, 2),
+                'financial_score' => round($financial_score, 2),
+                'total_score' => round($total_score, 2),
+                'evaluation_notes' => 'Auto-generated evaluation based on system criteria',
+                'evaluated_at' => date('Y-m-d H:i:s')
+            );
+
+            $result = $this->M_Quotation->update_quotation($id_quotation, $update_data);
+
+            if ($result) {
+                echo json_encode(array(
+                    'status' => 'success',
+                    'message' => 'Evaluasi otomatis berhasil dilakukan',
+                    'data' => array(
+                        'technical_score' => round($technical_score, 2),
+                        'financial_score' => round($financial_score, 2),
+                        'vendor_score' => round($vendor_score, 2),
+                        'total_score' => round($total_score, 2)
+                    )
+                ));
+            } else {
+                throw new Exception('Gagal menyimpan hasil evaluasi');
+            }
+
+        } catch (Exception $e) {
+            echo json_encode(array(
+                'status' => 'error',
+                'message' => 'Error: ' . $e->getMessage()
+            ));
+        }
+    }
+
+    /**
+     * Evaluate Quotation - Set scores manually (kept for backward compatibility)
      */
     public function evaluate()
     {
@@ -216,40 +306,6 @@ class Quotation extends CI_Controller
         }
     }
 
-    /**
-     * Set Winner - Mark quotation as winner
-     */
-    public function set_winner()
-    {
-        if (!$this->input->is_ajax_request()) {
-            show_404();
-            return;
-        }
-
-        $id_quotation = $this->input->post('id_quotation');
-        
-        if (!$id_quotation) {
-            echo json_encode(array(
-                'status' => 'error',
-                'message' => 'ID Quotation tidak valid'
-            ));
-            return;
-        }
-
-        $result = $this->M_Quotation->set_as_winner($id_quotation);
-
-        if ($result) {
-            echo json_encode(array(
-                'status' => 'success',
-                'message' => 'Quotation berhasil ditetapkan sebagai pemenang'
-            ));
-        } else {
-            echo json_encode(array(
-                'status' => 'error',
-                'message' => 'Gagal menetapkan pemenang'
-            ));
-        }
-    }
 
     /**
      * Export quotation data to Excel
@@ -358,6 +414,124 @@ class Quotation extends CI_Controller
                 return '<span class="badge badge-danger">Rejected</span>';
             default:
                 return '<span class="badge badge-light">Unknown</span>';
+        }
+    }
+
+    /**
+     * Save calculated scores to database
+     */
+    private function save_calculated_scores($id_quotation, $technical_score, $financial_score, $vendor_score)
+    {
+        $data = array(
+            'technical_score' => round($technical_score, 2),
+            'financial_score' => round($financial_score, 2),
+            'vendor_score' => round($vendor_score, 2),
+            'total_score' => round(($technical_score * 0.45) + ($financial_score * 0.35) + ($vendor_score * 0.20), 2),
+            'evaluation_date' => date('Y-m-d H:i:s')
+        );
+
+        $this->db->where('id_quotation', $id_quotation);
+        $this->db->update('vendor_quotation', $data);
+        
+        return $this->db->affected_rows() > 0;
+    }
+
+    /**
+     * Create PO from winning quotation
+     */
+    public function create_po_from_quotation($id_quotation = null)
+    {
+        header('Content-Type: application/json');
+        
+        try {
+            if (!$id_quotation) {
+                $id_quotation = $this->input->post('id_quotation');
+            }
+
+            if (!$id_quotation) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Quotation ID is required'
+                ]);
+                return;
+            }
+
+            // Check if quotation exists and is winner
+            $this->db->select('vq.*, t.title as tender_title, v.company_name');
+            $this->db->from('vendor_quotation vq');
+            $this->db->join('tender t', 't.id_tender = vq.id_tender');
+            $this->db->join('vendor v', 'v.id_vendor = vq.id_vendor');
+            $this->db->where('vq.id_quotation', $id_quotation);
+            $this->db->where('vq.status', 'won');
+            $quotation = $this->db->get()->row();
+
+            if (!$quotation) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Quotation not found or not marked as winner'
+                ]);
+                return;
+            }
+
+            // Check if PO already exists for this quotation
+            $this->db->select('id_po, po_number');
+            $this->db->from('purchase_orders');
+            $this->db->where('id_quotation', $id_quotation);
+            $existing_po = $this->db->get()->row();
+
+            if ($existing_po) {
+                echo json_encode([
+                    'status' => 'warning',
+                    'message' => 'Purchase Order already exists for this quotation',
+                    'po_id' => $existing_po->id_po,
+                    'po_number' => $existing_po->po_number,
+                    'redirect_url' => base_url('purchase_order/detail/' . $existing_po->id_po)
+                ]);
+                return;
+            }
+
+            // Load PO model and create PO
+            $this->load->model('M_PurchaseOrder', 'po');
+            $created_by = $this->session->userdata('user_id');
+            $po_id = $this->po->create_from_quotation($id_quotation, $created_by);
+
+            if ($po_id) {
+                // Update tender status to indicate PO created
+                $this->db->where('id_tender', $quotation->id_tender);
+                $this->db->update('tender', [
+                    'po_created' => 1, 
+                    'po_created_date' => date('Y-m-d H:i:s'),
+                    'updated_at' => date('Y-m-d H:i:s')
+                ]);
+
+                // Get PO number for response
+                $this->db->select('po_number');
+                $this->db->from('purchase_orders');
+                $this->db->where('id_po', $po_id);
+                $po = $this->db->get()->row();
+
+                echo json_encode([
+                    'status' => 'success',
+                    'message' => 'Purchase Order created successfully',
+                    'po_id' => $po_id,
+                    'po_number' => $po ? $po->po_number : 'PO-' . $po_id,
+                    'tender_title' => $quotation->tender_title,
+                    'vendor_name' => $quotation->company_name,
+                    'redirect_url' => base_url('purchase_order/detail/' . $po_id)
+                ]);
+            } else {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Failed to create Purchase Order'
+                ]);
+            }
+
+        } catch (Exception $e) {
+            log_message('error', 'Create PO from quotation error: ' . $e->getMessage());
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'System error: ' . $e->getMessage()
+            ]);
         }
     }
 }
