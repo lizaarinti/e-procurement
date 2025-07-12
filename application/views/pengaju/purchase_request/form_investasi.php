@@ -315,18 +315,19 @@
                                             <div class="col-md-12">
                                                 <div class="form-group">
                                                     <label>PR Number</label>
-                                                    <input type="text" name="pr_number" class="form-control" placeholder="PR Number">
+                                                    <input type="text" name="pr_number" class="form-control" placeholder="PR Number" readonly style="background-color: #f8f9fa; cursor: not-allowed;">
                                                 </div>
                                             </div>
                                             <div class="col-md-12">
                                                 <div class="form-group">
                                                     <label>Jenis Pengadaan</label>
-                                                    <select class="form-control" id="jenis_pengadaan" name="jenis_pengadaan">
+                                                    <select class="form-control" id="jenis_pengadaan_display" disabled style="background-color: #f8f9fa; cursor: not-allowed;">
                                                         <option default>--- Pilih ---</option>
                                                         <option value="barang">Barang</option>
                                                         <option value="jasa_konsultasi">Jasa Konsultasi</option>
                                                         <option value="jasa_kontruksi">Jasa Konstruksi</option>
                                                     </select>
+                                                    <input type="hidden" name="jenis_pengadaan" id="jenis_pengadaan_hidden">
                                                 </div>
                                             </div>
 

@@ -1066,4 +1066,61 @@ class Purchase_request_investasi extends CI_Controller
             ]);
         }
     }
+
+    /**
+     * Get Purchase Request data for auto-filling form
+     */
+    public function get_pr_data()
+    {
+        try {
+            $id_encrypted = $this->input->post('id_pengajuan_pembelian_investasi');
+            
+            if (empty($id_encrypted)) {
+                echo json_encode([
+                    'status' => false,
+                    'message' => 'ID pengajuan pembelian investasi tidak ditemukan'
+                ]);
+                return;
+            }
+
+            $id_pr_investasi = decrypt_url($id_encrypted);
+            
+            if (!$id_pr_investasi) {
+                echo json_encode([
+                    'status' => false,
+                    'message' => 'ID tidak valid'
+                ]);
+                return;
+            }
+
+            // Get PR data from pengajuan_pembelian_investasi table
+            $this->db->select('pr_number, jenis_pengadaan');
+            $this->db->from('pengajuan_pembelian_investasi');
+            $this->db->where('id_pengajuan_pembelian_investasi', $id_pr_investasi);
+            $pr_data = $this->db->get()->row();
+
+            if (!$pr_data) {
+                echo json_encode([
+                    'status' => false,
+                    'message' => 'Data Purchase Request tidak ditemukan'
+                ]);
+                return;
+            }
+
+            echo json_encode([
+                'status' => true,
+                'data' => [
+                    'pr_number' => $pr_data->pr_number,
+                    'jenis_pengadaan' => $pr_data->jenis_pengadaan
+                ]
+            ]);
+
+        } catch (Exception $e) {
+            log_message('error', 'Error in get_pr_data: ' . $e->getMessage());
+            echo json_encode([
+                'status' => false,
+                'message' => 'Terjadi kesalahan sistem: ' . $e->getMessage()
+            ]);
+        }
+    }
 }

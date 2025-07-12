@@ -21,14 +21,15 @@
     
     <style>
         :root {
-            --primary-color: #3b82f6;
-            --primary-dark: #1e40af;
-            --secondary-color: #64748b;
-            --accent-color: #f59e0b;
-            --success-color: #10b981;
+            --primary-color: #0D4D8B;
+            --primary-dark: #094069;
+            --primary-light: #8FC640;
+            --secondary-color: #2D2926;
+            --accent-color: #8FC640;
+            --success-color: #8FC640;
             --warning-color: #f59e0b;
             --danger-color: #ef4444;
-            --dark-color: #1e293b;
+            --dark-color: #2D2926;
             --light-color: #f8fafc;
             --border-radius: 12px;
             --box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
@@ -45,7 +46,7 @@
             font-family: 'Inter', sans-serif;
             line-height: 1.6;
             color: var(--dark-color);
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #0D4D8B;
             min-height: 100vh;
         }
 
@@ -57,7 +58,7 @@
             left: 0;
             right: 0;
             bottom: 0;
-            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="1" fill="white" opacity="0.1"/><circle cx="80" cy="80" r="1" fill="white" opacity="0.1"/><circle cx="40" cy="60" r="1" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="1" fill="%230D4D8B" opacity="0.1"/><circle cx="80" cy="80" r="1" fill="%230D4D8B" opacity="0.1"/><circle cx="40" cy="60" r="1" fill="%230D4D8B" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
             pointer-events: none;
             z-index: 1;
         }
@@ -72,24 +73,24 @@
             padding: 2rem 0;
         }
 
-        /* Registration Card */
-        .registration-card {
-            background: white;
-            border-radius: var(--border-radius);
-            box-shadow: var(--box-shadow-lg);
-            overflow: hidden;
-            margin: 2rem auto;
-            max-width: 900px;
-            width: 100%;
-        }
 
         /* Header */
         .registration-header {
-            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
-            color: white;
+            background: white;
+            color: #2D2926;
             padding: 2rem;
             text-align: center;
             position: relative;
+        }
+
+        .registration-header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 2rem;
+            right: 2rem;
+            height: 2px;
+            background: #0D4D8B;
         }
 
         .registration-header::before {
@@ -99,7 +100,7 @@
             left: 0;
             right: 0;
             bottom: 0;
-            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23dots)"/></svg>');
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="%230D4D8B" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23dots)"/></svg>');
             pointer-events: none;
         }
 
@@ -112,12 +113,14 @@
             font-size: 2rem;
             font-weight: 700;
             margin-bottom: 0.5rem;
+            color: #2D2926;
         }
 
         .registration-subtitle {
             font-size: 1.1rem;
             opacity: 0.9;
             margin-bottom: 0;
+            color: #2D2926;
         }
 
         /* Progress Steps */
@@ -133,20 +136,34 @@
             align-items: center;
             gap: 0.5rem;
             padding: 0.5rem 1rem;
-            background: rgba(255, 255, 255, 0.1);
+            background: rgba(45, 41, 38, 0.1);
             border-radius: 20px;
             font-size: 0.875rem;
             transition: all 0.3s ease;
+            color: #2D2926;
         }
 
         .step.active {
-            background: rgba(255, 255, 255, 0.2);
+            background: rgba(45, 41, 38, 0.2);
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            font-weight: 600;
         }
 
         /* Form Body */
         .registration-body {
             padding: 2rem;
+        }
+
+
+        /* Registration Card */
+        .registration-card {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow-lg);
+            overflow: hidden;
+            margin: 2rem auto;
+            max-width: 900px;
+            width: 100%;
         }
 
         /* Section Headers */
@@ -156,13 +173,13 @@
             gap: 0.75rem;
             margin-bottom: 1.5rem;
             padding-bottom: 0.75rem;
-            border-bottom: 2px solid #f1f5f9;
+            border-bottom: 2px solid rgba(45, 41, 38, 0.2);
         }
 
         .section-icon {
             width: 40px;
             height: 40px;
-            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            background: var(--primary-color);
             border-radius: 8px;
             display: flex;
             align-items: center;
@@ -174,7 +191,7 @@
         .section-title {
             font-size: 1.25rem;
             font-weight: 600;
-            color: var(--dark-color);
+            color: #2D2926;
             margin: 0;
         }
 
@@ -185,7 +202,7 @@
 
         .form-label-modern {
             font-weight: 500;
-            color: var(--dark-color);
+            color: #2D2926;
             margin-bottom: 0.5rem;
             display: block;
             font-size: 0.875rem;
@@ -204,7 +221,7 @@
 
         .form-control-modern:focus {
             border-color: var(--primary-color);
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+            box-shadow: 0 0 0 3px rgba(13, 77, 139, 0.1);
             outline: none;
         }
 
@@ -251,12 +268,12 @@
 
         .file-upload-label:hover {
             border-color: var(--primary-color);
-            background: rgba(59, 130, 246, 0.05);
+            background: rgba(13, 77, 139, 0.05);
         }
 
         .file-upload-label.has-file {
             border-color: var(--success-color);
-            background: rgba(16, 185, 129, 0.05);
+            background: rgba(143, 198, 64, 0.05);
             border-style: solid;
         }
 
@@ -307,7 +324,7 @@
 
         .checkbox-label {
             font-size: 0.875rem;
-            color: var(--dark-color);
+            color: #2D2926;
             cursor: pointer;
             line-height: 1.4;
         }
@@ -335,7 +352,7 @@
         .btn-primary-modern:hover {
             background: var(--primary-dark);
             transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+            box-shadow: 0 4px 12px rgba(13, 77, 139, 0.3);
             color: white;
         }
 
@@ -348,7 +365,7 @@
         .btn-outline-modern:hover {
             border-color: var(--primary-color);
             color: var(--primary-color);
-            background: rgba(59, 130, 246, 0.05);
+            background: rgba(13, 77, 139, 0.05);
         }
 
         .btn-lg-modern {
@@ -386,13 +403,13 @@
         }
 
         .modal-modern .modal-header {
-            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            background: var(--primary-color);
             color: white;
             border-radius: var(--border-radius) var(--border-radius) 0 0;
         }
 
         .modal-success .modal-header {
-            background: linear-gradient(135deg, var(--success-color), #059669);
+            background: var(--success-color);
         }
 
         .modal-modern .modal-body {
@@ -404,7 +421,7 @@
             display: inline-block;
             width: 24px;
             height: 24px;
-            border: 3px solid rgba(59, 130, 246, 0.3);
+            border: 3px solid rgba(13, 77, 139, 0.3);
             border-radius: 50%;
             border-top-color: var(--primary-color);
             animation: spin 1s ease-in-out infinite;
@@ -508,7 +525,7 @@
                 <!-- Header -->
                 <div class="registration-header">
                     <div class="content">
-                        <h1 class="registration-title text-white">
+                        <h1 class="registration-title">
                             <i class="fas fa-building mr-3"></i>
                             Registrasi Vendor
                         </h1>
@@ -755,7 +772,7 @@
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">
+                    <h5 class="modal-title text-white">
                         <i class="fas fa-file-contract mr-2"></i>
                         Syarat dan Ketentuan
                     </h5>

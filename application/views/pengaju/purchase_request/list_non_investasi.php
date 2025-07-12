@@ -274,49 +274,7 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
   </div>
 </div>
 
-<!-- Generate Public Tender Modal -->
-<div class="modal fade" id="generateTenderModal" tabindex="-1" role="dialog" aria-labelledby="generateTenderModalLabel" aria-hidden="true">
-  <div class="modal-dialog" role="document">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="generateTenderModalLabel">
-          <i class="fa fa-bullhorn"></i> Generate Public Tender
-        </h5>
-        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-          <span aria-hidden="true">&times;</span>
-        </button>
-      </div>
-      <div class="modal-body">
-        <div class="alert alert-info">
-          <i class="fa fa-info-circle"></i>
-          <strong>Konfirmasi Generate Public Tender</strong>
-        </div>
-        <p>Apakah Anda yakin ingin generate <strong>Public Tender</strong> dari PR Investasi ini?</p>
-        <div class="row">
-          <div class="col-md-12">
-            <div class="alert alert-warning">
-              <h6><i class="fa fa-exclamation-triangle"></i> Informasi Penting:</h6>
-              <ul class="mb-0">
-                <li>Public tender akan otomatis dibuat dan dipublikasi</li>
-                <li>Deadline submission: <strong>30 hari</strong> dari sekarang</li>
-                <li>Deadline evaluation: <strong>37 hari</strong> dari sekarang</li>
-                <li>Tender akan langsung tersedia untuk vendor</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-dismiss="modal">
-          <i class="fa fa-times"></i> Batal
-        </button>
-        <button type="button" class="btn btn-success" id="confirmGenerateTender">
-          <i class="fa fa-bullhorn"></i> Generate Public Tender
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
+<!-- Old modal removed - now using enhanced modal from list_investasi.php -->
 
 </div>
 </div>

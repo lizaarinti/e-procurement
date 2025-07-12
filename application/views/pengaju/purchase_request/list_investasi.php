@@ -296,6 +296,36 @@
     function show_keekonomian_modal(id_encrypted) {
         $('[name="id_pengajuan_pembelian_investasi"]').val(id_encrypted);
         $('[name="id_pengajuan_pembelian_investasi_keekonomian"]').val(id_encrypted);
+        
+        // Auto-fill PR Number and Jenis Pengadaan
+        $.ajax({
+            url: base_url + "Purchase_request_investasi/get_pr_data",
+            type: "POST",
+            data: {
+                id_pengajuan_pembelian_investasi: id_encrypted
+            },
+            dataType: "json",
+            success: function(response) {
+                if (response.status) {
+                    // Auto-fill the PR Number field
+                    $('input[name="pr_number"]').val(response.data.pr_number);
+                    
+                    // Auto-fill the Jenis Pengadaan dropdown (display)
+                    $('#jenis_pengadaan_display').val(response.data.jenis_pengadaan);
+                    
+                    // Auto-fill the hidden field for form submission
+                    $('#jenis_pengadaan_hidden').val(response.data.jenis_pengadaan);
+                    
+                    console.log('PR data auto-filled:', response.data);
+                } else {
+                    console.log('Failed to get PR data:', response.message);
+                }
+            },
+            error: function(xhr, status, error) {
+                console.log('Error getting PR data:', error);
+            }
+        });
+
         $('#modal_form_keekonomian').modal('show');
 
         // Destroy existing table jika ada
@@ -651,7 +681,8 @@
                 $('#non_investasi_jabatan_pemohon').text(data.non_investasi_jabatan_pemohon);
                 $('#non_investasi_jabatan_penyetuju').text(data.non_investasi_jabatan_penyetuju);
 
-                $('#table_non_investasi_items tbody').empty();
+                // Clear the correct table before populating
+                $('#table_detail_investasi_items tbody').empty();
                 if (data.items && data.items.length > 0) {
                     data.items.forEach(function(item) {
                         $('#table_detail_investasi_items tbody').append(`
@@ -668,7 +699,7 @@
                         `);
                     });
                 } else {
-                    $('#table_detail_investasi_items tbody').append('<tr><td colspan="5" class="text-center">Tidak ada item</td></tr>');
+                    $('#table_detail_investasi_items tbody').append('<tr><td colspan="8" class="text-center">Tidak ada item</td></tr>');
                 }
 
                 $('#detail_investasi_rekanan').empty();
@@ -843,6 +874,11 @@
 
     // Modal confirmation handler
     $(document).ready(function() {
+        // Enable/disable button based on checkbox
+        $('#agreeTerms').change(function() {
+            $('#confirmGenerateTender').prop('disabled', !this.checked);
+        });
+
         $('#confirmGenerateTender').click(function() {
             if (currentPrInvestasiId) {
                 var $button = $(this);
@@ -892,7 +928,7 @@
                         });
                     },
                     complete: function() {
-                        $button.prop('disabled', false).html('<i class="fa fa-bullhorn"></i> Generate Public Tender');
+                        $button.prop('disabled', false).html('<i class="fa fa-bullhorn "></i> Generate Public Tender');
                         currentPrInvestasiId = null;
                     }
                 });
@@ -902,7 +938,119 @@
         // Reset modal when closed
         $('#generateTenderModal').on('hidden.bs.modal', function() {
             currentPrInvestasiId = null;
-            $('#confirmGenerateTender').prop('disabled', false).html('<i class="fa fa-bullhorn"></i> Generate Public Tender');
+            $('#confirmGenerateTender').html('<i class="fa fa-bullhorn"></i> Generate Public Tender');
+            $('#agreeTerms').prop('checked', false);
+            $('#confirmGenerateTender').prop('disabled', true);
         });
     });
 </script>
+
+<!-- Enhanced Generate Public Tender Modal with Terms & Conditions -->
+<div class="modal fade" id="generateTenderModal" tabindex="-1" role="dialog" aria-labelledby="generateTenderModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header" style="background: #0D4D8B; color: white;">
+        <h5 class="modal-title text-white" id="generateTenderModalLabel">
+          <i class="fa fa-bullhorn"></i> Generate Public Tender
+        </h5>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <!-- Confirmation Section -->
+        <div class="alert alert-info mb-4">
+          <i class="fa fa-info-circle"></i>
+          <strong>Konfirmasi Generate Public Tender</strong>
+        </div>
+        <p class="mb-3">Apakah Anda yakin ingin generate <strong>Public Tender</strong> dari PR Investasi ini?</p>
+        
+        <!-- Important Information -->
+        <div class="alert alert-warning mb-4">
+          <h6><i class="fa fa-exclamation-triangle"></i> Informasi Penting:</h6>
+          <ul class="mb-0">
+            <li>Public tender akan otomatis dibuat dan dipublikasi</li>
+            <li>Deadline submission: <strong>30 hari</strong> dari sekarang</li>
+            <li>Deadline evaluation: <strong>37 hari</strong> dari sekarang</li>
+            <li>Tender akan langsung tersedia untuk vendor</li>
+          </ul>
+        </div>
+
+        <!-- Terms and Conditions Section -->
+        <div class="card border-primary">
+          <div class="card-header bg-primary text-white">
+            <h6 class="mb-0 text-white"><i class="fa fa-file-contract"></i> Syarat dan Ketentuan</h6>
+          </div>
+          <div class="card-body" style="max-height: 250px; overflow-y: auto;">
+            <div class="terms-content">
+              <h6 class="text-primary"><i class="fa fa-gavel"></i> 1. Persyaratan Umum</h6>
+              <ul class="small">
+                <li>Tender yang dibuat akan mengikuti regulasi procurement yang berlaku</li>
+                <li>Seluruh vendor yang terdaftar dan terverifikasi dapat mengikuti tender ini</li>
+                <li>Proses evaluasi akan dilakukan secara transparan dan objektif</li>
+              </ul>
+
+              <h6 class="text-primary"><i class="fa fa-clock"></i> 2. Timeline Tender</h6>
+              <ul class="small">
+                <li>Periode submission: 30 hari kalender dari publikasi</li>
+                <li>Periode evaluasi: 7 hari kerja setelah deadline submission</li>
+                <li>Pengumuman pemenang: maksimal 3 hari kerja setelah evaluasi selesai</li>
+                <li>Tidak ada perpanjangan deadline kecuali dalam kondisi force majeure</li>
+              </ul>
+
+              <h6 class="text-primary"><i class="fa fa-users"></i> 3. Kewajiban Vendor</h6>
+              <ul class="small">
+                <li>Menyediakan proposal teknis dan finansial yang lengkap</li>
+                <li>Memenuhi semua persyaratan teknis yang ditetapkan</li>
+                <li>Menyertakan dokumen kualifikasi perusahaan yang valid</li>
+                <li>Tidak melakukan praktik kolusi, korupsi, atau nepotisme</li>
+              </ul>
+
+              <h6 class="text-primary"><i class="fa fa-balance-scale"></i> 4. Kriteria Evaluasi</h6>
+              <ul class="small">
+                <li>Proposal teknis: 60% (spesifikasi, metodologi, timeline)</li>
+                <li>Proposal finansial: 25% (harga, value for money)</li>
+                <li>Kualifikasi perusahaan: 15% (pengalaman, referensi, sertifikasi)</li>
+                <li>Evaluasi dilakukan oleh tim ahli yang independen</li>
+              </ul>
+
+              <h6 class="text-primary"><i class="fa fa-shield-alt"></i> 5. Kerahasiaan dan Keamanan</h6>
+              <ul class="small">
+                <li>Seluruh informasi tender bersifat rahasia hingga pengumuman resmi</li>
+                <li>Vendor dilarang berbagi informasi tender dengan pihak ketiga</li>
+                <li>Pelanggaran kerahasiaan dapat mengakibatkan diskualifikasi</li>
+              </ul>
+
+              <h6 class="text-primary"><i class="fa fa-ban"></i> 6. Pembatalan Tender</h6>
+              <ul class="small">
+                <li>Perusahaan berhak membatalkan tender jika diperlukan</li>
+                <li>Pembatalan akan dikomunikasikan kepada semua vendor peserta</li>
+                <li>Tidak ada kompensasi untuk vendor jika tender dibatalkan</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Agreement Checkbox -->
+        <div class="mt-3">
+          <div class="custom-control custom-checkbox">
+            <input type="checkbox" class="custom-control-input" id="agreeTerms">
+            <label class="custom-control-label" for="agreeTerms">
+              <strong>Saya telah membaca dan menyetujui semua syarat dan ketentuan di atas</strong>
+              <span class="text-danger">*</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">
+          <i class="fa fa-times"></i> Batal
+        </button>
+        <button type="button" class="btn btn-success" id="confirmGenerateTender" disabled>
+          <i class="fa fa-bullhorn"></i> Generate Public Tender
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
