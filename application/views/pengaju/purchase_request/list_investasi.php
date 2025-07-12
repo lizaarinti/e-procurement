@@ -74,6 +74,10 @@
                     columnDefs: [{
                         targets: 0,
                         orderable: false
+                    }, {
+                        // Center align action columns (Aksi, TTD, Detail, Generate Tender, Review)
+                        targets: [1, 2, 3], 
+                        className: "text-center"
                     }]
                 });
             }

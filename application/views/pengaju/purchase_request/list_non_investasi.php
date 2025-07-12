@@ -27,7 +27,7 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
 
       <!-- Tombol -->
       <div>
-        <?php if (! in_array($role, [4, 6, 7])): ?>
+        <?php if (! in_array($role, [1, 4, 6, 7])): ?>
           <div class="btn-group">
             <button type="button" class="btn btn-success btn-sm" onclick="add('investasi')">
               <i class="fe-plus-square"></i> Tambah PR Investasi
@@ -287,6 +287,29 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
   var table;
   var base_url = '<?php echo base_url(); ?>';
 
+  // Custom CSS for aligning action buttons
+  $('<style>')
+    .prop('type', 'text/css')
+    .html(`
+      #table_non_investasi td:nth-child(2) {
+        vertical-align: middle !important;
+        white-space: nowrap !important;
+      }
+      #table_non_investasi .btn,
+      #table_non_investasi .btn-xs,
+      #table_non_investasi .btn-sm {
+        margin: 0 2px !important;
+        vertical-align: middle !important;
+        display: inline-block !important;
+        height: auto !important;
+        line-height: normal !important;
+      }
+      #table_non_investasi .btn i {
+        vertical-align: middle !important;
+      }
+    `)
+    .appendTo('head');
+
   $(document).ready(function() {
     
     table = $('#table_non_investasi').DataTable({
@@ -300,6 +323,9 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
       "columnDefs": [{
         "targets": [0, 1, 2, 3],
         "orderable": false
+      }, {
+        "targets": [1, 2], // Aksi (column 1) and Detail (column 2) columns
+        "className": "align-middle"
       }],
       "drawCallback": function(settings) {
         // DataTables redraw completed
