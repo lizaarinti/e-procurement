@@ -42,14 +42,17 @@ class Purchase_request extends CI_Controller
 
     public function create_non_investasi()
     {
-
-        $this->data['title'] = 'Form PR - ' . ucfirst($jenis);
-        $this->data['jenis'] = $jenis;
+        $this->data['title'] = 'Form PR - Non Investasi';
         $this->data['app']   = $this->App->aplikasi();
 
-        // Ganti strip ke underscore agar sesuai dengan nama file
-        $view_name = 'form_' . str_replace('-', '_', $jenis);
-        $this->load->view('pengaju/purchase_request/' . $view_name, $this->data);
+        $this->load->view('pengaju/purchase_request/form_non_investasi', $this->data);
+    }
+
+    public function get_next_pr_number()
+    {
+        header('Content-Type: application/json');
+        $pr_number = $this->generate_pr_number();
+        echo json_encode(['pr_number' => $pr_number]);
     }
 
     public function ajax_list()
@@ -187,6 +190,34 @@ class Purchase_request extends CI_Controller
         return $id;
     }
 
+    private function generate_pr_number()
+    {
+        $year = date('Y');
+        $month = date('m');
+        
+        // Format: PR/YYYY/MM/0001
+        $prefix = "PR/{$year}/{$month}/";
+        
+        // Cari PR number terakhir untuk bulan ini
+        $query = "SELECT pr_number FROM pengajuan_pembelian_non_investasi 
+                  WHERE pr_number LIKE '{$prefix}%' 
+                  ORDER BY pr_number DESC LIMIT 1";
+        $result = $this->db->query($query)->row();
+        
+        if ($result) {
+            // Extract nomor urut dari PR number terakhir
+            $last_number = (int) substr($result->pr_number, -4);
+            $new_number = $last_number + 1;
+        } else {
+            $new_number = 1;
+        }
+        
+        // Format dengan 4 digit (padding dengan 0)
+        $pr_number = $prefix . str_pad($new_number, 4, '0', STR_PAD_LEFT);
+        
+        return $pr_number;
+    }
+
     public function insert()
     {
         ini_set('upload_max_filesize', '10M');
@@ -196,6 +227,7 @@ class Purchase_request extends CI_Controller
 
         $post = $this->input->post();
         $id_pengajuan = $this->generate_id_pengajuan_pembelian_non_investasi();
+        $pr_number = $this->generate_pr_number(); // Auto generate PR number
         $file_name = '';
 
         if (!empty($_FILES['berkas_memo']['name'])) {
@@ -232,7 +264,7 @@ class Purchase_request extends CI_Controller
 
         $data = [
             'id_pengajuan_pembelian_non_investasi' => $id_pengajuan,
-            'pr_number'                            => $post['pr_number'] ?? '',
+            'pr_number'                            => $pr_number, // Use auto-generated PR number
             'jenis_pengadaan'                      => $post['jenis_pengadaan'] ?? '',
             'document_date'                        => $post['document_date'] ?? date('Y-m-d'),
             'delivery_date'                        => $post['delivery_date'] ?? date('Y-m-d'),
@@ -424,8 +456,8 @@ class Purchase_request extends CI_Controller
             $total_pengajuan  = $total_pengajuan + 1;
         }
 
+        // Don't update PR number in edit mode - it's auto-generated and should remain unchanged
         $data = [
-            'pr_number'         => str_replace("'", "", $post['pr_number']),
             'document_date'     => str_replace("'", "", $post['document_date']),
             'delivery_date'     => str_replace("'", "", $post['delivery_date']),
             'no_order'          => str_replace("'", "", $post['no_order']),

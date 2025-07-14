@@ -347,13 +347,71 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
       $('#form_investasi')[0].reset(); // reset form on modals
       $('.form-group').removeClass('has-error'); // clear error class
       $('.help-block').empty(); // clear error string
+      
+      // Auto-generate PR number for investasi when modal opens
+      loadNextPRNumberInvestasi();
+      
       $('#modal_form_investasi').modal('show');
     } else {
       $('#form_non_investasi')[0].reset(); // reset form on modals
       $('.form-group').removeClass('has-error'); // clear error class
       $('.help-block').empty(); // clear error string
+      
+      // Auto-generate PR number when modal opens
+      loadNextPRNumber();
+      
       $('#modal_form_non_investasi').modal('show');
     }
+  }
+
+  // Function to load auto-generated PR number
+  function loadNextPRNumber() {
+    // Show loading placeholder
+    $('#pr_number').attr('placeholder', 'Generating PR Number...');
+    
+    $.ajax({
+      url: base_url + 'Purchase_request/get_next_pr_number',
+      type: 'GET',
+      dataType: 'json',
+      success: function(response) {
+        if (response && response.pr_number) {
+          $('#pr_number').val(response.pr_number);
+          $('#pr_number').attr('placeholder', 'PR Number auto-generated');
+        } else {
+          $('#pr_number').attr('placeholder', 'Error generating PR Number');
+          console.error('Invalid response:', response);
+        }
+      },
+      error: function(xhr, status, error) {
+        $('#pr_number').attr('placeholder', 'Error generating PR Number');
+        console.error('Error loading PR number:', error);
+      }
+    });
+  }
+
+  // Function to load auto-generated PR number for Investasi
+  function loadNextPRNumberInvestasi() {
+    // Show loading placeholder
+    $('#pr_number1').attr('placeholder', 'Generating PR Number...');
+    
+    $.ajax({
+      url: base_url + 'Purchase_request_investasi/get_next_pr_number_investasi',
+      type: 'GET',
+      dataType: 'json',
+      success: function(response) {
+        if (response && response.pr_number) {
+          $('#pr_number1').val(response.pr_number);
+          $('#pr_number1').attr('placeholder', 'PR Number auto-generated');
+        } else {
+          $('#pr_number1').attr('placeholder', 'Error generating PR Number');
+          console.error('Invalid response:', response);
+        }
+      },
+      error: function(xhr, status, error) {
+        $('#pr_number1').attr('placeholder', 'Error generating PR Number');
+        console.error('Error loading PR number investasi:', error);
+      }
+    });
   }
 
 
@@ -531,7 +589,7 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
         // Data utama
         $('[name="id_pengajuan_pembelian_non_investasi"]').val(data.id_pengajuan_pembelian_non_investasi);
         $('[name="id_pengajuan_pembelian_non_investasi"]').val(data.id_pengajuan_pembelian_non_investasi);
-        $('[name="pr_number"]').val(data.pr_number);
+        $('[name="pr_number"]').val(data.pr_number).attr('readonly', true); // Keep readonly in edit mode
         $('[name="jenis_pengadaan"]').val(data.jenis_pengadaan);
         $('[name="document_date"]').val(data.document_date);
         $('[name="delivery_date"]').val(data.delivery_date);
@@ -1518,5 +1576,148 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
   // Ensure proper cleanup
   $('#modalPilihVendor').on('hide.bs.modal', function () {
     console.log('Modal vendor selection closing');
+  });
+
+  // Initialize Select2 for Pegawai dropdowns
+  function initSelect2Pegawai() {
+    // Initialize Select2 for Pemohon
+    $('.select2-pemohon').select2({
+      dropdownParent: $('#modal_form_non_investasi'),
+      placeholder: 'Ketik nama atau NIK pegawai...',
+      allowClear: true,
+      minimumInputLength: 0,
+      ajax: {
+        url: base_url + 'Pegawai/get_pegawai_like',
+        type: 'POST',
+        dataType: 'json',
+        delay: 250,
+        data: function(params) {
+          return {
+            searchTermPegawai: params.term || ''
+          };
+        },
+        processResults: function(data) {
+          console.log('Pegawai API Response:', data); // Debug log
+          if (data && Array.isArray(data)) {
+            return {
+              results: data
+            };
+          } else {
+            console.error('Invalid data format from Pegawai API:', data);
+            return {
+              results: []
+            };
+          }
+        },
+        error: function(xhr, status, error) {
+          console.error('AJAX Error:', status, error, xhr.responseText);
+        },
+        cache: true
+      }
+    });
+
+    // Initialize Select2 for Penyetuju
+    $('.select2-penyetuju').select2({
+      dropdownParent: $('#modal_form_non_investasi'),
+      placeholder: 'Ketik nama atau NIK pegawai...',
+      allowClear: true,
+      minimumInputLength: 0,
+      ajax: {
+        url: base_url + 'Pegawai/get_pegawai_like',
+        type: 'POST',
+        dataType: 'json',
+        delay: 250,
+        data: function(params) {
+          return {
+            searchTermPegawai: params.term || ''
+          };
+        },
+        processResults: function(data) {
+          console.log('Pegawai API Response:', data); // Debug log
+          if (data && Array.isArray(data)) {
+            return {
+              results: data
+            };
+          } else {
+            console.error('Invalid data format from Pegawai API:', data);
+            return {
+              results: []
+            };
+          }
+        },
+        error: function(xhr, status, error) {
+          console.error('AJAX Error:', status, error, xhr.responseText);
+        },
+        cache: true
+      }
+    });
+
+    // Handle Pemohon selection change
+    $('#pemohon_nama').on('select2:select', function(e) {
+      var selectedData = e.params.data;
+      var nik = selectedData.id;
+      
+      // Get pegawai details to fill jabatan
+      $.ajax({
+        url: base_url + 'Pegawai/get_pegawai',
+        type: 'POST',
+        data: { nik: nik },
+        dataType: 'json',
+        success: function(response) {
+          if (response && response.fungsi) {
+            $('#jabatan_pemohon').val(response.fungsi);
+          } else {
+            $('#jabatan_pemohon').val('');
+          }
+        },
+        error: function() {
+          $('#jabatan_pemohon').val('');
+        }
+      });
+    });
+
+    // Handle Penyetuju selection change
+    $('#penyetuju_nama').on('select2:select', function(e) {
+      var selectedData = e.params.data;
+      var nik = selectedData.id;
+      
+      // Get pegawai details to fill jabatan
+      $.ajax({
+        url: base_url + 'Pegawai/get_pegawai',
+        type: 'POST',
+        data: { nik: nik },
+        dataType: 'json',
+        success: function(response) {
+          if (response && response.fungsi) {
+            $('#jabatan_penyetuju').val(response.fungsi);
+          } else {
+            $('#jabatan_penyetuju').val('');
+          }
+        },
+        error: function() {
+          $('#jabatan_penyetuju').val('');
+        }
+      });
+    });
+
+    // Clear jabatan when selection is cleared
+    $('#pemohon_nama').on('select2:clear', function() {
+      $('#jabatan_pemohon').val('');
+    });
+
+    $('#penyetuju_nama').on('select2:clear', function() {
+      $('#jabatan_penyetuju').val('');
+    });
+  }
+
+  // Initialize Select2 when modal is shown
+  $('#modal_form_non_investasi').on('shown.bs.modal', function() {
+    initSelect2Pegawai();
+  });
+
+  // Destroy Select2 when modal is hidden to prevent memory leaks
+  $('#modal_form_non_investasi').on('hidden.bs.modal', function() {
+    $('.select2-pemohon').select2('destroy');
+    $('.select2-penyetuju').select2('destroy');
   });
 </script>

@@ -17,7 +17,8 @@
                             <div class="col-md-12">
                                 <div class="form-group">
                                     <label>PR Number</label>
-                                    <input type="text" name="pr_number" class="form-control" placeholder="PR Number">
+                                    <input type="text" id="pr_number" name="pr_number" class="form-control" placeholder="Loading..." readonly>
+                                    <small class="text-muted">PR Number akan digenerate otomatis</small>
                                 </div>
                             </div>
                             <div class="col-md-12">
@@ -49,14 +50,14 @@
                             <div class="col-md-12">
                                 <div class="form-group">
                                     <label>Recepient</label>
-                                    <input type="text" name="recepient" class="form-control" placeholder="Contoh: Pengadaan Sewa Laptop untuk PT. BTM">
+                                    <input type="text" name="recepient" class="form-control" value="PT Bakti Timah Medika" readonly style="background-color: #f8f9fa; cursor: not-allowed;">
                                 </div>
                             </div>
 
                             <div class="col-md-12">
                                 <div class="form-group">
                                     <label>Requisitioner</label>
-                                    <input type="text" name="requisitioner" class="form-control" placeholder="">
+                                    <input type="text" name="requisitioner" class="form-control" value="PT Bakti Timah Medika" readonly style="background-color: #f8f9fa; cursor: not-allowed;">
                                 </div>
                             </div>
 
@@ -108,14 +109,16 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>Pemohon (Nama / NIK)</label>
-                                    <input type="text" name="pemohon_nama" class="form-control" placeholder="Contoh: Eggy Febriano / 123456 ">
+                                    <select name="pemohon_nama" id="pemohon_nama" class="form-control select2-pemohon" style="width: 100%;" required>
+                                        <option value="">-- Pilih Pemohon --</option>
+                                    </select>
                                 </div>
                             </div>
 
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>Pemohon (Jabatan)</label>
-                                    <input type="text" name="jabatan_pemohon" class="form-control" placeholder="Contoh: Mgr IT">
+                                    <input type="text" name="jabatan_pemohon" id="jabatan_pemohon" class="form-control" placeholder="Jabatan akan terisi otomatis" readonly style="background-color: #f8f9fa;">
                                 </div>
                             </div>
 
@@ -123,14 +126,16 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>Penyetuju (Nama / NIK)</label>
-                                    <input type="text" name="penyetuju_nama" class="form-control" placeholder="Contoh: Tommy Firmansyah / 654321 ">
+                                    <select name="penyetuju_nama" id="penyetuju_nama" class="form-control select2-penyetuju" style="width: 100%;" required>
+                                        <option value="">-- Pilih Penyetuju --</option>
+                                    </select>
                                 </div>
                             </div>
 
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>Penyetuju (Jabatan)</label>
-                                    <input type="text" name="jabatan_penyetuju" class="form-control" placeholder="Contoh: Mgr IT">
+                                    <input type="text" name="jabatan_penyetuju" id="jabatan_penyetuju" class="form-control" placeholder="Jabatan akan terisi otomatis" readonly style="background-color: #f8f9fa;">
                                 </div>
                             </div>
 

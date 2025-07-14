@@ -17,7 +17,8 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="pr_number1">PR Number</label>
-                                    <input type="text" name="pr_number" id="pr_number1" class="form-control" placeholder="Masukkan PR Number" required>
+                                    <input type="text" name="pr_number" id="pr_number1" class="form-control" placeholder="Loading..." readonly>
+                                    <small class="text-muted">PR Number akan digenerate otomatis</small>
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -239,6 +240,30 @@
 </div> -->
 
 
+<!-- CSS untuk validasi keekonomian -->
+<style>
+.form-control.is-invalid {
+    border-color: #dc3545;
+}
+
+.form-control.is-valid {
+    border-color: #28a745;
+}
+
+.custom-file-input.is-invalid ~ .custom-file-label {
+    border-color: #dc3545;
+}
+
+.custom-file-input.is-valid ~ .custom-file-label {
+    border-color: #28a745;
+}
+
+#submit_keekonomian_status:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+</style>
+
 <div class="modal fade bs-example-modal-xl" id="modal_form_keekonomian" tabindex="-1" role="dialog" aria-labelledby="modalKeekonomian" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
         <div class="modal-content">
@@ -348,14 +373,14 @@
                                             <div class="col-md-12">
                                                 <div class="form-group">
                                                     <label>Recepient</label>
-                                                    <input type="text" name="recepient" class="form-control" placeholder="Contoh: Pengadaan Sewa Laptop untuk PT. BTM">
+                                                    <input type="text" name="recepient" class="form-control" value="PT Bakti Timah Medika" readonly style="background-color: #f8f9fa; cursor: not-allowed;">
                                                 </div>
                                             </div>
 
                                             <div class="col-md-12">
                                                 <div class="form-group">
                                                     <label>Requisitioner</label>
-                                                    <input type="text" name="requisitioner" class="form-control" placeholder="">
+                                                    <input type="text" name="requisitioner" class="form-control" value="PT Bakti Timah Medika" readonly style="background-color: #f8f9fa; cursor: not-allowed;">
                                                 </div>
                                             </div>
 
@@ -407,14 +432,16 @@
                                             <div class="col-md-6">
                                                 <div class="form-group">
                                                     <label>Pemohon (Nama / NIK)</label>
-                                                    <input type="text" name="pemohon_nama" class="form-control" placeholder="Contoh: Eggy Febriano / 123456 ">
+                                                    <select name="pemohon_nama" id="pemohon_nama_investasi" class="form-control select2-pemohon-investasi" style="width: 100%;" required>
+                                                        <option value="">-- Pilih Pemohon --</option>
+                                                    </select>
                                                 </div>
                                             </div>
 
                                             <div class="col-md-6">
                                                 <div class="form-group">
                                                     <label>Pemohon (Jabatan)</label>
-                                                    <input type="text" name="jabatan_pemohon" class="form-control" placeholder="Contoh: Mgr IT">
+                                                    <input type="text" name="jabatan_pemohon" id="jabatan_pemohon_investasi" class="form-control" placeholder="Jabatan akan terisi otomatis" readonly style="background-color: #f8f9fa;">
                                                 </div>
                                             </div>
 
@@ -422,14 +449,16 @@
                                             <div class="col-md-6">
                                                 <div class="form-group">
                                                     <label>Penyetuju (Nama / NIK)</label>
-                                                    <input type="text" name="penyetuju_nama" class="form-control" placeholder="Contoh: Tommy Firmansyah / 654321 ">
+                                                    <select name="penyetuju_nama" id="penyetuju_nama_investasi" class="form-control select2-penyetuju-investasi" style="width: 100%;" required>
+                                                        <option value="">-- Pilih Penyetuju --</option>
+                                                    </select>
                                                 </div>
                                             </div>
 
                                             <div class="col-md-6">
                                                 <div class="form-group">
                                                     <label>Penyetuju (Jabatan)</label>
-                                                    <input type="text" name="jabatan_penyetuju" class="form-control" placeholder="Contoh: Mgr IT">
+                                                    <input type="text" name="jabatan_penyetuju" id="jabatan_penyetuju_investasi" class="form-control" placeholder="Jabatan akan terisi otomatis" readonly style="background-color: #f8f9fa;">
                                                 </div>
                                             </div>
 
@@ -525,11 +554,12 @@
                 </div>
             </div>
             <div class="modal-footer">
-
-                <button type="button" id="submit_keekonomian_status" id="submit_keekonomian_status" class="btn btn-info waves-effect waves-light" onclick="submit_keekonomian_status()">
+                <button type="button" id="submit_keekonomian_status" class="btn btn-info" onclick="submit_keekonomian_status()" disabled>
                     Submit
                 </button>
-                <button type="button" class="btn btn-secondary waves-effect waves-light" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    Batal
+                </button>
             </div>
         </div>
     </div>

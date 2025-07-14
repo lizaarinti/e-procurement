@@ -197,7 +197,7 @@
                 console.log('PR Number field exists:', $('[name="pr_number"]').length);
                 console.log('Jenis Pengadaan field exists:', $('[name="jenis_pengadaan"]').length);
                 
-                $('[name="pr_number"]').val(data.pr_number);
+                $('[name="pr_number"]').val(data.pr_number).attr('readonly', true); // Keep readonly in edit mode
                 $('[name="jenis_pengadaan"]').val(data.jenis_pengadaan);
                 
                 // Debug: check if values are set
@@ -331,6 +331,9 @@
         });
 
         $('#modal_form_keekonomian').modal('show');
+        
+        // Initialize validation when modal is shown
+        initKeekonomianValidation();
 
         // Destroy existing table jika ada
         if ($.fn.DataTable.isDataTable('#list_pr_investasi')) {
@@ -358,20 +361,97 @@
         });
     }
 
+    // Function untuk validasi real-time modal keekonomian
+    function initKeekonomianValidation() {
+        // Reset validation state saat modal dibuka
+        $('#submit_keekonomian_status').prop('disabled', true);
+        
+        // Array field yang wajib diisi
+        const requiredFields = [
+            { id: 'npv', label: 'NPV' },
+            { id: 'irr', label: 'IRR' },
+            { id: 'pp', label: 'PP' },
+            { id: 'pi', label: 'PI' },
+            { id: 'file_spesifikasi', label: 'File Spesifikasi', type: 'file' },
+            { id: 'file_additional', label: 'File Additional', type: 'file' }
+        ];
+        
+        // Function untuk check validasi
+        function validateKeekonomianForm() {
+            const missingFields = [];
+            let isValid = true;
+            
+            requiredFields.forEach(function(field) {
+                const element = $('#' + field.id);
+                let isEmpty = false;
+                
+                if (field.type === 'file') {
+                    // Untuk file input, check apakah ada file yang dipilih
+                    isEmpty = !element[0].files || element[0].files.length === 0;
+                } else {
+                    // Untuk text input
+                    isEmpty = !element.val() || element.val().trim() === '';
+                }
+                
+                if (isEmpty) {
+                    missingFields.push(field.label);
+                    isValid = false;
+                    element.removeClass('is-valid').addClass('is-invalid');
+                } else {
+                    element.removeClass('is-invalid').addClass('is-valid');
+                }
+            });
+            
+            // Update UI berdasarkan validasi
+            if (isValid) {
+                $('#submit_keekonomian_status').prop('disabled', false);
+            } else {
+                $('#submit_keekonomian_status').prop('disabled', true);
+            }
+            
+            return isValid;
+        }
+        
+        // Event listeners untuk real-time validation
+        requiredFields.forEach(function(field) {
+            const element = $('#' + field.id);
+            
+            if (field.type === 'file') {
+                // File input events
+                element.on('change', function() {
+                    validateKeekonomianForm();
+                    
+                    // Update file label
+                    const fileName = this.files && this.files.length > 0 ? this.files[0].name : 'Choose file...';
+                    $(this).next('.custom-file-label').text(fileName);
+                });
+            } else {
+                // Text input events
+                element.on('input keyup change', function() {
+                    validateKeekonomianForm();
+                });
+            }
+        });
+        
+        // Initial validation check
+        validateKeekonomianForm();
+    }
+
     // PERBAIKAN 3: Tambahkan event handler untuk cleanup saat modal ditutup
     $('#modal_form_keekonomian').on('hidden.bs.modal', function() {
         // Destroy DataTable saat modal ditutup untuk cleanup
         if ($.fn.DataTable.isDataTable('#list_pr_investasi')) {
             $('#list_pr_investasi').DataTable().destroy();
         }
+        
+        // Reset validation state dan cleanup
+        $('#form_keekonomian')[0].reset();
+        $('#form_keekonomian .form-control').removeClass('is-valid is-invalid');
+        $('#submit_keekonomian_status').prop('disabled', true);
+        $('.custom-file-label').text('Choose file...');
+        table_list_investasi = null; // Reset variabel
     });
 
-    $('#modal_form_keekonomian').on('hidden.bs.modal', function() {
-        if ($.fn.DataTable.isDataTable('#list_pr_investasi')) {
-            $('#list_pr_investasi').DataTable().destroy();
-            table_list_investasi = null; // Reset variabel
-        }
-    });
 
     function debug_table_status() {
         console.log('=== DEBUG TABLE STATUS ===');
@@ -947,6 +1027,149 @@
             $('#confirmGenerateTender').prop('disabled', true);
         });
     });
+
+    // Initialize Select2 for Pegawai dropdowns in Investasi Form
+    function initSelect2PegawaiInvestasi() {
+        // Initialize Select2 for Pemohon Investasi
+        $('.select2-pemohon-investasi').select2({
+            dropdownParent: $('#modal_form_keekonomian'),
+            placeholder: 'Ketik nama atau NIK pegawai...',
+            allowClear: true,
+            minimumInputLength: 0,
+            ajax: {
+                url: base_url + 'Pegawai/get_pegawai_like',
+                type: 'POST',
+                dataType: 'json',
+                delay: 250,
+                data: function(params) {
+                    return {
+                        searchTermPegawai: params.term || ''
+                    };
+                },
+                processResults: function(data) {
+                    console.log('Pegawai API Response (Investasi):', data); // Debug log
+                    if (data && Array.isArray(data)) {
+                        return {
+                            results: data
+                        };
+                    } else {
+                        console.error('Invalid data format from Pegawai API:', data);
+                        return {
+                            results: []
+                        };
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('AJAX Error (Investasi):', status, error, xhr.responseText);
+                },
+                cache: true
+            }
+        });
+
+        // Initialize Select2 for Penyetuju Investasi
+        $('.select2-penyetuju-investasi').select2({
+            dropdownParent: $('#modal_form_keekonomian'),
+            placeholder: 'Ketik nama atau NIK pegawai...',
+            allowClear: true,
+            minimumInputLength: 0,
+            ajax: {
+                url: base_url + 'Pegawai/get_pegawai_like',
+                type: 'POST',
+                dataType: 'json',
+                delay: 250,
+                data: function(params) {
+                    return {
+                        searchTermPegawai: params.term || ''
+                    };
+                },
+                processResults: function(data) {
+                    console.log('Pegawai API Response (Investasi):', data); // Debug log
+                    if (data && Array.isArray(data)) {
+                        return {
+                            results: data
+                        };
+                    } else {
+                        console.error('Invalid data format from Pegawai API:', data);
+                        return {
+                            results: []
+                        };
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('AJAX Error (Investasi):', status, error, xhr.responseText);
+                },
+                cache: true
+            }
+        });
+
+        // Handle Pemohon selection change
+        $('#pemohon_nama_investasi').on('select2:select', function(e) {
+            var selectedData = e.params.data;
+            var nik = selectedData.id;
+            
+            // Get pegawai details to fill jabatan
+            $.ajax({
+                url: base_url + 'Pegawai/get_pegawai',
+                type: 'POST',
+                data: { nik: nik },
+                dataType: 'json',
+                success: function(response) {
+                    if (response && response.fungsi) {
+                        $('#jabatan_pemohon_investasi').val(response.fungsi);
+                    } else {
+                        $('#jabatan_pemohon_investasi').val('');
+                    }
+                },
+                error: function() {
+                    $('#jabatan_pemohon_investasi').val('');
+                }
+            });
+        });
+
+        // Handle Penyetuju selection change
+        $('#penyetuju_nama_investasi').on('select2:select', function(e) {
+            var selectedData = e.params.data;
+            var nik = selectedData.id;
+            
+            // Get pegawai details to fill jabatan
+            $.ajax({
+                url: base_url + 'Pegawai/get_pegawai',
+                type: 'POST',
+                data: { nik: nik },
+                dataType: 'json',
+                success: function(response) {
+                    if (response && response.fungsi) {
+                        $('#jabatan_penyetuju_investasi').val(response.fungsi);
+                    } else {
+                        $('#jabatan_penyetuju_investasi').val('');
+                    }
+                },
+                error: function() {
+                    $('#jabatan_penyetuju_investasi').val('');
+                }
+            });
+        });
+
+        // Clear jabatan when selection is cleared
+        $('#pemohon_nama_investasi').on('select2:clear', function() {
+            $('#jabatan_pemohon_investasi').val('');
+        });
+
+        $('#penyetuju_nama_investasi').on('select2:clear', function() {
+            $('#jabatan_penyetuju_investasi').val('');
+        });
+    }
+
+    // Initialize Select2 when keekonomian modal is shown
+    $('#modal_form_keekonomian').on('shown.bs.modal', function() {
+        initSelect2PegawaiInvestasi();
+    });
+
+    // Destroy Select2 when modal is hidden to prevent memory leaks
+    $('#modal_form_keekonomian').on('hidden.bs.modal', function() {
+        $('.select2-pemohon-investasi').select2('destroy');
+        $('.select2-penyetuju-investasi').select2('destroy');
+    });
 </script>
 
 <!-- Enhanced Generate Public Tender Modal with Terms & Conditions -->
@@ -977,6 +1200,7 @@
             <li>Deadline submission: <strong>30 hari</strong> dari sekarang</li>
             <li>Deadline evaluation: <strong>37 hari</strong> dari sekarang</li>
             <li>Tender akan langsung tersedia untuk vendor</li>
+            <li class="text-danger"><strong>Vendor wajib menyiapkan: Technical Proposal, Financial Proposal, Company Profile, dan Supporting Documents</strong></li>
           </ul>
         </div>
 
@@ -1008,6 +1232,14 @@
                 <li>Memenuhi semua persyaratan teknis yang ditetapkan</li>
                 <li>Menyertakan dokumen kualifikasi perusahaan yang valid</li>
                 <li>Tidak melakukan praktik kolusi, korupsi, atau nepotisme</li>
+                <li><strong>Wajib menyertakan dokumen pendukung berikut:</strong>
+                  <ul style="list-style-type: disc; margin-left: 20px;">
+                    <li><em>Technical Proposal</em> - Proposal teknis lengkap dengan metodologi</li>
+                    <li><em>Financial Proposal</em> - Proposal finansial dengan rincian biaya</li>
+                    <li><em>Company Profile</em> - Profil perusahaan terkini</li>
+                    <li><em>Supporting Documents</em> - Dokumen pendukung lainnya (sertifikasi, referensi, dll)</li>
+                  </ul>
+                </li>
               </ul>
 
               <h6 class="text-primary"><i class="fa fa-balance-scale"></i> 4. Kriteria Evaluasi</h6>

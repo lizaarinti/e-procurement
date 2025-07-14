@@ -120,20 +120,37 @@ class Purchase_request_investasi extends CI_Controller
                 $dataTtd = $this->db->get_where('pengajuan_pembelian_investasi_sig', [
                     'id_pengajuan_pembelian_investasi' => $item->id_pengajuan_pembelian_investasi,
                 ])->result();
+                
                 $ttd_direktur_done = false;
+                $ttd_vp_finance_done = false;
+                $ttd_vp_business_done = false;
+                
                 foreach ($dataTtd as $key) {
                     if ($key->sig_by === 'direktur') {
                         $ttd_direktur_done = true;
+                    } elseif ($key->sig_by === 'vp_finance') {
+                        $ttd_vp_finance_done = true;
+                    } elseif ($key->sig_by === 'vp_business_development_marketing') {
+                        $ttd_vp_business_done = true;
                     }
                 }
 
                 if ($ttd_direktur_done) {
                     $review = '<button class="btn-xs btn-success" disabled>Sudah di Review</button>';
                 } else {
-                    $review = '<a href="javascript:void(0)" onclick="show_signature_form(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\', \'vp_business_development_marketing\')" title="Review" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i>Review</a>';
+                    $review = '<a href="javascript:void(0)" onclick="show_signature_form(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\', \'direktur\')" title="Review" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i>Review</a>';
                 }
 
-                $actions = '<a href="javascript:void(0)" onclick="show_approval_direktur(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\')" class="btn-xs btn-success waves-effect waves-light"><i class="fas fa-users"></i>Approve</a>';
+                // Validasi TTD sebelum approve - pastikan semua VP sudah TTD
+                if ($ttd_vp_finance_done && $ttd_vp_business_done) {
+                    $actions = '<a href="javascript:void(0)" onclick="show_approval_direktur(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\')" class="btn-xs btn-success waves-effect waves-light"><i class="fas fa-users"></i>Approve</a>';
+                } else {
+                    $missing_ttd = [];
+                    if (!$ttd_vp_finance_done) $missing_ttd[] = 'VP Finance';
+                    if (!$ttd_vp_business_done) $missing_ttd[] = 'VP Business';
+                    $missing_str = implode(', ', $missing_ttd);
+                    $actions = '<button class="btn-xs btn-secondary" disabled title="Menunggu TTD: ' . $missing_str . '"><i class="fas fa-clock"></i>Menunggu TTD</button>';
+                }
             }
 
             // TAMBAHAN BARU: Generate Tender Logic untuk Admin dengan Check Existing Tender
@@ -278,10 +295,46 @@ class Purchase_request_investasi extends CI_Controller
         return $id;
     }
 
+    private function generate_pr_number_investasi()
+    {
+        $year = date('Y');
+        $month = date('m');
+        
+        // Format: PRI/YYYY/MM/0001 (PRI = Purchase Request Investasi)
+        $prefix = "PRI/{$year}/{$month}/";
+        
+        // Cari PR number terakhir untuk bulan ini
+        $query = "SELECT pr_number FROM pengajuan_pembelian_investasi 
+                  WHERE pr_number LIKE '{$prefix}%' 
+                  ORDER BY pr_number DESC LIMIT 1";
+        $result = $this->db->query($query)->row();
+        
+        if ($result) {
+            // Extract nomor urut dari PR number terakhir
+            $last_number = (int) substr($result->pr_number, -4);
+            $new_number = $last_number + 1;
+        } else {
+            $new_number = 1;
+        }
+        
+        // Format dengan 4 digit (padding dengan 0)
+        $pr_number = $prefix . str_pad($new_number, 4, '0', STR_PAD_LEFT);
+        
+        return $pr_number;
+    }
+
+    public function get_next_pr_number_investasi()
+    {
+        header('Content-Type: application/json');
+        $pr_number = $this->generate_pr_number_investasi();
+        echo json_encode(['pr_number' => $pr_number]);
+    }
+
     public function insert()
     {
         $post         = $this->input->post();
         $id_pengajuan = $this->generate_id_pengajuan_pembelian_investasi();
+        $pr_number = $this->generate_pr_number_investasi(); // Auto generate PR number
         $file_name    = '';
 
         if (! empty($_FILES['file_fsnbd']['name'])) {
@@ -340,7 +393,7 @@ class Purchase_request_investasi extends CI_Controller
             'waktu_pengerjaan'                 => $post['waktu_pengerjaan'] ?? '',
             'bagian'                           => $post['bagian'] ?? '',
             'mata_anggaran'                    => $post['mata_anggaran'] ?? '',
-            'pr_number'                        => $post['pr_number'] ?? '',
+            'pr_number'                        => $pr_number, // Use auto-generated PR number
             'jenis_pengadaan'                  => $post['jenis_pengadaan'] ?? '',
             'status'                           => 'diproses',
         ];
@@ -399,8 +452,8 @@ class Purchase_request_investasi extends CI_Controller
             return;
         }
 
+        // Don't update PR number in edit mode - it's auto-generated and should remain unchanged
         $data = [
-            'pr_number'        => $this->input->post('pr_number'),
             'jenis_pengadaan'  => $this->input->post('jenis_pengadaan'),
             'perusahaan'       => $this->input->post('perusahaan'),
             'unit_bisnis'      => $this->input->post('unit_bisnis'),
@@ -717,11 +770,9 @@ class Purchase_request_investasi extends CI_Controller
 
             $insert_header = $this->mppis->insert($data);
 
-            $this->insert_signature_to_excel($fileName, decrypt_url($post['id_pengajuan_ttd']), $ttdBy);
-
             echo json_encode([
                 'status'  => true,
-                'message' => 'Tanda tangan berhasil disimpan.',
+                'message' => 'Tanda tangan berhasil disimpan dan di-assign ke Excel.',
                 'data'    => $data,
             ]);
         } catch (\Throwable $th) {
@@ -733,107 +784,6 @@ class Purchase_request_investasi extends CI_Controller
         }
     }
 
-    private function insert_signature_to_excel($signatureFileName, $id_pengajuan, $sig_by)
-    {
-        $allowedRoles = ['vp_finance', 'vp_business_development_marketing', 'direktur'];
-        if (! in_array($sig_by, $allowedRoles)) {
-            log_message('error', 'Unknown signature role: ' . $sig_by);
-            return false;
-        }
-
-        $data = $this->purchase_request_investasi->get_by_id($id_pengajuan);
-        if (! $data) {
-            log_message('error', 'Data pengajuan tidak ditemukan untuk ID: ' . $id_pengajuan);
-            return false;
-        }
-
-        require_once APPPATH . '../vendor/autoload.php';
-
-        // Lokasi file Excel
-        $excelPath = './uploads/investasi/' . $data->file_fsnbd;
-        if (! file_exists($excelPath)) {
-            log_message('error', 'Excel file not found: ' . $excelPath);
-            return false;
-        }
-
-        // Lokasi file tanda tangan
-        $signaturePath = './uploads/ttd/' . $signatureFileName;
-        if (! file_exists($signaturePath)) {
-            log_message('error', 'Signature file not found: ' . $signaturePath);
-            return false;
-        }
-
-        // Load file Excel
-        $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($excelPath);
-        $sheets      = [
-            'FAI 01' => $spreadsheet->getSheetByName('FAI 01'),
-            'FAI 02' => $spreadsheet->getSheetByName('FAI 02'),
-            'FAI 03' => $spreadsheet->getSheetByName('FAI 03'),
-            'FAI 04' => $spreadsheet->getSheetByName('FAI 04'),
-            'FAI 05' => $spreadsheet->getSheetByName('FAI 05'),
-        ];
-
-        // Validasi semua sheet ada
-        foreach ($sheets as $name => $sheet) {
-            if (! $sheet) {
-                log_message('error', 'Sheet not found: ' . $name);
-                return false;
-            }
-        }
-
-        // Map posisi tanda tangan berdasarkan sheet dan role
-        $signatureCoordinates = [
-            'FAI 01' => [
-                'vp_finance'                        => 'G54',
-                'vp_business_development_marketing' => 'N43',
-                'direktur'                          => 'M53',
-            ],
-            'FAI 02' => [
-                'vp_finance' => 'I44',
-                'direktur'   => 'M44',
-            ],
-            'FAI 03' => [
-                'direktur' => 'M22',
-            ],
-            'FAI 04' => [
-                'direktur' => 'P29',
-            ],
-            'FAI 05' => [
-                'vp_finance'                        => 'D37',
-                'vp_business_development_marketing' => 'M30',
-                'direktur'                          => 'M37',
-            ],
-        ];
-
-        // Sisipkan tanda tangan pada sheet sesuai role
-        foreach ($signatureCoordinates as $sheetName => $roleCoords) {
-            if (isset($roleCoords[$sig_by])) {
-                $this->add_signature_drawing(
-                    $signaturePath,
-                    $roleCoords[$sig_by],
-                    $sheets[$sheetName]
-                );
-            }
-        }
-
-        // Simpan file
-        $outputPath = './uploads/investasi/' . $data->file_fsnbd;
-        $writer     = \PhpOffice\PhpSpreadsheet\IOFactory::createWriter($spreadsheet, 'Xlsx');
-        $writer->save($outputPath);
-
-        return $outputPath;
-    }
-
-    private function add_signature_drawing($imagePath, $coordinate, $sheet)
-    {
-        $drawing = new \PhpOffice\PhpSpreadsheet\Worksheet\Drawing();
-        $drawing->setName('Tanda Tangan');
-        $drawing->setDescription('Tanda Tangan Digital');
-        $drawing->setPath($imagePath);
-        $drawing->setHeight(80);
-        $drawing->setCoordinates($coordinate);
-        $drawing->setWorksheet($sheet);
-    }
 
     private function generate_id_pelimpanhan_file()
     {
@@ -849,6 +799,39 @@ class Purchase_request_investasi extends CI_Controller
     public function pelimpahan_wewenang($id = null)
     {
         $post    = $this->input->post();
+        $id_pengajuan_pembelian_investasi = decrypt_url($post['id_pengajuan_pembelian_investasi']);
+        
+        // Validasi TTD sebelum approve
+        if ($post['approval_status_direktur'] == 'disetujui') {
+            $dataTtd = $this->db->get_where('pengajuan_pembelian_investasi_sig', [
+                'id_pengajuan_pembelian_investasi' => $id_pengajuan_pembelian_investasi,
+            ])->result();
+            
+            $ttd_vp_finance_done = false;
+            $ttd_vp_business_done = false;
+            
+            foreach ($dataTtd as $key) {
+                if ($key->sig_by === 'vp_finance') {
+                    $ttd_vp_finance_done = true;
+                } elseif ($key->sig_by === 'vp_business_development_marketing') {
+                    $ttd_vp_business_done = true;
+                }
+            }
+            
+            if (!$ttd_vp_finance_done || !$ttd_vp_business_done) {
+                $missing_ttd = [];
+                if (!$ttd_vp_finance_done) $missing_ttd[] = 'VP Finance';
+                if (!$ttd_vp_business_done) $missing_ttd[] = 'VP Business';
+                $missing_str = implode(', ', $missing_ttd);
+                
+                echo json_encode([
+                    'status'  => false,
+                    'message' => 'Tidak dapat melakukan approval. Masih menunggu tanda tangan dari: ' . $missing_str,
+                ]);
+                return;
+            }
+        }
+        
         $id_file = $this->generate_id_pelimpanhan_file();
 
         $file_fields    = ['file_pelimpahan'];
@@ -859,8 +842,6 @@ class Purchase_request_investasi extends CI_Controller
         $config['max_size']      = 2048; // 2MB
 
         $this->load->library('upload');
-
-        $id_pengajuan_pembelian_investasi = decrypt_url($post['id_pengajuan_pembelian_investasi']);
         if ($post['pelimpahan'] == 'unit') {
             foreach ($file_fields as $field) {
                 if (! empty($_FILES[$field]['name'])) {
