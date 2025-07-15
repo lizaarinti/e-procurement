@@ -642,21 +642,45 @@
                     $('#modal_signature').modal('hide');
                     $('#submit_signature_form').text('Submit').attr('disabled', false);
 
+                    // Enhanced success message with details
+                    let successMessage = data.message || "Berhasil Tanda Tangan";
+                    let detailInfo = '';
+                    
+                    if (data.details) {
+                        if (data.details.tor_required && data.details.tor_signature) {
+                            detailInfo = '<br><small>✅ Excel signature: Berhasil<br>✅ TOR PDF signature: Berhasil</small>';
+                        } else if (data.details.excel_signature && !data.details.tor_required) {
+                            detailInfo = '<br><small>✅ Excel signature: Berhasil</small>';
+                        }
+                    }
+
                     Swal.fire({
                         icon: 'success',
                         title: 'Berhasil!',
-                        text: data.message || "Berhasil Tanda Tangan",
+                        html: successMessage + detailInfo,
                         showConfirmButton: false,
-                        timer: 2000
+                        timer: 3000
                     }).then(() => {
                         reload_table();
                     });
                 } else {
-                    // Handle error dari server
+                    // Enhanced error handling with details
+                    let errorMessage = data.message || 'Terjadi kesalahan saat menyimpan data.';
+                    let errorDetails = '';
+                    
+                    if (data.details) {
+                        if (data.details.excel_signature === true && data.details.tor_signature === false) {
+                            errorDetails = '<br><small>✅ Excel signature: Berhasil<br>❌ TOR PDF signature: Gagal<br>🔄 Action: Signature dibatalkan</small>';
+                        } else if (data.details.excel_signature === false) {
+                            errorDetails = '<br><small>❌ Excel signature: Gagal</small>';
+                        }
+                    }
+                    
                     Swal.fire({
                         icon: 'error',
                         title: 'Gagal!',
-                        text: data.message || 'Terjadi kesalahan saat menyimpan data.'
+                        html: errorMessage + errorDetails,
+                        confirmButtonText: 'Coba Lagi'
                     });
                     $('#submit_signature_form').text('Submit').attr('disabled', false);
                 }

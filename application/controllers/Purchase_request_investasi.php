@@ -999,19 +999,84 @@ class Purchase_request_investasi extends CI_Controller
             $data['nm_file_sig']                          = $fileName;
             $data['tipe_sig']                             = $type;
 
-            $insert_header = $this->mppis->insert($data);
-
-            $this->insert_signature_to_excel($fileName, decrypt_url($post['id_pengajuan_ttd']), $ttdBy);
-
-            // Jika direktur, tambahkan signature ke TOR PDF juga
+            // Validasi untuk direktur: cek apakah ada TOR yang perlu ditandatangani
+            $torSignatureRequired = false;
+            $torSignatureSuccess = true;
+            
             if ($ttdBy === 'direktur') {
-                $this->insert_signature_to_tor_pdf($fileName, decrypt_url($post['id_pengajuan_ttd']));
+                $pengajuanData = $this->purchase_request_investasi->get_by_id(decrypt_url($post['id_pengajuan_ttd']));
+                if ($pengajuanData && $pengajuanData->jenis_pengadaan === 'jasa_konsultasi' && !empty($pengajuanData->dokumen_tor_konsultasi)) {
+                    $torSignatureRequired = true;
+                }
+            }
+
+            // Insert ke database signature table terlebih dahulu
+            $insert_header = $this->mppis->insert($data);
+            if (!$insert_header) {
+                echo json_encode([
+                    'status'  => false,
+                    'message' => 'Gagal menyimpan data tanda tangan ke database.',
+                ]);
+                return;
+            }
+
+            // Insert signature ke Excel
+            $excelResult = $this->insert_signature_to_excel($fileName, decrypt_url($post['id_pengajuan_ttd']), $ttdBy);
+            if (!$excelResult) {
+                // Rollback signature database entry jika Excel signature gagal
+                $this->mppis->delete($data['id_pengajuan_pembelian_investasi_sig'], 'pengajuan_pembelian_investasi_sig');
+                
+                echo json_encode([
+                    'status'  => false,
+                    'message' => 'Gagal menambahkan tanda tangan ke file Excel.',
+                ]);
+                return;
+            }
+
+            // Jika direktur dan ada TOR yang perlu ditandatangani
+            if ($torSignatureRequired) {
+                log_message('info', 'Attempting TOR signature for pengajuan ID: ' . decrypt_url($post['id_pengajuan_ttd']));
+                
+                $torResult = $this->insert_signature_to_tor_pdf($fileName, decrypt_url($post['id_pengajuan_ttd']));
+                if (!$torResult) {
+                    $torSignatureSuccess = false;
+                    
+                    log_message('error', 'TOR signature failed for pengajuan ID: ' . decrypt_url($post['id_pengajuan_ttd']) . ', rolling back signature entry');
+                    
+                    // Rollback signature database entry jika TOR signature gagal
+                    $this->mppis->delete($data['id_pengajuan_pembelian_investasi_sig'], 'pengajuan_pembelian_investasi_sig');
+                    
+                    echo json_encode([
+                        'status'  => false,
+                        'message' => 'Tanda tangan ke Excel berhasil, tetapi gagal menambahkan tanda tangan ke dokumen TOR. Proses dibatalkan. Silakan coba lagi.',
+                        'details' => [
+                            'excel_signature' => true,
+                            'tor_signature' => false,
+                            'tor_required' => true,
+                            'action_taken' => 'Signature entry rolled back'
+                        ]
+                    ]);
+                    return;
+                } else {
+                    log_message('info', 'TOR signature successful for pengajuan ID: ' . decrypt_url($post['id_pengajuan_ttd']));
+                }
+            }
+
+            // Semua signature berhasil
+            $message = 'Tanda tangan berhasil disimpan.';
+            if ($torSignatureRequired && $torSignatureSuccess) {
+                $message = 'Tanda tangan berhasil disimpan ke Excel dan dokumen TOR.';
             }
 
             echo json_encode([
                 'status'  => true,
-                'message' => 'Tanda tangan berhasil disimpan.',
+                'message' => $message,
                 'data'    => $data,
+                'details' => [
+                    'excel_signature' => true,
+                    'tor_signature' => $torSignatureRequired ? $torSignatureSuccess : null,
+                    'tor_required' => $torSignatureRequired
+                ]
             ]);
         } catch (\Throwable $th) {
             echo json_encode([
@@ -1106,11 +1171,17 @@ class Purchase_request_investasi extends CI_Controller
         }
 
         // Simpan file
-        $outputPath = './uploads/investasi/' . $data->file_fsnbd;
-        $writer     = \PhpOffice\PhpSpreadsheet\IOFactory::createWriter($spreadsheet, 'Xlsx');
-        $writer->save($outputPath);
-
-        return $outputPath;
+        try {
+            $outputPath = './uploads/investasi/' . $data->file_fsnbd;
+            $writer     = \PhpOffice\PhpSpreadsheet\IOFactory::createWriter($spreadsheet, 'Xlsx');
+            $writer->save($outputPath);
+            
+            log_message('info', 'Excel signature saved successfully: ' . $outputPath);
+            return true;
+        } catch (\Exception $e) {
+            log_message('error', 'Failed to save Excel with signature: ' . $e->getMessage());
+            return false;
+        }
     }
 
     private function insert_signature_to_tor_pdf($signatureFileName, $id_pengajuan)
@@ -1296,14 +1367,29 @@ class Purchase_request_investasi extends CI_Controller
 
             // Generate signature page PDF
             $this->load->library('pdf');
-            $this->pdf->create($signatureHtml, $signedPath, false);
+            $pdfResult = $this->pdf->create($signatureHtml, $signedPath, false);
+            
+            // Verify PDF was created
+            if (!file_exists($signedPath)) {
+                log_message('error', 'Failed to create signed TOR PDF: ' . $signedPath);
+                return false;
+            }
 
             // Update the database to track that TOR has been signed
-            $this->db->where('id_pengajuan_pembelian_investasi', $id_pengajuan);
-            $this->db->update('pengajuan_pembelian_investasi', [
-                'dokumen_tor_konsultasi_signed' => str_replace('./uploads/procurement/', '', $signedPath),
-                'tor_signature_date' => date('Y-m-d H:i:s')
-            ]);
+            $updateResult = $this->db->where('id_pengajuan_pembelian_investasi', $id_pengajuan)
+                                    ->update('pengajuan_pembelian_investasi', [
+                                        'dokumen_tor_konsultasi_signed' => str_replace('./uploads/procurement/', '', $signedPath),
+                                        'tor_signature_date' => date('Y-m-d H:i:s')
+                                    ]);
+            
+            if (!$updateResult) {
+                log_message('error', 'Failed to update TOR signature tracking in database for ID: ' . $id_pengajuan);
+                // Clean up created PDF file
+                if (file_exists($signedPath)) {
+                    unlink($signedPath);
+                }
+                return false;
+            }
 
             log_message('info', 'TOR signature page created successfully: ' . $signedPath);
             return true;
