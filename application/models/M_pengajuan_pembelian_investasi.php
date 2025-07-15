@@ -120,7 +120,7 @@ class M_pengajuan_pembelian_investasi extends CI_Model
                 pengajuan_pembelian_non_investasi.penyetuju AS non_investasi_penyetuju,
                 pengajuan_pembelian_non_investasi.jabatan_penyetuju AS non_investasi_jabatan_penyetuju,
                 pengajuan_pembelian_non_investasi.jenis_pengadaan AS non_investasi_jenis_pengadaan,
-                pengajuan_pembelian_non_investasi.memo AS non_investasi_memo,
+                pengajuan_pembelian_non_investasi.memo AS non_investasi_memo
             ');
             $this->db->from($this->table); // ← hanya sekali
             $this->db->join('keekonomian', 'keekonomian.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi', 'left');
@@ -257,6 +257,27 @@ class M_pengajuan_pembelian_investasi extends CI_Model
             pengajuan_pembelian_investasi.is_approve_direktur,
             pengajuan_pembelian_investasi.authority_coverage,
             pengajuan_pembelian_investasi.catatan_approval_direktur,
+
+            pengajuan_pembelian_investasi.nama_pekerjaan_konsultasi,
+            pengajuan_pembelian_investasi.lokasi_konsultasi,
+            pengajuan_pembelian_investasi.lingkup_pekerjaan_konsultasi,
+            pengajuan_pembelian_investasi.estimasi_biaya_konsultasi,
+            pengajuan_pembelian_investasi.durasi_konsultasi,
+            pengajuan_pembelian_investasi.satuan_durasi_konsultasi,
+            pengajuan_pembelian_investasi.justifikasi_kebutuhan_konsultasi,
+            pengajuan_pembelian_investasi.dokumen_pendukung_konsultasi,
+            pengajuan_pembelian_investasi.dokumen_tor_konsultasi,
+            pengajuan_pembelian_investasi.dokumen_kak_konsultasi,
+            pengajuan_pembelian_investasi.nama_pekerjaan_konstruksi,
+            pengajuan_pembelian_investasi.lokasi_konstruksi,
+            pengajuan_pembelian_investasi.lingkup_pekerjaan_konstruksi,
+            pengajuan_pembelian_investasi.estimasi_biaya_konstruksi,
+            pengajuan_pembelian_investasi.durasi_konstruksi,
+            pengajuan_pembelian_investasi.satuan_durasi_konstruksi,
+            pengajuan_pembelian_investasi.justifikasi_kebutuhan_konstruksi,
+            pengajuan_pembelian_investasi.dokumen_pendukung_konstruksi,
+            pengajuan_pembelian_investasi.dokumen_gambar_teknis_konstruksi,
+            pengajuan_pembelian_investasi.dokumen_rab_konstruksi,
 
             keekonomian.id_keekonomian,
             keekonomian.npv,

@@ -320,6 +320,13 @@
                     // Auto-fill the hidden field for form submission
                     $('#jenis_pengadaan_hidden').val(response.data.jenis_pengadaan);
                     
+                    // Hide/show Tambah Data Purchase Request section based on procurement type
+                    if (response.data.jenis_pengadaan === 'barang') {
+                        $('.barang-only-investasi').show();
+                    } else {
+                        $('.barang-only-investasi').hide();
+                    }
+                    
                     console.log('PR data auto-filled:', response.data);
                 } else {
                     console.log('Failed to get PR data:', response.message);
@@ -691,14 +698,24 @@
         });
     }
 
+    var isLoadingDetail = false;
+    
     function show_detail_investasi(id_encrypted) {
+        if (isLoadingDetail) {
+            return;
+        }
+        
+        isLoadingDetail = true;
         $('#modal_detail_investasi').modal('show');
-        $.ajax({
-            url: '<?php echo base_url("purchase_request_investasi/get_by_id/") ?>' + id_encrypted,
-            type: 'GET',
-            dataType: 'json',
-            success: function(data) {
-                console.log(data);
+        
+        // Wait a bit for modal to fully load
+        setTimeout(function() {
+            $.ajax({
+                url: '<?php echo base_url("purchase_request_investasi/get_by_id/") ?>' + id_encrypted,
+                type: 'GET',
+                dataType: 'json',
+                cache: false, // Prevent caching
+                success: function(data) {
 
                 $('#detail_pr_numbers').text(data.pr_number);
                 $('#detail_document_date').text(data.document_date);
@@ -765,25 +782,33 @@
                 $('#non_investasi_jabatan_pemohon').text(data.non_investasi_jabatan_pemohon);
                 $('#non_investasi_jabatan_penyetuju').text(data.non_investasi_jabatan_penyetuju);
 
-                // Clear the correct table before populating
+                // Handle item table display based on procurement type
                 $('#table_detail_investasi_items tbody').empty();
-                if (data.items && data.items.length > 0) {
-                    data.items.forEach(function(item) {
-                        $('#table_detail_investasi_items tbody').append(`
-                            <tr>
-                                <td>${item.item || '-'}</td>
-                                <td>${item.material_number || '-'}</td>
-                                <td>${item.description || '-'}</td>
-                                <td>${item.qty || 0}</td>
-                                <td>${item.unit || 0}</td>
-                                <td>${item.price || '-'}</td>
-                                <td>${item.currency || '-'}</td>
-                                <td>${item.note || '-'}</td>
-                            </tr>
-                        `);
-                    });
+                
+                // Only show items table for "barang" procurement type
+                if (data.jenis_pengadaan === 'barang') {
+                    $('#table_detail_investasi_items').closest('table').show(); // Show the table
+                    if (data.items && data.items.length > 0) {
+                        data.items.forEach(function(item) {
+                            $('#table_detail_investasi_items tbody').append(`
+                                <tr>
+                                    <td>${item.item || '-'}</td>
+                                    <td>${item.material_number || '-'}</td>
+                                    <td>${item.description || '-'}</td>
+                                    <td>${item.qty || 0}</td>
+                                    <td>${item.unit || 0}</td>
+                                    <td>${item.price || '-'}</td>
+                                    <td>${item.currency || '-'}</td>
+                                    <td>${item.note || '-'}</td>
+                                </tr>
+                            `);
+                        });
+                    } else {
+                        $('#table_detail_investasi_items tbody').append('<tr><td colspan="8" class="text-center">Tidak ada item</td></tr>');
+                    }
                 } else {
-                    $('#table_detail_investasi_items tbody').append('<tr><td colspan="8" class="text-center">Tidak ada item</td></tr>');
+                    // Hide items table for consulting and construction services
+                    $('#table_detail_investasi_items').closest('table').hide();
                 }
 
                 $('#detail_investasi_rekanan').empty();
@@ -800,11 +825,172 @@
                         <li class="list-group-item text-muted text-center">Tidak ada rekanan</li>
                     `);
                 }
+
+                // Show procurement type specific details
+                $('#detail_procurement_specific').empty();
+                if (data.jenis_pengadaan === 'jasa_konsultasi') {
+                    var consultationHtml = `
+                            <div class="card border-info">
+                                <div class="card-header bg-info text-white">
+                                    <h6 class="mb-0">Detail Jasa Konsultasi</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <strong>Nama Pekerjaan:</strong><br>
+                                            <span class="text-muted">${data.nama_pekerjaan_konsultasi || '-'}</span>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <strong>Lokasi:</strong><br>
+                                            <span class="text-muted">${data.lokasi_konsultasi || '-'}</span>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-2">
+                                        <div class="col-md-12">
+                                            <strong>Lingkup Pekerjaan:</strong><br>
+                                            <span class="text-muted">${data.lingkup_pekerjaan_konsultasi || '-'}</span>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-2">
+                                        <div class="col-md-6">
+                                            <strong>Estimasi Biaya:</strong><br>
+                                            <span class="text-muted">Rp ${data.estimasi_biaya_konsultasi ? parseInt(data.estimasi_biaya_konsultasi).toLocaleString('id-ID') : '-'}</span>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <strong>Durasi:</strong><br>
+                                            <span class="text-muted">${data.durasi_konsultasi || '-'} ${data.satuan_durasi_konsultasi || 'hari'}</span>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-2">
+                                        <div class="col-md-12">
+                                            <strong>Justifikasi Kebutuhan:</strong><br>
+                                            <span class="text-muted">${data.justifikasi_kebutuhan_konsultasi || '-'}</span>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-2">
+                                        <div class="col-md-6">
+                                            <strong>Dokumen TOR:</strong><br>
+                                            ${data.dokumen_tor_konsultasi ? 
+                                                `<a href="${base_url}uploads/procurement/${data.dokumen_tor_konsultasi}" target="_blank" class="btn btn-sm btn-primary">
+                                                    <i class="fe-download"></i> Download TOR
+                                                </a>` : 
+                                                '<span class="text-muted">Tidak ada file</span>'
+                                            }
+                                        </div>
+                                        <div class="col-md-6">
+                                            <strong>Dokumen KAK:</strong><br>
+                                            ${data.dokumen_kak_konsultasi ? 
+                                                `<a href="${base_url}uploads/procurement/${data.dokumen_kak_konsultasi}" target="_blank" class="btn btn-sm btn-primary">
+                                                    <i class="fe-download"></i> Download KAK
+                                                </a>` : 
+                                                '<span class="text-muted">Tidak ada file</span>'
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        $('#detail_procurement_specific').html(consultationHtml);
+                        $('#detail_procurement_specific').show().css({
+                            'display': 'block !important',
+                            'visibility': 'visible',
+                            'opacity': '1',
+                            'position': 'static',
+                            'width': 'auto',
+                            'height': 'auto'
+                        });
+                        
+                        // Also ensure parent elements are visible
+                        $('#detail_procurement_specific').parents().show();
+                        
+                        // Scroll to the element
+                        $('#detail_procurement_specific')[0].scrollIntoView({behavior: 'smooth'});
+                } else if (data.jenis_pengadaan === 'jasa_konstruksi') {
+                    $('#detail_procurement_specific').html(`
+                        <div class="card border-warning">
+                            <div class="card-header bg-warning text-dark">
+                                <h6 class="mb-0">Detail Jasa Konstruksi</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <strong>Nama Pekerjaan:</strong><br>
+                                        <span class="text-muted">${data.nama_pekerjaan_konstruksi || '-'}</span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <strong>Lokasi:</strong><br>
+                                        <span class="text-muted">${data.lokasi_konstruksi || '-'}</span>
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-md-12">
+                                        <strong>Lingkup Pekerjaan:</strong><br>
+                                        <span class="text-muted">${data.lingkup_pekerjaan_konstruksi || '-'}</span>
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-md-6">
+                                        <strong>Estimasi Biaya:</strong><br>
+                                        <span class="text-muted">Rp ${data.estimasi_biaya_konstruksi ? parseInt(data.estimasi_biaya_konstruksi).toLocaleString('id-ID') : '-'}</span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <strong>Durasi:</strong><br>
+                                        <span class="text-muted">${data.durasi_konstruksi || '-'} ${data.satuan_durasi_konstruksi || 'hari'}</span>
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-md-12">
+                                        <strong>Justifikasi Kebutuhan:</strong><br>
+                                        <span class="text-muted">${data.justifikasi_kebutuhan_konstruksi || '-'}</span>
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-md-6">
+                                        <strong>Dokumen Gambar Teknis:</strong><br>
+                                        ${data.dokumen_gambar_teknis_konstruksi ? 
+                                            `<a href="${base_url}uploads/procurement/${data.dokumen_gambar_teknis_konstruksi}" target="_blank" class="btn btn-sm btn-primary">
+                                                <i class="fe-download"></i> Download Gambar Teknis
+                                            </a>` : 
+                                            '<span class="text-muted">Tidak ada file</span>'
+                                        }
+                                    </div>
+                                    <div class="col-md-6">
+                                        <strong>Dokumen RAB:</strong><br>
+                                        ${data.dokumen_rab_konstruksi ? 
+                                            `<a href="${base_url}uploads/procurement/${data.dokumen_rab_konstruksi}" target="_blank" class="btn btn-sm btn-primary">
+                                                <i class="fe-download"></i> Download RAB
+                                            </a>` : 
+                                            '<span class="text-muted">Tidak ada file</span>'
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `);
+                    $('#detail_procurement_specific').show().css({
+                        'display': 'block !important',
+                        'visibility': 'visible',
+                        'opacity': '1',
+                        'position': 'static',
+                        'width': 'auto',
+                        'height': 'auto'
+                    });
+                    
+                    // Also ensure parent elements are visible
+                    $('#detail_procurement_specific').parents().show();
+                    
+                    // Scroll to the element
+                    $('#detail_procurement_specific')[0].scrollIntoView({behavior: 'smooth'});
+                }
+                
+                isLoadingDetail = false;
             },
             error: function(xhr) {
                 alert('Gagal memuat detail: ' + xhr.statusText);
+                isLoadingDetail = false;
             }
         });
+        }, 300); // 300ms delay
     }
 
     function add_pr_investasi() {
@@ -1170,6 +1356,101 @@
         $('.select2-pemohon-investasi').select2('destroy');
         $('.select2-penyetuju-investasi').select2('destroy');
     });
+
+    // Handle Jenis Pengadaan change to show/hide specific fields for investment form
+    function handleJenisPengadaanChangeInvestasi() {
+        var jenisPengadaan = $('#jenis_pengadaan1').val();
+        
+        // Hide all procurement-specific fields first
+        $('.procurement-fields-investasi').hide();
+        
+        // Remove required attributes from all procurement fields
+        $('.procurement-fields-investasi input, .procurement-fields-investasi textarea, .procurement-fields-investasi select').each(function() {
+            $(this).removeAttr('required');
+        });
+        
+        // Show and set required attributes based on selected procurement type
+        if (jenisPengadaan === 'barang') {
+            // For Barang, just show the default form (Daftar Barang table)
+            $('.barang-only-investasi').show(); // Show Daftar Barang table
+            // No additional fields needed for Barang in investment form
+            
+        } else if (jenisPengadaan === 'jasa_konsultasi') {
+            $('.jasa-konsultasi-fields-investasi').show();
+            $('.barang-only-investasi').hide(); // Hide Daftar Barang table for consulting
+            // Set required fields for Jasa Konsultasi
+            $('input[name="nama_pekerjaan_konsultasi"]').attr('required', true);
+            $('input[name="lokasi_konsultasi"]').attr('required', true);
+            $('textarea[name="lingkup_pekerjaan_konsultasi"]').attr('required', true);
+            $('input[name="estimasi_biaya_konsultasi"]').attr('required', true);
+            $('input[name="durasi_konsultasi"]').attr('required', true);
+            $('textarea[name="justifikasi_kebutuhan_konsultasi"]').attr('required', true);
+            $('input[name="dokumen_tor_konsultasi"]').attr('required', true);
+            
+        } else if (jenisPengadaan === 'jasa_kontruksi') {
+            $('.jasa-konstruksi-fields-investasi').show();
+            $('.barang-only-investasi').hide(); // Hide Daftar Barang table for construction
+            // Set required fields for Jasa Konstruksi
+            $('input[name="nama_pekerjaan_konstruksi"]').attr('required', true);
+            $('input[name="lokasi_konstruksi"]').attr('required', true);
+            $('textarea[name="lingkup_pekerjaan_konstruksi"]').attr('required', true);
+            $('input[name="estimasi_biaya_konstruksi"]').attr('required', true);
+            $('input[name="durasi_konstruksi"]').attr('required', true);
+            $('textarea[name="justifikasi_kebutuhan_konstruksi"]').attr('required', true);
+            $('input[name="dokumen_teknis_konstruksi"]').attr('required', true);
+        } else {
+            // If no procurement type selected, hide Daftar Barang table
+            $('.barang-only-investasi').hide();
+        }
+    }
+
+    // Bind event handler to jenis_pengadaan dropdown for investment form
+    $(document).on('change', '#jenis_pengadaan1', handleJenisPengadaanChangeInvestasi);
+
+    // Initialize procurement type fields when investment modal is shown
+    $('#modal_form_investasi').on('shown.bs.modal', function() {
+        // Reset and handle initial procurement type selection
+        setTimeout(function() {
+            handleJenisPengadaanChangeInvestasi();
+        }, 100);
+    });
+
+    // Handle custom file input to show selected file name for investment form
+    $(document).on('change', '.custom-file-input', function() {
+        var fileName = $(this).val().split('\\').pop();
+        $(this).next('.custom-file-label').html(fileName);
+    });
+
+    // Handle specific file inputs for investment form
+    $(document).on('change', '#file_fsnbd', function() {
+        var fileName = $(this).val().split('\\').pop();
+        $('#file_fsnbd_name').html(fileName);
+    });
+
+    $(document).on('change', '#file_spesifikasi', function() {
+        var fileName = $(this).val().split('\\').pop();
+        $('#file_spesifikasi_name').html(fileName);
+    });
+
+    $(document).on('change', '#file_additional', function() {
+        var fileName = $(this).val().split('\\').pop();
+        $('#file_additional_name').html(fileName);
+    });
+
+    $(document).on('change', '#file_tanda_tangan', function() {
+        var fileName = $(this).val().split('\\').pop();
+        $('#file_tanda_tangan_name').html(fileName);
+    });
+
+    $(document).on('change', '#dokumen_tor_konsultasi', function() {
+        var fileName = $(this).val().split('\\').pop();
+        $(this).next('.custom-file-label').html(fileName);
+    });
+
+    $(document).on('change', '#dokumen_teknis_konstruksi', function() {
+        var fileName = $(this).val().split('\\').pop();
+        $(this).next('.custom-file-label').html(fileName);
+    });
 </script>
 
 <!-- Enhanced Generate Public Tender Modal with Terms & Conditions -->
@@ -1289,4 +1570,7 @@
     </div>
   </div>
 </div>
+
+<!-- Include Detail Investasi Modal -->
+<?php $this->load->view('pengaju/purchase_request/detail_investasi'); ?>
 

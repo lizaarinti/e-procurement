@@ -336,11 +336,18 @@ class Purchase_request_investasi extends CI_Controller
         $id_pengajuan = $this->generate_id_pengajuan_pembelian_investasi();
         $pr_number = $this->generate_pr_number_investasi(); // Auto generate PR number
         $file_name    = '';
+        $uploaded_files = [];
+        
+        // Create upload directory for procurement documents if not exists
+        $procurement_upload_path = "./uploads/procurement";
+        if (!is_dir($procurement_upload_path)) {
+            mkdir($procurement_upload_path, 0755, true);
+        }
 
         if (! empty($_FILES['file_fsnbd']['name'])) {
             $config['upload_path']   = "./uploads/investasi";
             $config['allowed_types'] = 'pdf|docx|xlsx';
-            $config['max_size']      = 10240; // dalam KB (2MB)
+            $config['max_size']      = 10240; // dalam KB (10MB)
 
             $this->load->library('upload', $config);
             $this->upload->initialize($config);
@@ -363,8 +370,74 @@ class Purchase_request_investasi extends CI_Controller
         } else {
             echo json_encode([
                 'status'  => false,
-                'message' => 'File belum dipilih.',
+                'message' => 'File FS NBD belum dipilih.',
             ]);
+            return;
+        }
+        
+        // Handle procurement type specific file uploads
+        $jenis_pengadaan = $post['jenis_pengadaan'] ?? '';
+        
+        if ($jenis_pengadaan === 'jasa_konsultasi') {
+            // Handle TOR and KAK files for consultation
+            $consultation_files = ['dokumen_tor_konsultasi', 'dokumen_kak_konsultasi'];
+            foreach ($consultation_files as $field) {
+                if (!empty($_FILES[$field]['name'])) {
+                    $config['upload_path']   = $procurement_upload_path;
+                    $config['allowed_types'] = 'pdf|doc|docx|xls|xlsx';
+                    $config['max_size']      = 10240; // 10MB
+                    $this->upload->initialize($config);
+                    
+                    if (!$this->upload->do_upload($field)) {
+                        echo json_encode([
+                            'status'  => false,
+                            'message' => "Gagal upload $field: " . $this->upload->display_errors('', ''),
+                        ]);
+                        return;
+                    } else {
+                        $upload_data = $this->upload->data();
+                        $ext = pathinfo($upload_data['file_name'], PATHINFO_EXTENSION);
+                        $timestamp = date('Ymd_His');
+                        $new_filename = $field . '_' . $timestamp . '.' . $ext;
+                        rename($upload_data['full_path'], $upload_data['file_path'] . $new_filename);
+                        $uploaded_files[$field] = $new_filename;
+                    }
+                }
+            }
+        } elseif ($jenis_pengadaan === 'jasa_konstruksi') {
+            // Handle technical drawing and RAB files for construction
+            $construction_files = ['dokumen_gambar_teknis_konstruksi', 'dokumen_rab_konstruksi'];
+            foreach ($construction_files as $field) {
+                if (!empty($_FILES[$field]['name'])) {
+                    $config['upload_path']   = $procurement_upload_path;
+                    $config['allowed_types'] = ($field === 'dokumen_gambar_teknis_konstruksi') ? 
+                                              'pdf|doc|docx|dwg|jpg|jpeg|png' : 
+                                              'pdf|doc|docx|xls|xlsx';
+                    $config['max_size']      = 10240; // 10MB
+                    $this->upload->initialize($config);
+                    
+                    if (!$this->upload->do_upload($field)) {
+                        echo json_encode([
+                            'status'  => false,
+                            'message' => "Gagal upload $field: " . $this->upload->display_errors('', ''),
+                        ]);
+                        return;
+                    } else {
+                        $upload_data = $this->upload->data();
+                        $ext = pathinfo($upload_data['file_name'], PATHINFO_EXTENSION);
+                        $timestamp = date('Ymd_His');
+                        $new_filename = $field . '_' . $timestamp . '.' . $ext;
+                        rename($upload_data['full_path'], $upload_data['file_path'] . $new_filename);
+                        $uploaded_files[$field] = $new_filename;
+                    }
+                }
+            }
+        }
+
+        // Validate procurement type specific fields
+        $validation_result = $this->_validate_procurement_type_fields($post);
+        if (!$validation_result['status']) {
+            echo json_encode($validation_result);
             return;
         }
 
@@ -396,6 +469,28 @@ class Purchase_request_investasi extends CI_Controller
             'pr_number'                        => $pr_number, // Use auto-generated PR number
             'jenis_pengadaan'                  => $post['jenis_pengadaan'] ?? '',
             'status'                           => 'diproses',
+            
+            // Add procurement type specific fields (only for consulting and construction)
+            'nama_pekerjaan_konsultasi'        => $post['nama_pekerjaan_konsultasi'] ?? '',
+            'lokasi_konsultasi'                => $post['lokasi_konsultasi'] ?? '',
+            'lingkup_pekerjaan_konsultasi'     => $post['lingkup_pekerjaan_konsultasi'] ?? '',
+            'estimasi_biaya_konsultasi'        => $post['estimasi_biaya_konsultasi'] ?? '',
+            'durasi_konsultasi'                => $post['durasi_konsultasi'] ?? '',
+            'satuan_durasi_konsultasi'         => $post['satuan_durasi_konsultasi'] ?? 'hari',
+            'justifikasi_kebutuhan_konsultasi' => $post['justifikasi_kebutuhan_konsultasi'] ?? '',
+            'dokumen_pendukung_konsultasi'     => $post['dokumen_pendukung_konsultasi'] ?? '',
+            'dokumen_tor_konsultasi'           => $uploaded_files['dokumen_tor_konsultasi'] ?? '',
+            'dokumen_kak_konsultasi'           => $uploaded_files['dokumen_kak_konsultasi'] ?? '',
+            'nama_pekerjaan_konstruksi'        => $post['nama_pekerjaan_konstruksi'] ?? '',
+            'lokasi_konstruksi'                => $post['lokasi_konstruksi'] ?? '',
+            'lingkup_pekerjaan_konstruksi'     => $post['lingkup_pekerjaan_konstruksi'] ?? '',
+            'estimasi_biaya_konstruksi'        => $post['estimasi_biaya_konstruksi'] ?? '',
+            'durasi_konstruksi'                => $post['durasi_konstruksi'] ?? '',
+            'satuan_durasi_konstruksi'         => $post['satuan_durasi_konstruksi'] ?? 'hari',
+            'justifikasi_kebutuhan_konstruksi' => $post['justifikasi_kebutuhan_konstruksi'] ?? '',
+            'dokumen_pendukung_konstruksi'     => $post['dokumen_pendukung_konstruksi'] ?? '',
+            'dokumen_gambar_teknis_konstruksi' => $uploaded_files['dokumen_gambar_teknis_konstruksi'] ?? '',
+            'dokumen_rab_konstruksi'           => $uploaded_files['dokumen_rab_konstruksi'] ?? '',
         ];
 
         $insert_header = $this->purchase_request_investasi->insert($data);
@@ -413,8 +508,10 @@ class Purchase_request_investasi extends CI_Controller
         $id   = decrypt_url($id_encrypted);
         $data = $this->purchase_request_investasi->get_by_id($id);
 
-        $data->items   = $this->db->get_where('pengajuan_pembelian_non_investasi_item', ['id_pengajuan_pembelian_non_investasi' => $id])->result();
-        $data->rekanan = $this->db->get_where('pengajuan_pembelian_non_investasi_rekan', ['id_pengajuan_pembelian_non_investasi' => $id])->result();
+        // Investasi tidak memiliki items dan rekanan seperti non-investasi
+        // Jadi kita tidak perlu mengambil data items dan rekanan
+        $data->items   = []; // Kosongkan items untuk investasi
+        $data->rekanan = []; // Kosongkan rekanan untuk investasi
 
         // Debug: log data before sending
         log_message('debug', 'Get by ID data: ' . json_encode($data));
@@ -528,6 +625,140 @@ class Purchase_request_investasi extends CI_Controller
             echo json_encode($data);
             exit();
         }
+    }
+
+    private function _validate_procurement_type_fields($post)
+    {
+        $data                 = [];
+        $data['error_string'] = [];
+        $data['inputerror']   = [];
+        $data['status']       = true;
+
+        $jenis_pengadaan = $post['jenis_pengadaan'] ?? '';
+
+        // Validate fields based on procurement type
+        switch ($jenis_pengadaan) {
+            case 'barang':
+                // For Barang in investment form, no additional validation needed
+                // Use default form fields only (investment form + Daftar Barang table)
+                break;
+
+            case 'jasa_konsultasi':
+                // Required fields for Jasa Konsultasi
+                if (empty($post['nama_pekerjaan_konsultasi'])) {
+                    $data['inputerror'][]   = 'nama_pekerjaan_konsultasi';
+                    $data['error_string'][] = 'Nama pekerjaan tidak boleh kosong untuk jasa konsultasi';
+                    $data['status']         = false;
+                }
+                
+                if (empty($post['lokasi_konsultasi'])) {
+                    $data['inputerror'][]   = 'lokasi_konsultasi';
+                    $data['error_string'][] = 'Lokasi tidak boleh kosong untuk jasa konsultasi';
+                    $data['status']         = false;
+                }
+                
+                if (empty($post['lingkup_pekerjaan_konsultasi'])) {
+                    $data['inputerror'][]   = 'lingkup_pekerjaan_konsultasi';
+                    $data['error_string'][] = 'Lingkup pekerjaan tidak boleh kosong untuk jasa konsultasi';
+                    $data['status']         = false;
+                }
+                
+                if (empty($post['estimasi_biaya_konsultasi'])) {
+                    $data['inputerror'][]   = 'estimasi_biaya_konsultasi';
+                    $data['error_string'][] = 'Estimasi biaya tidak boleh kosong untuk jasa konsultasi';
+                    $data['status']         = false;
+                }
+                
+                if (empty($post['durasi_konsultasi'])) {
+                    $data['inputerror'][]   = 'durasi_konsultasi';
+                    $data['error_string'][] = 'Durasi pekerjaan tidak boleh kosong untuk jasa konsultasi';
+                    $data['status']         = false;
+                }
+                
+                if (empty($post['justifikasi_kebutuhan_konsultasi'])) {
+                    $data['inputerror'][]   = 'justifikasi_kebutuhan_konsultasi';
+                    $data['error_string'][] = 'Justifikasi kebutuhan tidak boleh kosong untuk jasa konsultasi';
+                    $data['status']         = false;
+                }
+                
+                // Validate estimasi biaya is positive number
+                if (!empty($post['estimasi_biaya_konsultasi']) && (!is_numeric($post['estimasi_biaya_konsultasi']) || $post['estimasi_biaya_konsultasi'] <= 0)) {
+                    $data['inputerror'][]   = 'estimasi_biaya_konsultasi';
+                    $data['error_string'][] = 'Estimasi biaya harus berupa angka positif';
+                    $data['status']         = false;
+                }
+                
+                // Validate durasi is positive number
+                if (!empty($post['durasi_konsultasi']) && (!is_numeric($post['durasi_konsultasi']) || $post['durasi_konsultasi'] <= 0)) {
+                    $data['inputerror'][]   = 'durasi_konsultasi';
+                    $data['error_string'][] = 'Durasi pekerjaan harus berupa angka positif';
+                    $data['status']         = false;
+                }
+                break;
+
+            case 'jasa_kontruksi':
+                // Required fields for Jasa Konstruksi
+                if (empty($post['nama_pekerjaan_konstruksi'])) {
+                    $data['inputerror'][]   = 'nama_pekerjaan_konstruksi';
+                    $data['error_string'][] = 'Nama pekerjaan tidak boleh kosong untuk jasa konstruksi';
+                    $data['status']         = false;
+                }
+                
+                if (empty($post['lokasi_konstruksi'])) {
+                    $data['inputerror'][]   = 'lokasi_konstruksi';
+                    $data['error_string'][] = 'Lokasi tidak boleh kosong untuk jasa konstruksi';
+                    $data['status']         = false;
+                }
+                
+                if (empty($post['lingkup_pekerjaan_konstruksi'])) {
+                    $data['inputerror'][]   = 'lingkup_pekerjaan_konstruksi';
+                    $data['error_string'][] = 'Lingkup pekerjaan tidak boleh kosong untuk jasa konstruksi';
+                    $data['status']         = false;
+                }
+                
+                if (empty($post['estimasi_biaya_konstruksi'])) {
+                    $data['inputerror'][]   = 'estimasi_biaya_konstruksi';
+                    $data['error_string'][] = 'Estimasi biaya tidak boleh kosong untuk jasa konstruksi';
+                    $data['status']         = false;
+                }
+                
+                if (empty($post['durasi_konstruksi'])) {
+                    $data['inputerror'][]   = 'durasi_konstruksi';
+                    $data['error_string'][] = 'Durasi pekerjaan tidak boleh kosong untuk jasa konstruksi';
+                    $data['status']         = false;
+                }
+                
+                if (empty($post['justifikasi_kebutuhan_konstruksi'])) {
+                    $data['inputerror'][]   = 'justifikasi_kebutuhan_konstruksi';
+                    $data['error_string'][] = 'Justifikasi kebutuhan tidak boleh kosong untuk jasa konstruksi';
+                    $data['status']         = false;
+                }
+                
+                // Validate estimasi biaya is positive number
+                if (!empty($post['estimasi_biaya_konstruksi']) && (!is_numeric($post['estimasi_biaya_konstruksi']) || $post['estimasi_biaya_konstruksi'] <= 0)) {
+                    $data['inputerror'][]   = 'estimasi_biaya_konstruksi';
+                    $data['error_string'][] = 'Estimasi biaya harus berupa angka positif';
+                    $data['status']         = false;
+                }
+                
+                // Validate durasi is positive number
+                if (!empty($post['durasi_konstruksi']) && (!is_numeric($post['durasi_konstruksi']) || $post['durasi_konstruksi'] <= 0)) {
+                    $data['inputerror'][]   = 'durasi_konstruksi';
+                    $data['error_string'][] = 'Durasi pekerjaan harus berupa angka positif';
+                    $data['status']         = false;
+                }
+                break;
+
+            default:
+                if (empty($jenis_pengadaan)) {
+                    $data['inputerror'][]   = 'jenis_pengadaan';
+                    $data['error_string'][] = 'Jenis pengadaan harus dipilih';
+                    $data['status']         = false;
+                }
+                break;
+        }
+
+        return $data;
     }
 
     // untuk approval user

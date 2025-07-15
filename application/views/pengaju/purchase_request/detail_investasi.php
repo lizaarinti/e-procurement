@@ -77,6 +77,11 @@
                                         </thead>
                                         <tbody></tbody>
                                     </table>
+                                    
+                                    <!-- Procurement Type Specific Details -->
+                                    <div id="detail_procurement_specific" class="mt-3">
+                                        <!-- Will be populated by JavaScript based on procurement type -->
+                                    </div>
                                 </div>
                             </div>
                         </div>

@@ -1720,4 +1720,75 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
     $('.select2-pemohon').select2('destroy');
     $('.select2-penyetuju').select2('destroy');
   });
+
+  // Handle Jenis Pengadaan change to show/hide specific fields
+  function handleJenisPengadaanChange() {
+    var jenisPengadaan = $('#jenis_pengadaan').val();
+    
+    // Hide all procurement-specific fields first
+    $('.procurement-fields').hide();
+    
+    // Remove required attributes from all procurement fields
+    $('.procurement-fields input, .procurement-fields textarea, .procurement-fields select').each(function() {
+      $(this).removeAttr('required');
+    });
+    
+    // Show and set required attributes based on selected procurement type
+    if (jenisPengadaan === 'barang') {
+      $('.barang-fields').show();
+      $('.barang-only').show(); // Show Daftar Barang table
+      // Set required fields for Barang
+      $('textarea[name="spesifikasi_teknis"]').attr('required', true);
+      $('input[name="garansi"]').attr('required', true);
+      
+    } else if (jenisPengadaan === 'jasa_konsultasi') {
+      $('.jasa-konsultasi-fields').show();
+      $('.barang-only').hide(); // Hide Daftar Barang table for consulting
+      // Set required fields for Jasa Konsultasi
+      $('input[name="nama_pekerjaan_konsultasi"]').attr('required', true);
+      $('input[name="lokasi_konsultasi"]').attr('required', true);
+      $('textarea[name="lingkup_pekerjaan_konsultasi"]').attr('required', true);
+      $('input[name="estimasi_biaya_konsultasi"]').attr('required', true);
+      $('input[name="durasi_konsultasi"]').attr('required', true);
+      $('textarea[name="justifikasi_kebutuhan_konsultasi"]').attr('required', true);
+      
+    } else if (jenisPengadaan === 'jasa_kontruksi') {
+      $('.jasa-konstruksi-fields').show();
+      $('.barang-only').hide(); // Hide Daftar Barang table for construction
+      // Set required fields for Jasa Konstruksi
+      $('input[name="nama_pekerjaan_konstruksi"]').attr('required', true);
+      $('input[name="lokasi_konstruksi"]').attr('required', true);
+      $('textarea[name="lingkup_pekerjaan_konstruksi"]').attr('required', true);
+      $('input[name="estimasi_biaya_konstruksi"]').attr('required', true);
+      $('input[name="durasi_konstruksi"]').attr('required', true);
+      $('textarea[name="justifikasi_kebutuhan_konstruksi"]').attr('required', true);
+    } else {
+      // If no procurement type selected, hide Daftar Barang table
+      $('.barang-only').hide();
+    }
+  }
+
+  // Bind event handler to jenis_pengadaan dropdown
+  $(document).on('change', '#jenis_pengadaan', handleJenisPengadaanChange);
+
+  // Initialize procurement type fields when modal is shown
+  $('#modal_form_non_investasi').on('shown.bs.modal', function() {
+    initSelect2Pegawai();
+    // Reset and handle initial procurement type selection
+    setTimeout(function() {
+      handleJenisPengadaanChange();
+    }, 100);
+  });
+
+  // Handle custom file input to show selected file name
+  $(document).on('change', '.custom-file-input', function() {
+    var fileName = $(this).val().split('\\').pop();
+    $(this).next('.custom-file-label').html(fileName);
+  });
+
+  // Handle berkas_memo file input specifically
+  $(document).on('change', '#berkas_memo', function() {
+    var fileName = $(this).val().split('\\').pop();
+    $('#berkas_memo_name').html(fileName);
+  });
 </script>
