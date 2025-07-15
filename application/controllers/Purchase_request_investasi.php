@@ -812,6 +812,44 @@ class Purchase_request_investasi extends CI_Controller
                 return;
             }
 
+            // Validasi TOR signature sebelum mengubah status ke 'direview' atau 'disetujui'
+            if (in_array($new_status, ['direview', 'disetujui'])) {
+                $pengajuanData = $this->purchase_request_investasi->get_by_id($id);
+                if ($pengajuanData && $pengajuanData->jenis_pengadaan === 'jasa_konsultasi' && !empty($pengajuanData->dokumen_tor_konsultasi)) {
+                    // Cek apakah direktur sudah melakukan TTD
+                    $dataTtd = $this->db->get_where('pengajuan_pembelian_investasi_sig', [
+                        'id_pengajuan_pembelian_investasi' => $id,
+                    ])->result();
+                    
+                    $ttd_direktur_done = false;
+                    foreach ($dataTtd as $key) {
+                        if ($key->sig_by === 'direktur') {
+                            $ttd_direktur_done = true;
+                            break;
+                        }
+                    }
+                    
+                    if (!$ttd_direktur_done) {
+                        echo json_encode([
+                            "status" => false, 
+                            "message" => "Tidak dapat mengubah status pengajuan. Direktur belum melakukan tanda tangan untuk dokumen Excel dan TOR."
+                        ]);
+                        return;
+                    }
+                    
+                    // Cek apakah TOR sudah ditandatangani
+                    if (empty($pengajuanData->dokumen_tor_konsultasi_signed)) {
+                        echo json_encode([
+                            "status" => false, 
+                            "message" => "Tidak dapat mengubah status pengajuan. Dokumen TOR belum ditandatangani oleh Direktur. Silakan tunggu proses tanda tangan selesai."
+                        ]);
+                        return;
+                    }
+                    
+                    log_message('info', 'TOR signature validation passed for status update. Pengajuan ID: ' . $id);
+                }
+            }
+
             $catatan_approval = $new_status == "ditolak" ? $catatan_approval : "-";
             $data_update      = [
                 'status'  => strtolower($new_status),       // Simpan status dalam huruf kecil
@@ -1474,6 +1512,38 @@ class Purchase_request_investasi extends CI_Controller
                     'message' => 'Tidak dapat melakukan approval. Masih menunggu tanda tangan dari: ' . $missing_str,
                 ]);
                 return;
+            }
+            
+            // Validasi TOR signature untuk direktur jika diperlukan
+            $pengajuanData = $this->purchase_request_investasi->get_by_id($id_pengajuan_pembelian_investasi);
+            if ($pengajuanData && $pengajuanData->jenis_pengadaan === 'jasa_konsultasi' && !empty($pengajuanData->dokumen_tor_konsultasi)) {
+                // Cek apakah direktur sudah TTD
+                $ttd_direktur_done = false;
+                foreach ($dataTtd as $key) {
+                    if ($key->sig_by === 'direktur') {
+                        $ttd_direktur_done = true;
+                        break;
+                    }
+                }
+                
+                if (!$ttd_direktur_done) {
+                    echo json_encode([
+                        'status'  => false,
+                        'message' => 'Tidak dapat melakukan approval. Direktur belum melakukan tanda tangan untuk dokumen Excel dan TOR.',
+                    ]);
+                    return;
+                }
+                
+                // Cek apakah TOR sudah ditandatangani
+                if (empty($pengajuanData->dokumen_tor_konsultasi_signed)) {
+                    echo json_encode([
+                        'status'  => false,
+                        'message' => 'Tidak dapat melakukan approval. Dokumen TOR belum ditandatangani oleh Direktur. Silakan lakukan tanda tangan terlebih dahulu.',
+                    ]);
+                    return;
+                }
+                
+                log_message('info', 'TOR signature validation passed for pengajuan ID: ' . $id_pengajuan_pembelian_investasi);
             }
         }
         
