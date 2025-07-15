@@ -1001,9 +1001,11 @@ class Purchase_request_investasi extends CI_Controller
 
             $insert_header = $this->mppis->insert($data);
 
+            $this->insert_signature_to_excel($fileName, decrypt_url($post['id_pengajuan_ttd']), $ttdBy);
+
             echo json_encode([
                 'status'  => true,
-                'message' => 'Tanda tangan berhasil disimpan dan di-assign ke Excel.',
+                'message' => 'Tanda tangan berhasil disimpan.',
                 'data'    => $data,
             ]);
         } catch (\Throwable $th) {
@@ -1013,6 +1015,108 @@ class Purchase_request_investasi extends CI_Controller
                 'data'    => $th,
             ]);
         }
+    }
+
+    private function insert_signature_to_excel($signatureFileName, $id_pengajuan, $sig_by)
+    {
+        $allowedRoles = ['vp_finance', 'vp_business_development_marketing', 'direktur'];
+        if (! in_array($sig_by, $allowedRoles)) {
+            log_message('error', 'Unknown signature role: ' . $sig_by);
+            return false;
+        }
+
+        $data = $this->purchase_request_investasi->get_by_id($id_pengajuan);
+        if (! $data) {
+            log_message('error', 'Data pengajuan tidak ditemukan untuk ID: ' . $id_pengajuan);
+            return false;
+        }
+
+        require_once APPPATH . '../vendor/autoload.php';
+
+        // Lokasi file Excel
+        $excelPath = './uploads/investasi/' . $data->file_fsnbd;
+        if (! file_exists($excelPath)) {
+            log_message('error', 'Excel file not found: ' . $excelPath);
+            return false;
+        }
+
+        // Lokasi file tanda tangan
+        $signaturePath = './uploads/ttd/' . $signatureFileName;
+        if (! file_exists($signaturePath)) {
+            log_message('error', 'Signature file not found: ' . $signaturePath);
+            return false;
+        }
+
+        // Load file Excel
+        $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($excelPath);
+        $sheets      = [
+            'FAI 01' => $spreadsheet->getSheetByName('FAI 01'),
+            'FAI 02' => $spreadsheet->getSheetByName('FAI 02'),
+            'FAI 03' => $spreadsheet->getSheetByName('FAI 03'),
+            'FAI 04' => $spreadsheet->getSheetByName('FAI 04'),
+            'FAI 05' => $spreadsheet->getSheetByName('FAI 05'),
+        ];
+
+        // Validasi semua sheet ada
+        foreach ($sheets as $name => $sheet) {
+            if (! $sheet) {
+                log_message('error', 'Sheet not found: ' . $name);
+                return false;
+            }
+        }
+
+        // Map posisi tanda tangan berdasarkan sheet dan role
+        $signatureCoordinates = [
+            'FAI 01' => [
+                'vp_finance'                        => 'G54',
+                'vp_business_development_marketing' => 'N43',
+                'direktur'                          => 'M53',
+            ],
+            'FAI 02' => [
+                'vp_finance' => 'I44',
+                'direktur'   => 'M44',
+            ],
+            'FAI 03' => [
+                'direktur' => 'M22',
+            ],
+            'FAI 04' => [
+                'direktur' => 'P29',
+            ],
+            'FAI 05' => [
+                'vp_finance'                        => 'D37',
+                'vp_business_development_marketing' => 'M30',
+                'direktur'                          => 'M37',
+            ],
+        ];
+
+        // Sisipkan tanda tangan pada sheet sesuai role
+        foreach ($signatureCoordinates as $sheetName => $roleCoords) {
+            if (isset($roleCoords[$sig_by])) {
+                $this->add_signature_drawing(
+                    $signaturePath,
+                    $roleCoords[$sig_by],
+                    $sheets[$sheetName]
+                );
+            }
+        }
+
+        // Simpan file
+        $outputPath = './uploads/investasi/' . $data->file_fsnbd;
+        $writer     = \PhpOffice\PhpSpreadsheet\IOFactory::createWriter($spreadsheet, 'Xlsx');
+        $writer->save($outputPath);
+
+        return $outputPath;
+    }
+
+    private function add_signature_drawing($imagePath, $coordinate, $sheet)
+    {
+        $drawing = new \PhpOffice\PhpSpreadsheet\Worksheet\Drawing();
+        $drawing->setName('Tanda Tangan');
+        $drawing->setDescription('Tanda Tangan Digital');
+        $drawing->setPath($imagePath);
+        $drawing->setHeight(80);
+        $drawing->setCoordinates($coordinate);
+        $drawing->setWorksheet($sheet);
     }
 
 
