@@ -267,6 +267,8 @@ class M_pengajuan_pembelian_investasi extends CI_Model
             pengajuan_pembelian_investasi.justifikasi_kebutuhan_konsultasi,
             pengajuan_pembelian_investasi.dokumen_pendukung_konsultasi,
             pengajuan_pembelian_investasi.dokumen_tor_konsultasi,
+            pengajuan_pembelian_investasi.dokumen_tor_konsultasi_signed,
+            pengajuan_pembelian_investasi.tor_signature_date,
             pengajuan_pembelian_investasi.dokumen_kak_konsultasi,
             pengajuan_pembelian_investasi.nama_pekerjaan_konstruksi,
             pengajuan_pembelian_investasi.lokasi_konstruksi,

@@ -871,9 +871,27 @@
                                         <div class="col-md-6">
                                             <strong>Dokumen TOR:</strong><br>
                                             ${data.dokumen_tor_konsultasi ? 
-                                                `<a href="${base_url}uploads/procurement/${data.dokumen_tor_konsultasi}" target="_blank" class="btn btn-sm btn-primary">
-                                                    <i class="fe-download"></i> Download TOR
-                                                </a>` : 
+                                                `<div class="d-flex align-items-center">
+                                                    <a href="${base_url}uploads/procurement/${data.dokumen_tor_konsultasi}" target="_blank" class="btn btn-sm btn-primary mr-2">
+                                                        <i class="fe-download"></i> Download TOR
+                                                    </a>
+                                                    ${data.dokumen_tor_konsultasi_signed ? 
+                                                        `<div class="ml-2">
+                                                            <span class="badge badge-success">
+                                                                <i class="fe-check-circle"></i> Ditandatangani
+                                                            </span>
+                                                            <br>
+                                                            <small class="text-muted">
+                                                                ${data.tor_signature_date ? new Date(data.tor_signature_date).toLocaleDateString('id-ID') : ''}
+                                                            </small>
+                                                            <br>
+                                                            <a href="${base_url}uploads/procurement/${data.dokumen_tor_konsultasi_signed}" target="_blank" class="btn btn-sm btn-success mt-1">
+                                                                <i class="fe-file-text"></i> Lihat TOR Signed
+                                                            </a>
+                                                        </div>` : 
+                                                        '<span class="badge badge-warning ml-2"><i class="fe-clock"></i> Belum ditandatangani</span>'
+                                                    }
+                                                </div>` : 
                                                 '<span class="text-muted">Tidak ada file</span>'
                                             }
                                         </div>
