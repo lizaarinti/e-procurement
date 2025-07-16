@@ -549,9 +549,18 @@
         });
     }
 
-    function show_signature_form(id, type) {
+    function show_signature_form(id, type, target = 'excel') {
         $('#id_pengajuan_ttd').val(id);
         $('#signature_type').val(type);
+        $('#signature_target').val(target);
+        
+        // Update modal title based on signature target
+        if (target === 'pdf') {
+            $('#approvalModalLabel').text('Proses Tanda Tangan PDF');
+        } else {
+            $('#approvalModalLabel').text('Proses Tanda Tangan Excel');
+        }
+        
         $('#modal_signature').modal('show');
     }
 

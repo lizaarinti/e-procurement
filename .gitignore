@@ -1,5 +1,13 @@
+# Vendor and dependency folders
 /vendor/
-# Abaikan semua file di dalam folder investasi, ttd, dan vendor_documents
+application/third_party/vendor/
+**/vendor/
+node_modules/
+
+# Composer files (keep composer.json, ignore lock file)
+application/third_party/composer.lock
+
+# Upload directories - ignore all files inside
 uploads/investasi/*
 uploads/ttd/*
 uploads/vendor_documents/*
@@ -8,4 +16,24 @@ uploads/po_final_documents/*
 uploads/delivery_proof/*
 uploads/non_investasi/*
 uploads/procurement/*
+
+# Log files
 logs/
+*.log
+
+# Cache and temporary files
+application/cache/*
+application/sessions/*
+temp/
+tmp/
+
+# IDE and system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Keep important .gitkeep files
+!**/.gitkeep

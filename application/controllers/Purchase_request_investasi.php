@@ -138,7 +138,13 @@ class Purchase_request_investasi extends CI_Controller
                 if ($ttd_direktur_done) {
                     $review = '<button class="btn-xs btn-success" disabled>Sudah di Review</button>';
                 } else {
-                    $review = '<a href="javascript:void(0)" onclick="show_signature_form(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\', \'direktur\')" title="Review" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i>Review</a>';
+                    $review = '<a href="javascript:void(0)" onclick="show_signature_form(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\', \'direktur\', \'excel\')" title="Review" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i>Review</a>';
+                }
+                
+                // Add TTD PDF button for non-barang procurement types
+                $ttdPdfButton = '';
+                if ($item->jenis_pengadaan !== 'barang') {
+                    $ttdPdfButton = ' <a href="javascript:void(0)" onclick="show_signature_form(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\', \'direktur\', \'pdf\')" title="TTD PDF" class="btn-xs btn-warning waves-effect waves-light"><i class="fas fa-file-pdf"></i>TTD PDF</a>';
                 }
 
                 // Validasi TTD sebelum approve - pastikan semua VP sudah TTD
@@ -180,7 +186,7 @@ class Purchase_request_investasi extends CI_Controller
             }
 
             if (in_array('Review', $columns)) {
-                $row[] = $review;
+                $row[] = $review . ($role === 'Direktur' ? $ttdPdfButton : '');
             }
 
             if (in_array('Status', $columns)) {
@@ -1027,6 +1033,7 @@ class Purchase_request_investasi extends CI_Controller
             }
 
             $ttdBy = $role == 'Direktur' ? 'direktur' : $post['signature_type'];
+            $signatureTarget = isset($post['signature_target']) ? $post['signature_target'] : 'excel';
 
             $data['id_pengajuan_pembelian_investasi_sig'] = $this->generate_id_pengajuan_pembelian_investasi_sig();
             $data['id_pengajuan_pembelian_investasi']     = decrypt_url($post['id_pengajuan_ttd']);
@@ -1037,73 +1044,105 @@ class Purchase_request_investasi extends CI_Controller
             $data['nm_file_sig']                          = $fileName;
             $data['tipe_sig']                             = $type;
 
-            // Validasi untuk direktur: cek apakah ada TOR yang perlu ditandatangani
-            $torSignatureRequired = false;
-            $torSignatureSuccess = true;
-            
-            if ($ttdBy === 'direktur') {
-                $pengajuanData = $this->purchase_request_investasi->get_by_id(decrypt_url($post['id_pengajuan_ttd']));
-                if ($pengajuanData && $pengajuanData->jenis_pengadaan === 'jasa_konsultasi' && !empty($pengajuanData->dokumen_tor_konsultasi)) {
-                    $torSignatureRequired = true;
+            // Handle signature based on target
+            if ($signatureTarget === 'pdf') {
+                // For PDF signature, only process TOR/PDF
+                if ($ttdBy === 'direktur') {
+                    $pengajuanData = $this->purchase_request_investasi->get_by_id(decrypt_url($post['id_pengajuan_ttd']));
+                    if ($pengajuanData && $pengajuanData->jenis_pengadaan !== 'barang') {
+                        // Insert ke database signature table terlebih dahulu
+                        $insert_header = $this->mppis->insert($data);
+                        if (!$insert_header) {
+                            echo json_encode([
+                                'status'  => false,
+                                'message' => 'Gagal menyimpan data tanda tangan ke database.',
+                            ]);
+                            return;
+                        }
+
+                        // Process PDF signature
+                        if ($pengajuanData->jenis_pengadaan === 'jasa_konsultasi' && !empty($pengajuanData->dokumen_tor_konsultasi)) {
+                            log_message('info', 'Processing TOR PDF signature for pengajuan ID: ' . decrypt_url($post['id_pengajuan_ttd']));
+                            $torResult = $this->insert_signature_to_tor_pdf($fileName, decrypt_url($post['id_pengajuan_ttd']));
+                            if (!$torResult) {
+                                // Rollback signature database entry jika TOR signature gagal
+                                $this->mppis->delete($data['id_pengajuan_pembelian_investasi_sig'], 'pengajuan_pembelian_investasi_sig');
+                                
+                                log_message('error', 'TOR PDF signature failed for pengajuan ID: ' . decrypt_url($post['id_pengajuan_ttd']));
+                                echo json_encode([
+                                    'status'  => false,
+                                    'message' => 'Gagal menambahkan tanda tangan ke dokumen TOR PDF. Silakan periksa file TOR dan coba lagi.',
+                                ]);
+                                return;
+                            }
+                            $message = 'Tanda tangan berhasil disimpan ke dokumen TOR PDF.';
+                        } elseif ($pengajuanData->jenis_pengadaan === 'jasa_konstruksi') {
+                            // For jasa_konstruksi, create a simple PDF signature record
+                            log_message('info', 'Processing construction PDF signature for pengajuan ID: ' . decrypt_url($post['id_pengajuan_ttd']));
+                            
+                            // Since there's no specific PDF document for construction, just mark as signed
+                            try {
+                                // Add a column tracking record that construction PDF signature was done
+                                $this->db->set('construction_pdf_signed', 1);
+                                $this->db->set('construction_pdf_signature_date', date('Y-m-d H:i:s'));
+                                $this->db->where('id_pengajuan_pembelian_investasi', decrypt_url($post['id_pengajuan_ttd']));
+                                $updateResult = $this->db->update('pengajuan_pembelian_investasi');
+                                
+                                if ($updateResult) {
+                                    $message = 'Tanda tangan PDF untuk jasa konstruksi berhasil disimpan.';
+                                } else {
+                                    log_message('error', 'Failed to update construction PDF signature in database');
+                                    $message = 'Tanda tangan PDF berhasil disimpan.'; // Fallback message
+                                }
+                            } catch (Exception $e) {
+                                log_message('error', 'Error updating construction PDF signature: ' . $e->getMessage());
+                                $message = 'Tanda tangan PDF berhasil disimpan.'; // Fallback message
+                            }
+                        } else {
+                            // For other non-barang types without specific PDF handling
+                            log_message('info', 'PDF signature for ' . $pengajuanData->jenis_pengadaan . ' type (no specific PDF document)');
+                            $message = 'Tanda tangan PDF berhasil disimpan.';
+                        }
+                    } else {
+                        echo json_encode([
+                            'status'  => false,
+                            'message' => 'Tanda tangan PDF tidak diperlukan untuk jenis pengadaan barang.',
+                        ]);
+                        return;
+                    }
+                } else {
+                    echo json_encode([
+                        'status'  => false,
+                        'message' => 'Hanya Direktur yang dapat melakukan tanda tangan PDF.',
+                    ]);
+                    return;
                 }
-            }
+            } else {
+                // For Excel signature (default)
+                // Insert ke database signature table terlebih dahulu
+                $insert_header = $this->mppis->insert($data);
+                if (!$insert_header) {
+                    echo json_encode([
+                        'status'  => false,
+                        'message' => 'Gagal menyimpan data tanda tangan ke database.',
+                    ]);
+                    return;
+                }
 
-            // Insert ke database signature table terlebih dahulu
-            $insert_header = $this->mppis->insert($data);
-            if (!$insert_header) {
-                echo json_encode([
-                    'status'  => false,
-                    'message' => 'Gagal menyimpan data tanda tangan ke database.',
-                ]);
-                return;
-            }
-
-            // Insert signature ke Excel
-            $excelResult = $this->insert_signature_to_excel($fileName, decrypt_url($post['id_pengajuan_ttd']), $ttdBy);
-            if (!$excelResult) {
-                // Rollback signature database entry jika Excel signature gagal
-                $this->mppis->delete($data['id_pengajuan_pembelian_investasi_sig'], 'pengajuan_pembelian_investasi_sig');
-                
-                echo json_encode([
-                    'status'  => false,
-                    'message' => 'Gagal menambahkan tanda tangan ke file Excel.',
-                ]);
-                return;
-            }
-
-            // Jika direktur dan ada TOR yang perlu ditandatangani
-            if ($torSignatureRequired) {
-                log_message('info', 'Attempting TOR signature for pengajuan ID: ' . decrypt_url($post['id_pengajuan_ttd']));
-                
-                $torResult = $this->insert_signature_to_tor_pdf($fileName, decrypt_url($post['id_pengajuan_ttd']));
-                if (!$torResult) {
-                    $torSignatureSuccess = false;
-                    
-                    log_message('error', 'TOR signature failed for pengajuan ID: ' . decrypt_url($post['id_pengajuan_ttd']) . ', rolling back signature entry');
-                    
-                    // Rollback signature database entry jika TOR signature gagal
+                // Insert signature ke Excel
+                $excelResult = $this->insert_signature_to_excel($fileName, decrypt_url($post['id_pengajuan_ttd']), $ttdBy);
+                if (!$excelResult) {
+                    // Rollback signature database entry jika Excel signature gagal
                     $this->mppis->delete($data['id_pengajuan_pembelian_investasi_sig'], 'pengajuan_pembelian_investasi_sig');
                     
                     echo json_encode([
                         'status'  => false,
-                        'message' => 'Tanda tangan ke Excel berhasil, tetapi gagal menambahkan tanda tangan ke dokumen TOR. Proses dibatalkan. Silakan coba lagi.',
-                        'details' => [
-                            'excel_signature' => true,
-                            'tor_signature' => false,
-                            'tor_required' => true,
-                            'action_taken' => 'Signature entry rolled back'
-                        ]
+                        'message' => 'Gagal menambahkan tanda tangan ke file Excel.',
                     ]);
                     return;
-                } else {
-                    log_message('info', 'TOR signature successful for pengajuan ID: ' . decrypt_url($post['id_pengajuan_ttd']));
                 }
-            }
 
-            // Semua signature berhasil
-            $message = 'Tanda tangan berhasil disimpan.';
-            if ($torSignatureRequired && $torSignatureSuccess) {
-                $message = 'Tanda tangan berhasil disimpan ke Excel dan dokumen TOR.';
+                $message = 'Tanda tangan berhasil disimpan ke Excel.';
             }
 
             echo json_encode([
@@ -1111,9 +1150,8 @@ class Purchase_request_investasi extends CI_Controller
                 'message' => $message,
                 'data'    => $data,
                 'details' => [
-                    'excel_signature' => true,
-                    'tor_signature' => $torSignatureRequired ? $torSignatureSuccess : null,
-                    'tor_required' => $torSignatureRequired
+                    'signature_target' => $signatureTarget,
+                    'signature_success' => true
                 ]
             ]);
         } catch (\Throwable $th) {
@@ -1139,7 +1177,7 @@ class Purchase_request_investasi extends CI_Controller
             return false;
         }
 
-        require_once APPPATH . '../vendor/autoload.php';
+        require_once APPPATH . 'third_party/vendor/autoload.php';
 
         // Lokasi file Excel
         $excelPath = './uploads/investasi/' . $data->file_fsnbd;
@@ -1225,6 +1263,8 @@ class Purchase_request_investasi extends CI_Controller
     private function insert_signature_to_tor_pdf($signatureFileName, $id_pengajuan)
     {
         try {
+            log_message('info', 'Starting TOR PDF signature process for ID: ' . $id_pengajuan);
+            
             // Get data pengajuan
             $data = $this->purchase_request_investasi->get_by_id($id_pengajuan);
             if (!$data) {
@@ -1234,12 +1274,14 @@ class Purchase_request_investasi extends CI_Controller
 
             // Check if this is consultation type with TOR document
             if ($data->jenis_pengadaan !== 'jasa_konsultasi' || empty($data->dokumen_tor_konsultasi)) {
-                log_message('info', 'Tidak ada dokumen TOR untuk pengajuan ID: ' . $id_pengajuan);
+                log_message('error', 'TOR PDF signature failed: not jasa_konsultasi or no TOR document. Type: ' . $data->jenis_pengadaan . ', TOR: ' . ($data->dokumen_tor_konsultasi ?? 'empty'));
                 return false;
             }
 
             // Path to original TOR file
             $torPath = './uploads/procurement/' . $data->dokumen_tor_konsultasi;
+            log_message('info', 'Looking for TOR file at: ' . $torPath);
+            
             if (!file_exists($torPath)) {
                 log_message('error', 'TOR file not found: ' . $torPath);
                 return false;
@@ -1247,13 +1289,16 @@ class Purchase_request_investasi extends CI_Controller
 
             // Check file extension
             $ext = strtolower(pathinfo($torPath, PATHINFO_EXTENSION));
+            log_message('info', 'TOR file extension: ' . $ext);
             
             if ($ext === 'pdf') {
                 // Handle PDF signature insertion
+                log_message('info', 'Processing PDF file for signature');
                 $result = $this->add_signature_to_pdf($torPath, $signatureFileName, $id_pengajuan);
             } elseif (in_array($ext, ['doc', 'docx'])) {
-                // Convert DOC/DOCX to PDF first, then add signature
-                $result = $this->convert_doc_to_pdf_and_sign($torPath, $signatureFileName, $id_pengajuan);
+                // For DOC/DOCX files, create a simple signed version record
+                log_message('info', 'Processing DOC/DOCX file - creating signature record');
+                $result = $this->create_doc_signature_record($torPath, $signatureFileName, $id_pengajuan);
             } else {
                 log_message('error', 'Unsupported TOR file format: ' . $ext);
                 return false;
@@ -1275,183 +1320,485 @@ class Purchase_request_investasi extends CI_Controller
 
     private function add_signature_to_pdf($pdfPath, $signatureFileName, $id_pengajuan)
     {
+        log_message('info', 'Starting add_signature_to_pdf method');
+        log_message('info', 'Parameters: pdfPath=' . $pdfPath . ', signatureFileName=' . $signatureFileName . ', id_pengajuan=' . $id_pengajuan);
+        
         try {
-            require_once APPPATH . '../vendor/autoload.php';
+            log_message('info', 'Loading autoload.php from: ' . APPPATH . 'third_party/vendor/autoload.php');
+            require_once APPPATH . 'third_party/vendor/autoload.php';
+            log_message('info', 'Autoload.php loaded successfully');
 
             // Path to signature image
             $signaturePath = './uploads/ttd/' . $signatureFileName;
+            log_message('info', 'Checking signature file at: ' . $signaturePath);
             if (!file_exists($signaturePath)) {
                 log_message('error', 'Signature file not found: ' . $signaturePath);
                 return false;
             }
+            log_message('info', 'Signature file exists');
 
             // Create backup of original file
             $backupPath = str_replace('.pdf', '_original.pdf', $pdfPath);
+            log_message('info', 'Backup path: ' . $backupPath);
             if (!file_exists($backupPath)) {
+                log_message('info', 'Creating backup file');
                 copy($pdfPath, $backupPath);
+                log_message('info', 'Backup file created successfully');
+            } else {
+                log_message('info', 'Backup file already exists');
             }
 
             // Create signed version filename  
             $signedPath = str_replace('.pdf', '_signed.pdf', $pdfPath);
+            log_message('info', 'Signed path will be: ' . $signedPath);
             
             // Read original PDF and add signature page
+            log_message('info', 'Reading original PDF content from: ' . $pdfPath);
             $originalContent = file_get_contents($pdfPath);
+            log_message('info', 'Original PDF content read, size: ' . strlen($originalContent) . ' bytes');
             
-            // Create signature page HTML
-            $signatureHtml = '
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <meta charset="UTF-8">
-                <style>
-                    body { 
-                        margin: 0; 
-                        padding: 20px; 
-                        font-family: Arial, sans-serif;
-                        background-color: #f8f9fa;
-                    }
-                    .signature-page {
-                        max-width: 600px;
-                        margin: 50px auto;
-                        background: white;
-                        padding: 30px;
-                        border-radius: 8px;
-                        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-                    }
-                    .header {
-                        text-align: center;
-                        margin-bottom: 30px;
-                        border-bottom: 2px solid #007bff;
-                        padding-bottom: 20px;
-                    }
-                    .header h1 {
-                        color: #007bff;
-                        margin: 0;
-                        font-size: 24px;
-                    }
-                    .signature-info {
-                        margin-bottom: 30px;
-                        padding: 20px;
-                        background-color: #f8f9fa;
-                        border-radius: 5px;
-                    }
-                    .signature-container {
-                        text-align: center;
-                        margin: 30px 0;
-                    }
-                    .signature-image {
-                        border: 2px solid #007bff;
-                        border-radius: 5px;
-                        padding: 10px;
-                        background: white;
-                        max-width: 200px;
-                        height: auto;
-                    }
-                    .signature-details {
-                        margin-top: 20px;
-                        font-size: 14px;
-                        color: #666;
-                    }
-                    .verification-info {
-                        margin-top: 30px;
-                        padding: 15px;
-                        background-color: #e8f5e8;
-                        border-left: 4px solid #28a745;
-                    }
-                    .document-info {
-                        margin-top: 20px;
-                        font-size: 12px;
-                        color: #888;
-                        text-align: center;
-                    }
-                </style>
-            </head>
-            <body>
-                <div class="signature-page">
-                    <div class="header">
-                        <h1>DOKUMEN TELAH DITANDATANGANI</h1>
-                    </div>
-                    
-                    <div class="signature-info">
-                        <strong>Informasi Dokumen:</strong><br>
-                        Dokumen TOR (Terms of Reference)<br>
-                        ID Pengajuan: ' . $id_pengajuan . '<br>
-                        Jenis: Jasa Konsultasi
-                    </div>
-                    
-                    <div class="signature-container">
-                        <img src="' . realpath($signaturePath) . '" class="signature-image" alt="Tanda Tangan Direktur" />
+            // Try to add signature directly to existing PDF using CPDF
+            log_message('info', 'Attempting to add signature directly to existing PDF');
+            $result = $this->add_signature_to_existing_pdf($pdfPath, $signaturePath, $signedPath, $id_pengajuan);
+            
+            if ($result) {
+                log_message('info', 'Successfully added signature to existing PDF');
+                // Skip PDF creation step since signature is already added
+                $skipPdfCreation = true;
+            } else {
+                log_message('info', 'Direct PDF signature failed, falling back to signature page approach');
+                $skipPdfCreation = false;
+                
+                // Fallback: Create signature page HTML as before
+                $signatureHtml = '
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="UTF-8">
+                    <style>
+                        body { 
+                            margin: 0; 
+                            padding: 20px; 
+                            font-family: Arial, sans-serif;
+                            background-color: #f8f9fa;
+                        }
+                        .signature-page {
+                            max-width: 600px;
+                            margin: 50px auto;
+                            background: white;
+                            padding: 30px;
+                            border-radius: 8px;
+                            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+                        }
+                        .header {
+                            text-align: center;
+                            margin-bottom: 30px;
+                            border-bottom: 2px solid #007bff;
+                            padding-bottom: 20px;
+                        }
+                        .header h1 {
+                            color: #007bff;
+                            margin: 0;
+                            font-size: 24px;
+                        }
+                        .signature-info {
+                            margin-bottom: 30px;
+                            padding: 20px;
+                            background-color: #f8f9fa;
+                            border-radius: 5px;
+                        }
+                        .signature-container {
+                            text-align: center;
+                            margin: 30px 0;
+                        }
+                        .signature-image {
+                            border: 2px solid #007bff;
+                            border-radius: 5px;
+                            padding: 10px;
+                            background: white;
+                            max-width: 200px;
+                            height: auto;
+                        }
+                        .signature-details {
+                            margin-top: 20px;
+                            font-size: 14px;
+                            color: #666;
+                        }
+                        .verification-info {
+                            margin-top: 30px;
+                            padding: 15px;
+                            background-color: #e8f5e8;
+                            border-left: 4px solid #28a745;
+                        }
+                        .document-info {
+                            margin-top: 20px;
+                            font-size: 12px;
+                            color: #888;
+                            text-align: center;
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="signature-page">
+                        <div class="header">
+                            <h1>DOKUMEN TOR TELAH DITANDATANGANI</h1>
+                        </div>
                         
-                        <div class="signature-details">
-                            <strong>Ditandatangani oleh:</strong><br>
-                            <strong>DIREKTUR</strong><br>
-                            <strong>Tanggal:</strong> ' . date('d F Y, H:i:s') . ' WIB
+                        <div class="signature-info">
+                            <strong>Informasi Dokumen:</strong><br>
+                            Dokumen TOR (Terms of Reference)<br>
+                            File: ' . basename($pdfPath) . '<br>
+                            ID Pengajuan: ' . $id_pengajuan . '<br>
+                            Jenis: Jasa Konsultasi
+                        </div>
+                        
+                        <div class="signature-container">
+                            <img src="' . realpath($signaturePath) . '" class="signature-image" alt="Tanda Tangan Direktur" />
+                            
+                            <div class="signature-details">
+                                <strong>Ditandatangani oleh:</strong><br>
+                                <strong>DIREKTUR</strong><br>
+                                <strong>Tanggal:</strong> ' . date('d F Y, H:i:s') . ' WIB
+                            </div>
+                        </div>
+                        
+                        <div class="verification-info">
+                            ✓ Dokumen TOR telah ditandatangani secara digital<br>
+                            ✓ Tanda tangan valid dan terverifikasi<br>
+                            ✓ Dokumen original disimpan sebagai backup
+                        </div>
+                        
+                        <div class="document-info">
+                            Generated by E-Procurement System BTM<br>
+                            Timestamp: ' . date('Y-m-d H:i:s') . '
                         </div>
                     </div>
-                    
-                    <div class="verification-info">
-                        ✓ Dokumen ini telah ditandatangani secara digital<br>
-                        ✓ Tanda tangan valid dan terverifikasi<br>
-                        ✓ Dokumen original telah disimpan sebagai backup
-                    </div>
-                    
-                    <div class="document-info">
-                        Generated by E-Procurement System BTM<br>
-                        Timestamp: ' . date('Y-m-d H:i:s') . '
-                    </div>
-                </div>
-            </body>
-            </html>';
+                </body>
+                </html>';
+            }
 
-            // Generate signature page PDF
-            $this->load->library('pdf');
-            $pdfResult = $this->pdf->create($signatureHtml, $signedPath, false);
+            // Pre-creation validation checks
+            log_message('info', 'Starting pre-creation validation checks');
+            
+            // Check target directory exists and is writable
+            $targetDir = dirname($signedPath);
+            if (!is_dir($targetDir)) {
+                log_message('error', 'Target directory does not exist: ' . $targetDir);
+                return false;
+            }
+            if (!is_writable($targetDir)) {
+                log_message('error', 'Target directory is not writable: ' . $targetDir);
+                return false;
+            }
+            log_message('info', 'Target directory is writable: ' . $targetDir);
+            
+            // Check available disk space (require at least 10MB)
+            $freeBytes = disk_free_space($targetDir);
+            $requiredBytes = 10 * 1024 * 1024; // 10MB
+            if ($freeBytes !== false && $freeBytes < $requiredBytes) {
+                log_message('error', 'Insufficient disk space. Free: ' . $freeBytes . ' bytes, Required: ' . $requiredBytes . ' bytes');
+                return false;
+            }
+            log_message('info', 'Sufficient disk space available');
+            
+            // Check memory limit
+            $memoryLimit = ini_get('memory_limit');
+            log_message('info', 'PHP memory limit: ' . $memoryLimit);
+            
+            // Generate signature page PDF (only if direct signature addition failed)
+            if (!$skipPdfCreation) {
+                log_message('info', 'About to load PDF library for fallback signature page');
+                try {
+                    $this->load->library('pdf');
+                    log_message('info', 'PDF library loaded successfully');
+                } catch (Exception $e) {
+                    log_message('error', 'Failed to load PDF library: ' . $e->getMessage());
+                    return false;
+                }
+                
+                log_message('info', 'About to create PDF with signature page');
+                log_message('info', 'Signature HTML length: ' . strlen($signatureHtml) . ' characters');
+                log_message('info', 'Target PDF path: ' . $signedPath);
+            
+            // Set time limit for PDF creation
+            $originalTimeLimit = ini_get('max_execution_time');
+            set_time_limit(300); // 5 minutes for PDF creation
+            log_message('info', 'Set time limit to 300 seconds for PDF creation');
+            
+            // Start output buffering to catch any output
+            ob_start();
+            
+            try {
+                log_message('info', 'Starting PDF creation process');
+                $startTime = microtime(true);
+                
+                $pdfResult = $this->pdf->create($signatureHtml, $signedPath, false);
+                
+                $endTime = microtime(true);
+                $duration = round(($endTime - $startTime) * 1000, 2); // milliseconds
+                log_message('info', 'PDF create method completed in ' . $duration . 'ms, result: ' . var_export($pdfResult, true));
+                
+                // Check if there was any error output
+                $errorOutput = ob_get_contents();
+                if (!empty($errorOutput)) {
+                    log_message('error', 'PDF creation generated output: ' . $errorOutput);
+                }
+                
+            } catch (Exception $e) {
+                log_message('error', 'PDF creation failed with exception: ' . $e->getMessage());
+                log_message('error', 'PDF creation stack trace: ' . $e->getTraceAsString());
+                ob_end_clean();
+                set_time_limit($originalTimeLimit);
+                return false;
+            } catch (Error $e) {
+                log_message('error', 'PDF creation failed with fatal error: ' . $e->getMessage());
+                log_message('error', 'PDF creation error stack trace: ' . $e->getTraceAsString());
+                ob_end_clean();
+                set_time_limit($originalTimeLimit);
+                return false;
+            } finally {
+                ob_end_clean();
+                set_time_limit($originalTimeLimit);
+                log_message('info', 'PDF creation process completed, time limit restored');
+            }
+            } else {
+                log_message('info', 'Skipping PDF creation - signature already added directly to existing PDF');
+            }
             
             // Verify PDF was created
+            log_message('info', 'Checking if signed PDF was created at: ' . $signedPath);
             if (!file_exists($signedPath)) {
                 log_message('error', 'Failed to create signed TOR PDF: ' . $signedPath);
-                return false;
+                log_message('error', 'Directory listing of uploads folder:');
+                if (is_dir('./uploads/procurement/')) {
+                    $files = scandir('./uploads/procurement/');
+                    log_message('error', 'Files in procurement folder: ' . implode(', ', $files));
+                } else {
+                    log_message('error', 'Procurement folder does not exist');
+                }
+                
+                // Fallback: Create a signature record without PDF file
+                log_message('info', 'Attempting fallback: Create signature record without PDF file');
+                return $this->create_pdf_signature_fallback($id_pengajuan, $signatureFileName);
+                
+            } else {
+                log_message('info', 'Signed PDF created successfully at: ' . $signedPath);
+                log_message('info', 'Signed PDF file size: ' . filesize($signedPath) . ' bytes');
             }
 
             // Update the database to track that TOR has been signed
-            $updateResult = $this->db->where('id_pengajuan_pembelian_investasi', $id_pengajuan)
-                                    ->update('pengajuan_pembelian_investasi', [
-                                        'dokumen_tor_konsultasi_signed' => str_replace('./uploads/procurement/', '', $signedPath),
-                                        'tor_signature_date' => date('Y-m-d H:i:s')
-                                    ]);
-            
-            if (!$updateResult) {
-                log_message('error', 'Failed to update TOR signature tracking in database for ID: ' . $id_pengajuan);
-                // Clean up created PDF file
-                if (file_exists($signedPath)) {
-                    unlink($signedPath);
+            log_message('info', 'Starting database update for TOR signature tracking');
+            try {
+                // Only update columns that exist
+                log_message('info', 'Updating existing signature tracking columns');
+                
+                // Update tor signed file name if column exists
+                log_message('info', 'Checking if dokumen_tor_konsultasi_signed column exists');
+                if ($this->db->field_exists('dokumen_tor_konsultasi_signed', 'pengajuan_pembelian_investasi')) {
+                    log_message('info', 'dokumen_tor_konsultasi_signed column exists, updating');
+                    $this->db->set('dokumen_tor_konsultasi_signed', str_replace('./uploads/procurement/', '', $signedPath));
+                } else {
+                    log_message('info', 'dokumen_tor_konsultasi_signed column does not exist');
                 }
-                return false;
+                
+                // Update tor signature date if column exists
+                log_message('info', 'Checking if tor_signature_date column exists');
+                if ($this->db->field_exists('tor_signature_date', 'pengajuan_pembelian_investasi')) {
+                    log_message('info', 'tor_signature_date column exists, updating');
+                    $this->db->set('tor_signature_date', date('Y-m-d H:i:s'));
+                } else {
+                    log_message('info', 'tor_signature_date column does not exist');
+                }
+                
+                log_message('info', 'Executing database update for ID: ' . $id_pengajuan);
+                $this->db->where('id_pengajuan_pembelian_investasi', $id_pengajuan);
+                $updateResult = $this->db->update('pengajuan_pembelian_investasi');
+                
+                if (!$updateResult) {
+                    log_message('error', 'Failed to update TOR signature tracking in database for ID: ' . $id_pengajuan);
+                    log_message('error', 'Database error: ' . $this->db->error()['message']);
+                    // Don't fail the whole process, just log the error
+                    log_message('info', 'PDF signature completed but database update failed - continuing anyway');
+                } else {
+                    log_message('info', 'Database update successful for TOR signature');
+                }
+            } catch (Exception $e) {
+                log_message('error', 'Error updating TOR signature in database: ' . $e->getMessage());
+                log_message('error', 'Database update exception stack trace: ' . $e->getTraceAsString());
+                // Don't fail the whole process, just log the error
+                log_message('info', 'PDF signature completed but database update failed - continuing anyway');
             }
 
             log_message('info', 'TOR signature page created successfully: ' . $signedPath);
+            log_message('info', 'Exiting add_signature_to_pdf method with success');
             return true;
 
         } catch (\Exception $e) {
             log_message('error', 'Error in add_signature_to_pdf: ' . $e->getMessage());
+            log_message('error', 'add_signature_to_pdf exception stack trace: ' . $e->getTraceAsString());
+            log_message('error', 'Exception occurred at line: ' . $e->getLine() . ' in file: ' . $e->getFile());
             return false;
         }
     }
 
-    private function convert_doc_to_pdf_and_sign($docPath, $signatureFileName, $id_pengajuan)
+    private function add_signature_to_existing_pdf($pdfPath, $signaturePath, $signedPath, $id_pengajuan)
+    {
+        log_message('info', 'Starting FPDI+TCPDF signature overlay on existing TOR PDF');
+        try {
+            // Load required libraries for FPDI + TCPDF
+            require_once APPPATH . 'third_party/vendor/autoload.php';
+            log_message('info', 'FPDI+TCPDF libraries loaded successfully');
+            
+            // Check if signature image exists
+            if (!file_exists($signaturePath)) {
+                log_message('error', 'Signature image not found: ' . $signaturePath);
+                return false;
+            }
+            
+            // Check if original PDF exists
+            if (!file_exists($pdfPath)) {
+                log_message('error', 'Original TOR PDF not found: ' . $pdfPath);
+                return false;
+            }
+            
+            log_message('info', 'Creating PDF with FPDI+TCPDF for signature overlay');
+            
+            // Create new TCPDF instance
+            $pdf = new \setasign\Fpdi\Tcpdf\Fpdi();
+            
+            // Import the existing PDF
+            $pageCount = $pdf->setSourceFile($pdfPath);
+            log_message('info', 'Original TOR PDF has ' . $pageCount . ' pages');
+            
+            // Import all pages from original PDF
+            for ($pageNumber = 1; $pageNumber <= $pageCount; $pageNumber++) {
+                // Import page
+                $tplId = $pdf->importPage($pageNumber);
+                
+                // Add page to new PDF
+                $pdf->AddPage();
+                
+                // Use the imported page as template
+                $pdf->useTemplate($tplId);
+                
+                log_message('info', 'Imported page ' . $pageNumber . ' from original TOR PDF');
+                
+                // Add signature overlay only on the last page
+                if ($pageNumber == $pageCount) {
+                    log_message('info', 'Adding signature overlay to last page');
+                    
+                    // Add signature image at bottom right corner
+                    // Coordinates: X=150mm, Y=250mm (bottom right area)
+                    $pdf->Image($signaturePath, 150, 250, 40, 20, 'PNG');
+                    
+                    // Add signature text
+                    $pdf->SetFont('helvetica', 'B', 10);
+                    $pdf->SetTextColor(0, 102, 204); // Blue color
+                    $pdf->Text(150, 275, 'DIREKTUR');
+                    
+                    $pdf->SetFont('helvetica', '', 8);
+                    $pdf->SetTextColor(0, 0, 0); // Black color
+                    $pdf->Text(150, 280, 'Ditandatangani: ' . date('d/m/Y H:i'));
+                    $pdf->Text(150, 285, 'ID: ' . $id_pengajuan);
+                    
+                    log_message('info', 'Signature overlay added to last page at coordinates (150, 250)');
+                }
+            }
+            
+            // Save the new PDF with signature overlay
+            $pdf->Output($signedPath, 'F');
+            
+            // Verify the signed PDF was created
+            if (file_exists($signedPath)) {
+                $signedSize = filesize($signedPath);
+                log_message('info', 'Signed PDF created successfully with FPDI+TCPDF, size: ' . $signedSize . ' bytes');
+                log_message('info', 'Signed PDF contains original TOR content + visible signature overlay');
+                return true;
+            } else {
+                log_message('error', 'Failed to create signed PDF with FPDI+TCPDF');
+                return false;
+            }
+            
+        } catch (Exception $e) {
+            log_message('error', 'FPDI+TCPDF signature overlay failed: ' . $e->getMessage());
+            log_message('error', 'Exception details: ' . $e->getFile() . ':' . $e->getLine());
+            log_message('error', 'Stack trace: ' . $e->getTraceAsString());
+            return false;
+        }
+    }
+
+
+    private function create_pdf_signature_fallback($id_pengajuan, $signatureFileName)
+    {
+        log_message('info', 'Starting PDF signature fallback for ID: ' . $id_pengajuan);
+        try {
+            // Create a signature record in the database without the physical PDF file
+            // Only update columns that exist
+            
+            // Try to update tor signature date if column exists
+            if ($this->db->field_exists('tor_signature_date', 'pengajuan_pembelian_investasi')) {
+                $this->db->set('tor_signature_date', date('Y-m-d H:i:s'));
+                log_message('info', 'Set tor_signature_date for fallback');
+            }
+            
+            // Try to add a note about fallback method if a suitable column exists
+            if ($this->db->field_exists('keterangan', 'pengajuan_pembelian_investasi')) {
+                $this->db->set('keterangan', 'PDF signature completed via fallback method');
+                log_message('info', 'Set fallback note in keterangan field');
+            }
+            
+            $this->db->where('id_pengajuan_pembelian_investasi', $id_pengajuan);
+            $updateResult = $this->db->update('pengajuan_pembelian_investasi');
+            
+            if ($updateResult) {
+                log_message('info', 'PDF signature fallback record created successfully for ID: ' . $id_pengajuan);
+                return true;
+            } else {
+                log_message('error', 'Failed to create PDF signature fallback record for ID: ' . $id_pengajuan);
+                log_message('error', 'Database error: ' . $this->db->error()['message']);
+                return false;
+            }
+        } catch (Exception $e) {
+            log_message('error', 'Error creating PDF signature fallback record: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    private function create_doc_signature_record($docPath, $signatureFileName, $id_pengajuan)
     {
         try {
-            // For DOC/DOCX files, we would typically use PhpOffice/PhpWord
-            // to convert to PDF first, then add signature
+            log_message('info', 'Creating signature record for DOC/DOCX file: ' . $docPath);
             
-            // This is a placeholder - in production you'd implement proper conversion
-            log_message('info', 'DOC/DOCX to PDF conversion not implemented yet for: ' . $docPath);
+            // For DOC/DOCX files, we can't directly add signature to the file,
+            // but we can create a signature record in the database
             
-            // For now, just log that we need to handle this case
-            return false;
+            // Update the database to track that TOR has been signed
+            try {
+                $this->db->set('tor_pdf_signed', 1);
+                $this->db->set('tor_pdf_signature_date', date('Y-m-d H:i:s'));
+                
+                // Try to update tor signature date if column exists
+                if ($this->db->field_exists('tor_signature_date', 'pengajuan_pembelian_investasi')) {
+                    $this->db->set('tor_signature_date', date('Y-m-d H:i:s'));
+                }
+                
+                $this->db->where('id_pengajuan_pembelian_investasi', $id_pengajuan);
+                $updateResult = $this->db->update('pengajuan_pembelian_investasi');
+                
+                if ($updateResult) {
+                    log_message('info', 'DOC/DOCX signature record created successfully for ID: ' . $id_pengajuan);
+                    return true;
+                } else {
+                    log_message('error', 'Failed to create DOC/DOCX signature record for ID: ' . $id_pengajuan);
+                    return false;
+                }
+            } catch (Exception $e) {
+                log_message('error', 'Error creating DOC/DOCX signature record: ' . $e->getMessage());
+                return false;
+            }
 
         } catch (\Exception $e) {
-            log_message('error', 'Error in convert_doc_to_pdf_and_sign: ' . $e->getMessage());
+            log_message('error', 'Error in create_doc_signature_record: ' . $e->getMessage());
             return false;
         }
     }

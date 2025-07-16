@@ -732,6 +732,7 @@
                 <form action="#" method="POST" class="form-horizontal" id="form_signature">
                     <input type="hidden" id="id_pengajuan_ttd" name="id_pengajuan_ttd">
                     <input type="hidden" name="signature_type" id="signature_type" >
+                    <input type="hidden" name="signature_target" id="signature_target" value="excel">
                     <div class="card-body">
                         <ul class="nav nav-tabs nav-bordered nav-justified" role="tablist">
                             <li class="nav-item">
