@@ -16,6 +16,7 @@ uploads/po_final_documents/*
 uploads/delivery_proof/*
 uploads/non_investasi/*
 uploads/procurement/*
+uploads/work_orders/*
 
 # Log files
 logs/

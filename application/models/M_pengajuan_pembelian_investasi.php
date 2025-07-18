@@ -278,8 +278,9 @@ class M_pengajuan_pembelian_investasi extends CI_Model
             pengajuan_pembelian_investasi.satuan_durasi_konstruksi,
             pengajuan_pembelian_investasi.justifikasi_kebutuhan_konstruksi,
             pengajuan_pembelian_investasi.dokumen_pendukung_konstruksi,
-            pengajuan_pembelian_investasi.dokumen_gambar_teknis_konstruksi,
-            pengajuan_pembelian_investasi.dokumen_rab_konstruksi,
+            pengajuan_pembelian_investasi.dokumen_tor_konstruksi,
+            pengajuan_pembelian_investasi.dokumen_tor_konstruksi_signed,
+            pengajuan_pembelian_investasi.construction_tor_signature_date,
 
             keekonomian.id_keekonomian,
             keekonomian.npv,

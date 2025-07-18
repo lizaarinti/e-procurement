@@ -229,7 +229,9 @@ class Purchase_request extends CI_Controller
         $id_pengajuan = $this->generate_id_pengajuan_pembelian_non_investasi();
         $pr_number = $this->generate_pr_number(); // Auto generate PR number
         $file_name = '';
+        $uploaded_files = [];
 
+        // Handle berkas_memo file upload
         if (!empty($_FILES['berkas_memo']['name'])) {
             $config['upload_path'] = "./uploads/non_investasi/";
             $config['allowed_types'] = 'jpg|jpeg|png|pdf|docx|xlsx';
@@ -259,6 +261,47 @@ class Purchase_request extends CI_Controller
 
                 rename($upload_data['full_path'], $upload_data['file_path'] . $new_filename);
                 $file_name = $new_filename;
+            }
+        }
+
+        // Handle construction service document upload (TOR)
+        $jenis_pengadaan = $post['jenis_pengadaan'] ?? '';
+        if ($jenis_pengadaan === 'jasa_konstruksi' || $jenis_pengadaan === 'jasa_kontruksi') {
+            // Handle TOR file for construction
+            $construction_files = ['dokumen_tor_konstruksi'];
+            log_message('debug', 'Processing jasa_konstruksi files (non-investasi): ' . json_encode($_FILES));
+            foreach ($construction_files as $field) {
+                log_message('debug', 'Checking field: ' . $field . ', file: ' . ($_FILES[$field]['name'] ?? 'empty'));
+                if (!empty($_FILES[$field]['name'])) {
+                    $config['upload_path']   = "./uploads/non_investasi/";
+                    $config['allowed_types'] = 'pdf|doc|docx|xls|xlsx';
+                    $config['max_size']      = 10240; // 10MB
+                    $config['encrypt_name']  = FALSE;
+
+                    $this->load->library('upload', $config);
+                    $this->upload->initialize($config);
+
+                    if (!$this->upload->do_upload($field)) {
+                        echo json_encode([
+                            'status' => false,
+                            'message' => 'Error uploading ' . $field . ': ' . $this->upload->display_errors('', ''),
+                            'debug' => [
+                                'field' => $field,
+                                'file_size' => $_FILES[$field]['size'] ?? 0,
+                                'max_size_config' => $config['max_size']
+                            ]
+                        ]);
+                        return;
+                    } else {
+                        $upload_data = $this->upload->data();
+                        $ext = pathinfo($upload_data['file_name'], PATHINFO_EXTENSION);
+                        $timestamp = date('Ymd_His');
+                        $new_filename = $field . '_' . $timestamp . '.' . $ext;
+
+                        rename($upload_data['full_path'], $upload_data['file_path'] . $new_filename);
+                        $uploaded_files[$field] = $new_filename;
+                    }
+                }
             }
         }
 
@@ -313,6 +356,7 @@ class Purchase_request extends CI_Controller
             'persyaratan_k3'           => $post['persyaratan_k3'] ?? '',
             'jenis_kontrak'            => $post['jenis_kontrak'] ?? '',
             'milestone_pekerjaan'      => $post['milestone_pekerjaan'] ?? '',
+            'dokumen_tor_konstruksi'   => $uploaded_files['dokumen_tor_konstruksi'] ?? '',
         ];
         $insert_header = $this->purchase_request->insert($data);
 
@@ -482,6 +526,48 @@ class Purchase_request extends CI_Controller
             $total_pengajuan  = $total_pengajuan + 1;
         }
 
+        // Handle construction service document upload (TOR) for updates
+        $uploaded_files = [];
+        $jenis_pengadaan = $post['jenis_pengadaan'] ?? '';
+        if ($jenis_pengadaan === 'jasa_konstruksi' || $jenis_pengadaan === 'jasa_kontruksi') {
+            // Handle TOR file for construction
+            $construction_files = ['dokumen_tor_konstruksi'];
+            log_message('debug', 'Processing jasa_konstruksi files (non-investasi): ' . json_encode($_FILES));
+            foreach ($construction_files as $field) {
+                log_message('debug', 'Checking field: ' . $field . ', file: ' . ($_FILES[$field]['name'] ?? 'empty'));
+                if (!empty($_FILES[$field]['name'])) {
+                    $config['upload_path']   = "./uploads/non_investasi/";
+                    $config['allowed_types'] = 'pdf|doc|docx|xls|xlsx';
+                    $config['max_size']      = 10240; // 10MB
+                    $config['encrypt_name']  = FALSE;
+
+                    $this->load->library('upload', $config);
+                    $this->upload->initialize($config);
+
+                    if (!$this->upload->do_upload($field)) {
+                        echo json_encode([
+                            'status' => false,
+                            'message' => 'Error uploading ' . $field . ': ' . $this->upload->display_errors('', ''),
+                            'debug' => [
+                                'field' => $field,
+                                'file_size' => $_FILES[$field]['size'] ?? 0,
+                                'max_size_config' => $config['max_size']
+                            ]
+                        ]);
+                        return;
+                    } else {
+                        $upload_data = $this->upload->data();
+                        $ext = pathinfo($upload_data['file_name'], PATHINFO_EXTENSION);
+                        $timestamp = date('Ymd_His');
+                        $new_filename = $field . '_' . $timestamp . '.' . $ext;
+
+                        rename($upload_data['full_path'], $upload_data['file_path'] . $new_filename);
+                        $uploaded_files[$field] = $new_filename;
+                    }
+                }
+            }
+        }
+
         // Don't update PR number in edit mode - it's auto-generated and should remain unchanged
         $data = [
             'document_date'     => str_replace("'", "", $post['document_date']),
@@ -499,7 +585,30 @@ class Purchase_request extends CI_Controller
             'requisitioner'     => str_replace("'", "", $post['requisitioner']),
             'status'            => str_replace("'", "", $status_pengajuan),
             'total_pengajuan'   => str_replace("'", "", $total_pengajuan),
+            // Add construction service document fields
+            'spesifikasi_teknis'       => str_replace("'", "", $post['spesifikasi_teknis'] ?? ''),
+            'garansi'                  => str_replace("'", "", $post['garansi'] ?? ''),
+            'metode_pengiriman'        => str_replace("'", "", $post['metode_pengiriman'] ?? ''),
+            'syarat_pembayaran'        => str_replace("'", "", $post['syarat_pembayaran_barang'] ?? ''),
+            'periode_mulai'            => str_replace("'", "", $post['periode_mulai'] ?? ''),
+            'periode_selesai'          => str_replace("'", "", $post['periode_selesai'] ?? ''),
+            'kualifikasi_konsultan'    => str_replace("'", "", $post['kualifikasi_konsultan'] ?? ''),
+            'ruang_lingkup'            => str_replace("'", "", $post['ruang_lingkup'] ?? ''),
+            'deliverables'             => str_replace("'", "", $post['deliverables'] ?? ''),
+            'metode_pembayaran'        => str_replace("'", "", $post['metode_pembayaran_konsultasi'] ?? ''),
+            'jangka_waktu'             => str_replace("'", "", $post['jangka_waktu'] ?? ''),
+            'satuan_waktu'             => str_replace("'", "", $post['satuan_waktu'] ?? ''),
+            'lokasi_pekerjaan'         => str_replace("'", "", $post['lokasi_pekerjaan'] ?? ''),
+            'lingkup_konstruksi'       => str_replace("'", "", $post['lingkup_konstruksi'] ?? ''),
+            'persyaratan_k3'           => str_replace("'", "", $post['persyaratan_k3'] ?? ''),
+            'jenis_kontrak'            => str_replace("'", "", $post['jenis_kontrak'] ?? ''),
+            'milestone_pekerjaan'      => str_replace("'", "", $post['milestone_pekerjaan'] ?? ''),
         ];
+
+        // Only update dokumen_tor_konstruksi if a new file was uploaded
+        if (!empty($uploaded_files['dokumen_tor_konstruksi'])) {
+            $data['dokumen_tor_konstruksi'] = $uploaded_files['dokumen_tor_konstruksi'];
+        }
 
         // Update data utama
         $this->purchase_request->update($id, 'pengajuan_pembelian_non_investasi', $data);
@@ -706,6 +815,7 @@ class Purchase_request extends CI_Controller
                 }
                 break;
 
+            case 'jasa_konstruksi':
             case 'jasa_kontruksi':
                 // Required fields for Jasa Konstruksi
                 if (empty($post['nama_pekerjaan_konstruksi'])) {
@@ -1203,17 +1313,43 @@ class Purchase_request extends CI_Controller
             $id_pegawai = $this->session->userdata('id_pegawai');
             log_message('debug', 'ID Pegawai from session: ' . $id_pegawai);
 
-            // Query untuk mendapatkan user_id
-            $this->db->select('user_id');
-            $this->db->from('user');
-            $this->db->where('id_pegawai', $id_pegawai);
-            $user_query = $this->db->get();
+            $created_by = null;
 
-            if ($user_query->num_rows() > 0) {
-                $created_by = $user_query->row()->user_id;
-                log_message('debug', 'Found user_id: ' . $created_by);
-            } else {
-                throw new Exception('User ID tidak ditemukan untuk id_pegawai: ' . $id_pegawai);
+            // Jika id_pegawai ada, cari berdasarkan id_pegawai
+            if (!empty($id_pegawai)) {
+                $this->db->select('user_id');
+                $this->db->from('user');
+                $this->db->where('id_pegawai', $id_pegawai);
+                $user_query = $this->db->get();
+
+                if ($user_query->num_rows() > 0) {
+                    $created_by = $user_query->row()->user_id;
+                    log_message('debug', 'Found user_id by id_pegawai: ' . $created_by);
+                }
+            }
+
+            // Jika tidak berhasil atau id_pegawai null, cari berdasarkan user_id dari session
+            if (empty($created_by)) {
+                $user_id = $this->session->userdata('user_id');
+                log_message('debug', 'Fallback to user_id from session: ' . $user_id);
+                
+                if (!empty($user_id)) {
+                    // Validasi user_id exists
+                    $this->db->select('user_id');
+                    $this->db->from('user');
+                    $this->db->where('user_id', $user_id);
+                    $user_query = $this->db->get();
+                    
+                    if ($user_query->num_rows() > 0) {
+                        $created_by = $user_id;
+                        log_message('debug', 'Found user_id by session: ' . $created_by);
+                    }
+                }
+            }
+
+            // Validasi final
+            if (empty($created_by)) {
+                throw new Exception('User ID tidak ditemukan. Session: id_pegawai=' . $id_pegawai . ', user_id=' . $this->session->userdata('user_id'));
             }
 
             // Validasi ID tidak kosong
@@ -1274,17 +1410,45 @@ class Purchase_request extends CI_Controller
 
             // Cari user_id berdasarkan id_pegawai dari session
             $id_pegawai = $this->session->userdata('id_pegawai');
+            log_message('debug', 'ID Pegawai from session: ' . $id_pegawai);
 
-            // Query untuk mendapatkan user_id
-            $this->db->select('user_id');
-            $this->db->from('user');
-            $this->db->where('id_pegawai', $id_pegawai);
-            $user_query = $this->db->get();
+            $created_by = null;
 
-            if ($user_query->num_rows() > 0) {
-                $created_by = $user_query->row()->user_id;
-            } else {
-                throw new Exception('User ID tidak ditemukan untuk id_pegawai: ' . $id_pegawai);
+            // Jika id_pegawai ada, cari berdasarkan id_pegawai
+            if (!empty($id_pegawai)) {
+                $this->db->select('user_id');
+                $this->db->from('user');
+                $this->db->where('id_pegawai', $id_pegawai);
+                $user_query = $this->db->get();
+
+                if ($user_query->num_rows() > 0) {
+                    $created_by = $user_query->row()->user_id;
+                    log_message('debug', 'Found user_id by id_pegawai: ' . $created_by);
+                }
+            }
+
+            // Jika tidak berhasil atau id_pegawai null, cari berdasarkan user_id dari session
+            if (empty($created_by)) {
+                $user_id = $this->session->userdata('user_id');
+                log_message('debug', 'Fallback to user_id from session: ' . $user_id);
+                
+                if (!empty($user_id)) {
+                    // Validasi user_id exists
+                    $this->db->select('user_id');
+                    $this->db->from('user');
+                    $this->db->where('user_id', $user_id);
+                    $user_query = $this->db->get();
+                    
+                    if ($user_query->num_rows() > 0) {
+                        $created_by = $user_id;
+                        log_message('debug', 'Found user_id by session: ' . $created_by);
+                    }
+                }
+            }
+
+            // Validasi final
+            if (empty($created_by)) {
+                throw new Exception('User ID tidak ditemukan. Session: id_pegawai=' . $id_pegawai . ', user_id=' . $this->session->userdata('user_id'));
             }
 
             // Load tender model

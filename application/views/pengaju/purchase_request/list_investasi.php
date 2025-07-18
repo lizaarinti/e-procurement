@@ -861,6 +861,7 @@
 
                 // Show procurement type specific details
                 $('#detail_procurement_specific').empty();
+                console.log('Jenis pengadaan:', data.jenis_pengadaan);
                 if (data.jenis_pengadaan === 'jasa_konsultasi') {
                     var consultationHtml = `
                             <div class="card border-info">
@@ -904,37 +905,23 @@
                                         <div class="col-md-6">
                                             <strong>Dokumen TOR:</strong><br>
                                             ${data.dokumen_tor_konsultasi ? 
-                                                `<div class="d-flex align-items-center">
-                                                    <a href="${base_url}uploads/procurement/${data.dokumen_tor_konsultasi}" target="_blank" class="btn btn-sm btn-primary mr-2">
-                                                        <i class="fe-download"></i> Download TOR
-                                                    </a>
-                                                    ${data.dokumen_tor_konsultasi_signed ? 
-                                                        `<div class="ml-2">
-                                                            <span class="badge badge-success">
-                                                                <i class="fe-check-circle"></i> Ditandatangani
-                                                            </span>
-                                                            <br>
-                                                            <small class="text-muted">
-                                                                ${data.tor_signature_date ? new Date(data.tor_signature_date).toLocaleDateString('id-ID') : ''}
-                                                            </small>
-                                                            <br>
-                                                            <a href="${base_url}uploads/procurement/${data.dokumen_tor_konsultasi_signed}" target="_blank" class="btn btn-sm btn-success mt-1">
-                                                                <i class="fe-file-text"></i> Lihat TOR Signed
-                                                            </a>
-                                                        </div>` : 
-                                                        '<span class="badge badge-warning ml-2"><i class="fe-clock"></i> Belum ditandatangani</span>'
-                                                    }
-                                                </div>` : 
-                                                '<span class="text-muted">Tidak ada file</span>'
-                                            }
-                                        </div>
-                                        <div class="col-md-6">
-                                            <strong>Dokumen KAK:</strong><br>
-                                            ${data.dokumen_kak_konsultasi ? 
-                                                `<a href="${base_url}uploads/procurement/${data.dokumen_kak_konsultasi}" target="_blank" class="btn btn-sm btn-primary">
-                                                    <i class="fe-download"></i> Download KAK
+                                                `<a href="${base_url}uploads/procurement/${data.dokumen_tor_konsultasi}" target="_blank" class="btn btn-sm btn-primary">
+                                                    <i class="fe-download"></i> Download TOR
                                                 </a>` : 
                                                 '<span class="text-muted">Tidak ada file</span>'
+                                            }
+                                            ${data.dokumen_tor_konsultasi_signed ? 
+                                                `<br><span class="badge badge-success mt-1">
+                                                    <i class="fe-check-circle"></i> Dokumen sudah ditandatangani
+                                                </span>
+                                                <br><a href="${base_url}uploads/procurement/${data.dokumen_tor_konsultasi_signed}" target="_blank" class="btn btn-sm btn-success mt-1">
+                                                    <i class="fe-download"></i> Download TOR Signed
+                                                </a>` : 
+                                                (data.dokumen_tor_konsultasi ? '<br><span class="badge badge-warning mt-1"><i class="fe-clock"></i> Belum ditandatangani</span>' : '')
+                                            }
+                                            ${data.tor_signature_date ? 
+                                                `<br><small class="text-muted">Ditandatangani: ${data.tor_signature_date}</small>` : 
+                                                ''
                                             }
                                         </div>
                                     </div>
@@ -956,7 +943,13 @@
                         
                         // Scroll to the element
                         $('#detail_procurement_specific')[0].scrollIntoView({behavior: 'smooth'});
-                } else if (data.jenis_pengadaan === 'jasa_konstruksi') {
+                } else if (data.jenis_pengadaan === 'jasa_konstruksi' || data.jenis_pengadaan === 'jasa_kontruksi') {
+                    console.log('Menampilkan detail jasa konstruksi');
+                    console.log('Data konstruksi:', {
+                        nama_pekerjaan: data.nama_pekerjaan_konstruksi,
+                        lokasi: data.lokasi_konstruksi,
+                        dokumen_tor: data.dokumen_tor_konstruksi
+                    });
                     $('#detail_procurement_specific').html(`
                         <div class="card border-warning">
                             <div class="card-header bg-warning text-dark">
@@ -997,21 +990,25 @@
                                 </div>
                                 <div class="row mt-2">
                                     <div class="col-md-6">
-                                        <strong>Dokumen Gambar Teknis:</strong><br>
-                                        ${data.dokumen_gambar_teknis_konstruksi ? 
-                                            `<a href="${base_url}uploads/procurement/${data.dokumen_gambar_teknis_konstruksi}" target="_blank" class="btn btn-sm btn-primary">
-                                                <i class="fe-download"></i> Download Gambar Teknis
+                                        <strong>Dokumen TOR:</strong><br>
+                                        ${data.dokumen_tor_konstruksi ? 
+                                            `<a href="${base_url}uploads/procurement/${data.dokumen_tor_konstruksi}" target="_blank" class="btn btn-sm btn-primary">
+                                                <i class="fe-download"></i> Download TOR
                                             </a>` : 
                                             '<span class="text-muted">Tidak ada file</span>'
                                         }
-                                    </div>
-                                    <div class="col-md-6">
-                                        <strong>Dokumen RAB:</strong><br>
-                                        ${data.dokumen_rab_konstruksi ? 
-                                            `<a href="${base_url}uploads/procurement/${data.dokumen_rab_konstruksi}" target="_blank" class="btn btn-sm btn-primary">
-                                                <i class="fe-download"></i> Download RAB
+                                        ${data.dokumen_tor_konstruksi_signed ? 
+                                            `<br><span class="badge badge-success mt-1">
+                                                <i class="fe-check-circle"></i> Dokumen sudah ditandatangani
+                                            </span>
+                                            <br><a href="${base_url}uploads/procurement/${data.dokumen_tor_konstruksi_signed}" target="_blank" class="btn btn-sm btn-success mt-1">
+                                                <i class="fe-download"></i> Download TOR Signed
                                             </a>` : 
-                                            '<span class="text-muted">Tidak ada file</span>'
+                                            (data.dokumen_tor_konstruksi ? '<br><span class="badge badge-warning mt-1"><i class="fe-clock"></i> Belum ditandatangani</span>' : '')
+                                        }
+                                        ${data.construction_tor_signature_date ? 
+                                            `<br><small class="text-muted">Ditandatangani: ${data.construction_tor_signature_date}</small>` : 
+                                            ''
                                         }
                                     </div>
                                 </div>
@@ -1032,6 +1029,9 @@
                     
                     // Scroll to the element
                     $('#detail_procurement_specific')[0].scrollIntoView({behavior: 'smooth'});
+                } else {
+                    console.log('Jenis pengadaan tidak dikenali atau kosong:', data.jenis_pengadaan);
+                    $('#detail_procurement_specific').html('<div class="alert alert-info">Tidak ada detail khusus untuk jenis pengadaan ini.</div>');
                 }
                 
                 isLoadingDetail = false;

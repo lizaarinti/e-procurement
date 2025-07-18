@@ -44,7 +44,7 @@ $config['smtp_timeout'] = 30;
 // Email Template Settings
 $config['email_template_path'] = APPPATH . 'views/emails/';
 $config['email_logo_url'] = 'assets/images/logo-btm.png'; // Will be processed later with base_url()
-$config['company_name'] = 'Bank Tabungan Mandiri';
+$config['company_name'] = 'Bakti Timah Medika';
 $config['company_address'] = 'Jl. Surya Sumantri No. 61, Bandung';
 $config['company_phone'] = '(022) 2789-0000';
 $config['company_website'] = 'www.btm.com';

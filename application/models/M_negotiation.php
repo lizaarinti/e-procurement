@@ -50,20 +50,8 @@ class M_negotiation extends CI_Model
      */
     private function _get_datatables_query()
     {
-        $this->db->select('
-            tender_negotiations.*,
-            tender.tender_number,
-            tender.title as tender_title,
-            user.nama as initiated_by_name,
-            COUNT(DISTINCT np.id_participant) as total_participants,
-            SUM(CASE WHEN np.participation_status = "accepted" THEN 1 ELSE 0 END) as active_participants
-        ');
-        
+        $this->db->select('*');
         $this->db->from($this->table);
-        $this->db->join('tender', 'tender.id_tender = tender_negotiations.id_tender', 'left');
-        $this->db->join('user', 'user.user_id = tender_negotiations.initiated_by', 'left');
-        $this->db->join('negotiation_participants np', 'np.id_negotiation = tender_negotiations.id_negotiation', 'left');
-        $this->db->group_by('tender_negotiations.id_negotiation');
 
         $i = 0;
         foreach ($this->column_search as $item) {
@@ -100,7 +88,46 @@ class M_negotiation extends CI_Model
             $this->db->limit($_POST['length'], $_POST['start']);
         }
         $query = $this->db->get();
-        return $query->result();
+        $negotiations = $query->result();
+        
+        // Add additional data manually
+        foreach ($negotiations as $negotiation) {
+            // Get tender info
+            $this->db->select('tender_number, title');
+            $this->db->from('tender');
+            $this->db->where('id_tender', $negotiation->id_tender);
+            $tender_query = $this->db->get();
+            $tender_result = $tender_query->row();
+            $negotiation->tender_number = $tender_result ? $tender_result->tender_number : '';
+            $negotiation->tender_title = $tender_result ? $tender_result->title : '';
+            
+            // Get user info
+            $this->db->select('nama');
+            $this->db->from('user');
+            $this->db->where('user_id', $negotiation->initiated_by);
+            $user_query = $this->db->get();
+            $user_result = $user_query->row();
+            $negotiation->initiated_by_name = $user_result ? $user_result->nama : 'Unknown';
+            
+            // Get total participants
+            $this->db->select('COUNT(*) as count');
+            $this->db->from('negotiation_participants');
+            $this->db->where('id_negotiation', $negotiation->id_negotiation);
+            $total_query = $this->db->get();
+            $total_result = $total_query->row();
+            $negotiation->total_participants = $total_result ? $total_result->count : 0;
+            
+            // Get active participants
+            $this->db->select('COUNT(*) as count');
+            $this->db->from('negotiation_participants');
+            $this->db->where('id_negotiation', $negotiation->id_negotiation);
+            $this->db->where('participation_status', 'accepted');
+            $active_query = $this->db->get();
+            $active_result = $active_query->row();
+            $negotiation->active_participants = $active_result ? $active_result->count : 0;
+        }
+        
+        return $negotiations;
     }
 
     public function count_filtered()
@@ -168,21 +195,42 @@ class M_negotiation extends CI_Model
      */
     public function get_rounds($id_negotiation)
     {
-        $this->db->select('
-            nr.*,
-            u.nama as created_by_name,
-            COUNT(nresp.id_response) as total_responses,
-            SUM(CASE WHEN nresp.status = "submitted" THEN 1 ELSE 0 END) as submitted_responses
-        ');
+        // First get the rounds without any joins to avoid duplicates
+        $this->db->select('*');
+        $this->db->from('negotiation_rounds');
+        $this->db->where('id_negotiation', $id_negotiation);
+        $this->db->order_by('round_number', 'ASC');
         
-        $this->db->from('negotiation_rounds nr');
-        $this->db->join('user u', 'u.user_id = nr.created_by', 'left');
-        $this->db->join('negotiation_responses nresp', 'nresp.id_round = nr.id_round', 'left');
-        $this->db->where('nr.id_negotiation', $id_negotiation);
-        $this->db->group_by('nr.id_round');
-        $this->db->order_by('nr.round_number', 'ASC');
+        $rounds = $this->db->get()->result();
         
-        return $this->db->get()->result();
+        // Then add additional data manually
+        foreach ($rounds as $round) {
+            // Get creator name
+            $this->db->select('nama');
+            $this->db->from('user');
+            $this->db->where('user_id', $round->created_by);
+            $user_query = $this->db->get();
+            $user_result = $user_query->row();
+            $round->created_by_name = $user_result ? $user_result->nama : 'Unknown';
+            
+            // Get response counts
+            $this->db->select('COUNT(*) as count');
+            $this->db->from('negotiation_responses');
+            $this->db->where('id_round', $round->id_round);
+            $total_query = $this->db->get();
+            $total_result = $total_query->row();
+            $round->total_responses = $total_result ? $total_result->count : 0;
+            
+            $this->db->select('COUNT(*) as count');
+            $this->db->from('negotiation_responses');
+            $this->db->where('id_round', $round->id_round);
+            $this->db->where('status', 'submitted');
+            $submitted_query = $this->db->get();
+            $submitted_result = $submitted_query->row();
+            $round->submitted_responses = $submitted_result ? $submitted_result->count : 0;
+        }
+        
+        return $rounds;
     }
 
     /**
@@ -268,8 +316,14 @@ class M_negotiation extends CI_Model
     public function get_by_tender($id_tender)
     {
         $this->db->select('
-            tender_negotiations.*,
-            user.nama as initiated_by_name,
+            tender_negotiations.id_negotiation,
+            tender_negotiations.id_tender,
+            tender_negotiations.negotiation_title,
+            tender_negotiations.initiated_by,
+            tender_negotiations.status,
+            tender_negotiations.created_at,
+            tender_negotiations.updated_at,
+            MAX(user.nama) as initiated_by_name,
             COUNT(DISTINCT np.id_participant) as total_participants
         ');
         
@@ -277,7 +331,7 @@ class M_negotiation extends CI_Model
         $this->db->join('user', 'user.user_id = tender_negotiations.initiated_by', 'left');
         $this->db->join('negotiation_participants np', 'np.id_negotiation = tender_negotiations.id_negotiation', 'left');
         $this->db->where('tender_negotiations.id_tender', $id_tender);
-        $this->db->group_by('tender_negotiations.id_negotiation');
+        $this->db->group_by('tender_negotiations.id_negotiation, tender_negotiations.id_tender, tender_negotiations.negotiation_title, tender_negotiations.initiated_by, tender_negotiations.status, tender_negotiations.created_at, tender_negotiations.updated_at');
         $this->db->order_by('tender_negotiations.created_at', 'DESC');
         
         return $this->db->get()->result();
@@ -288,30 +342,58 @@ class M_negotiation extends CI_Model
      */
     public function get_vendor_negotiations($vendor_id, $status = null)
     {
-        $this->db->select('
-            tn.*,
-            t.tender_number,
-            t.title as tender_title,
-            np.participation_status,
-            np.initial_rank,
-            np.initial_score,
-            COUNT(DISTINCT nr.id_response) as total_responses
-        ');
+        // First get participants without joins to avoid duplicates
+        $this->db->select('*');
+        $this->db->from('negotiation_participants');
+        $this->db->where('id_vendor', $vendor_id);
         
-        $this->db->from('negotiation_participants np');
-        $this->db->join('tender_negotiations tn', 'tn.id_negotiation = np.id_negotiation');
-        $this->db->join('tender t', 't.id_tender = tn.id_tender');
-        $this->db->join('negotiation_responses nr', 'nr.id_participant = np.id_participant', 'left');
-        $this->db->where('np.id_vendor', $vendor_id);
+        $participants = $this->db->get()->result();
         
-        if ($status) {
-            $this->db->where('tn.status', $status);
+        $negotiations = [];
+        foreach ($participants as $participant) {
+            // Get negotiation data
+            $this->db->select('*');
+            $this->db->from('tender_negotiations');
+            $this->db->where('id_negotiation', $participant->id_negotiation);
+            if ($status) {
+                $this->db->where('status', $status);
+            }
+            $negotiation_query = $this->db->get();
+            $negotiation = $negotiation_query->row();
+            
+            if ($negotiation) {
+                // Add participant data
+                $negotiation->participation_status = $participant->participation_status;
+                $negotiation->initial_rank = $participant->initial_rank;
+                $negotiation->initial_score = $participant->initial_score;
+                
+                // Get tender data
+                $this->db->select('tender_number, title');
+                $this->db->from('tender');
+                $this->db->where('id_tender', $negotiation->id_tender);
+                $tender_query = $this->db->get();
+                $tender = $tender_query->row();
+                $negotiation->tender_number = $tender ? $tender->tender_number : '';
+                $negotiation->tender_title = $tender ? $tender->title : '';
+                
+                // Get response count
+                $this->db->select('COUNT(*) as count');
+                $this->db->from('negotiation_responses');
+                $this->db->where('id_participant', $participant->id_participant);
+                $response_query = $this->db->get();
+                $response_result = $response_query->row();
+                $negotiation->total_responses = $response_result ? $response_result->count : 0;
+                
+                $negotiations[] = $negotiation;
+            }
         }
         
-        $this->db->group_by('np.id_participant');
-        $this->db->order_by('tn.created_at', 'DESC');
+        // Sort by created_at DESC
+        usort($negotiations, function($a, $b) {
+            return strtotime($b->created_at) - strtotime($a->created_at);
+        });
         
-        return $this->db->get()->result();
+        return $negotiations;
     }
 
     /**

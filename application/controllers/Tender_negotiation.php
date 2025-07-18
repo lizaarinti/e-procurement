@@ -415,6 +415,10 @@ class Tender_negotiation extends CI_Controller
         $this->data['participants'] = $this->negotiation->get_participants($round->id_negotiation);
         $this->data['rounds'] = $this->negotiation->get_rounds($round->id_negotiation);
         $this->data['negotiation'] = $this->negotiation->get_by_id($round->id_negotiation);
+        
+        // Get tender information to determine type
+        $this->load->model('M_tender', 'tender');
+        $this->data['tender'] = $this->tender->get_by_id($this->data['negotiation']->id_tender);
         // Load the view content
         $this->data['contents'] = $this->load->view('admin/negotiation/round_detail', $this->data, TRUE);
         
@@ -1744,6 +1748,7 @@ class Tender_negotiation extends CI_Controller
                 'vendor_name' => $vendor->company_name,
                 'tender_number' => $tender->tender_number,
                 'tender_title' => $tender->title,
+                'tender_type' => $tender->jenis_pengadaan,
                 'negotiation_number' => $negotiation->id_negotiation,
                 'start_date' => $negotiation->start_date,
                 'end_date' => $negotiation->deadline,
@@ -1993,7 +1998,7 @@ class Tender_negotiation extends CI_Controller
                     'parameters' => isset($round->parameters) ? json_decode($round->parameters, true) : [],
                     'round_url' => base_url('vendor_negotiation/round_detail/' . $round->id_round),
                     'negotiation_url' => base_url('vendor_negotiation/detail/' . $round->id_negotiation),
-                    'company_name' => $this->config->item('company_name') ?: 'Bank Tabungan Mandiri',
+                    'company_name' => $this->config->item('company_name') ?: 'Bakti Timah Medika',
                     'current_year' => date('Y')
                 ];
                 
@@ -2212,7 +2217,7 @@ class Tender_negotiation extends CI_Controller
                 'subject' => $subject,
                 'message' => $message_content,
                 'negotiation_url' => base_url('vendor_negotiation/detail/' . $id_negotiation),
-                'company_name' => $this->config->item('company_name') ?: 'Bank Tabungan Mandiri',
+                'company_name' => $this->config->item('company_name') ?: 'Bakti Timah Medika',
                 'current_year' => date('Y')
             ];
             
@@ -2453,7 +2458,7 @@ class Tender_negotiation extends CI_Controller
                 'review_status' => $review_status,
                 'review_notes' => $review_notes,
                 'negotiation_url' => base_url('vendor_negotiation/detail/' . $response->id_negotiation),
-                'company_name' => $this->config->item('company_name') ?: 'Bank Tabungan Mandiri',
+                'company_name' => $this->config->item('company_name') ?: 'Bakti Timah Medika',
                 'current_year' => date('Y')
             ];
             

@@ -491,8 +491,15 @@
                                     <th>Original Price</th>
                                     <th>Revised Price</th>
                                     <th>Price Change</th>
-                                    <th>Delivery</th>
-                                    <th>Warranty</th>
+                                    <?php if (isset($tender) && ($tender->jenis_pengadaan === 'jasa_konsultasi' || $tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi')): ?>
+                                        <!-- Untuk Jasa Konsultasi/Konstruksi -->
+                                        <th>Timeline</th>
+                                        <th>Team Size</th>
+                                    <?php else: ?>
+                                        <!-- Untuk Barang/Jasa -->
+                                        <th>Delivery</th>
+                                        <th>Warranty</th>
+                                    <?php endif; ?>
                                     <th>Submitted</th>
                                     <th>Actions</th>
                                 </tr>
@@ -521,18 +528,55 @@
                                                 <span class="text-muted">-</span>
                                             <?php endif; ?>
                                         </td>
-                                        <td>
-                                            <?= $response->delivery_days ?> days
-                                            <?php if ($response->original_delivery && $response->delivery_days != $response->original_delivery): ?>
-                                                <br><small class="text-muted">(was <?= $response->original_delivery ?>)</small>
-                                            <?php endif; ?>
-                                        </td>
-                                        <td>
-                                            <?= $response->warranty_months ?> months
-                                            <?php if ($response->original_warranty && $response->warranty_months != $response->original_warranty): ?>
-                                                <br><small class="text-muted">(was <?= $response->original_warranty ?>)</small>
-                                            <?php endif; ?>
-                                        </td>
+                                        <?php if (isset($tender) && ($tender->jenis_pengadaan === 'jasa_konsultasi' || $tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi')): ?>
+                                            <!-- Untuk Jasa Konsultasi/Konstruksi -->
+                                            <td>
+                                                <?= $response->estimated_duration ?? '-' ?> 
+                                                <?= $response->duration_unit ?? 'days' ?>
+                                                <?php if (!empty($response->original_duration) && $response->estimated_duration != $response->original_duration): ?>
+                                                    <br><small class="text-muted">(was <?= $response->original_duration ?> <?= $response->original_duration_unit ?? 'days' ?>)</small>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td>
+                                                <?= $response->team_size ?? '-' ?> people
+                                                <?php if (!empty($response->original_team_size) && $response->team_size != $response->original_team_size): ?>
+                                                    <br><small class="text-muted">(was <?= $response->original_team_size ?>)</small>
+                                                <?php endif; ?>
+                                            </td>
+                                        <?php else: ?>
+                                            <!-- Untuk Barang/Jasa -->
+                                            <td>
+                                                <?= $response->delivery_days ?> days
+                                                <?php if ($response->original_delivery && $response->delivery_days != $response->original_delivery): ?>
+                                                    <br><small class="text-muted">(was <?= $response->original_delivery ?>)</small>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td>
+                                                <?= $response->warranty_months ?> months
+                                                <?php if ($response->original_warranty && $response->warranty_months != $response->original_warranty): ?>
+                                                    <br><small class="text-muted">(was <?= $response->original_warranty ?>)</small>
+                                                <?php endif; ?>
+                                            </td>
+                                        <?php endif; ?>
+                                        <?php if (false): ?>
+                                            <!-- Old consultation section - keeping for reference -->
+                                            <td>
+                                                <?php if (isset($response->work_duration_months)): ?>
+                                                    <?= $response->work_duration_months ?> months
+                                                <?php elseif (isset($response->delivery_days)): ?>
+                                                    <?= ceil($response->delivery_days / 30) ?> months
+                                                <?php else: ?>
+                                                    <span class="text-muted">-</span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td>
+                                                <?php if (isset($response->team_size)): ?>
+                                                    <?= $response->team_size ?> persons
+                                                <?php else: ?>
+                                                    <span class="text-muted">-</span>
+                                                <?php endif; ?>
+                                            </td>
+                                        <?php endif; ?>
                                         <td>
                                             <?= $response->submitted_at ? date('d/m/Y H:i', strtotime($response->submitted_at)) : 'Not submitted' ?>
                                         </td>

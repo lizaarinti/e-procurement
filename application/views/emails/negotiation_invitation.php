@@ -41,6 +41,26 @@
                         <td><?= $tender_title ?></td>
                     </tr>
                     <tr>
+                        <td><strong>Jenis Pengadaan:</strong></td>
+                        <td>
+                            <span class="badge" style="background-color: #28a745; color: white; padding: 4px 8px; border-radius: 4px;">
+                                <?php 
+                                    if (isset($tender_type)) {
+                                        if ($tender_type === 'jasa_konsultasi') {
+                                            echo 'Jasa Konsultasi';
+                                        } elseif ($tender_type === 'jasa_konstruksi' || $tender_type === 'jasa_kontruksi') {
+                                            echo 'Jasa Konstruksi';
+                                        } else {
+                                            echo ucwords(str_replace('_', ' ', $tender_type));
+                                        }
+                                    } else {
+                                        echo 'Barang/Jasa';
+                                    }
+                                ?>
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
                         <td><strong>Nomor Negosiasi:</strong></td>
                         <td><?= $negotiation_number ?></td>
                     </tr>
@@ -60,6 +80,19 @@
                 <li>Negosiasi dilakukan dalam beberapa round</li>
                 <li>Setiap round memiliki deadline yang harus dipatuhi</li>
                 <li>Anda dapat merevisi penawaran harga dan syarat komersial</li>
+                <?php if (isset($tender_type) && ($tender_type === 'jasa_konsultasi')): ?>
+                    <li>Pastikan proposal teknis dan metodologi konsultasi telah disiapkan</li>
+                    <li>Siapkan rincian tim konsultan dan CV anggota tim</li>
+                    <li>Persiapkan jadwal pelaksanaan konsultasi yang realistis</li>
+                <?php elseif (isset($tender_type) && ($tender_type === 'jasa_konstruksi' || $tender_type === 'jasa_kontruksi')): ?>
+                    <li>Pastikan dokumen teknis dan desain konstruksi telah disiapkan</li>
+                    <li>Siapkan RAB (Rencana Anggaran Biaya) yang detail</li>
+                    <li>Persiapkan jadwal pelaksanaan konstruksi dan metode pelaksanaan</li>
+                    <li>Sertakan dokumen K3 dan sertifikasi perusahaan konstruksi</li>
+                <?php else: ?>
+                    <li>Pastikan spesifikasi teknis produk sesuai kebutuhan</li>
+                    <li>Siapkan dokumen garansi dan dukungan teknis</li>
+                <?php endif; ?>
                 <li>Komunikasi dilakukan melalui sistem messaging</li>
                 <li>Pastikan dokumen pendukung telah disiapkan</li>
             </ul>
@@ -84,7 +117,7 @@
         </div>
         
         <div class="footer">
-            <p><strong>Bank Tabungan Mandiri</strong><br>
+            <p><strong>Bakti Timah Medika</strong><br>
             Jl. Surya Sumantri No. 61, Bandung<br>
             Telepon: (022) 2789-0000 | Website: www.btm.com</p>
             <p style="font-size: 10px; color: #999;">

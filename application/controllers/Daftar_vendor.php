@@ -302,12 +302,21 @@ class Daftar_vendor extends CI_Controller
      */
     public function get_vendor_documents($id_vendor)
     {
+        // Allow AJAX requests
+        if (!$this->input->is_ajax_request() && ENVIRONMENT !== 'development') {
+            show_404();
+        }
+        
         // Set content type untuk JSON response
         header('Content-Type: application/json');
 
         try {
+            log_message('info', 'get_vendor_documents called for vendor ID: ' . $id_vendor);
+            
             // Cek apakah vendor ada
             $vendor = $this->M_DaftarVendor->get_by_id($id_vendor);
+            
+            log_message('info', 'Vendor data: ' . json_encode($vendor));
 
             if (!$vendor) {
                 $response = array(
@@ -315,10 +324,53 @@ class Daftar_vendor extends CI_Controller
                     'message' => 'Vendor tidak ditemukan'
                 );
             } else {
-                // Load model vendor untuk get documents
-                $this->load->model('M_vendor');
-                $documents = $this->M_vendor->get_vendor_documents($id_vendor);
+                // Build documents array from vendor data
+                $documents = array();
+                
+                // Check each document field
+                if (!empty($vendor->siup_file)) {
+                    $documents[] = array(
+                        'id_document' => $id_vendor . '/siup',
+                        'document_type' => 'SIUP/NIB',
+                        'file_path' => $vendor->siup_file,
+                        'file_size' => $this->_get_file_size('uploads/vendor_documents/' . $vendor->siup_file),
+                        'created_at' => $vendor->created_at
+                    );
+                }
+                
+                if (!empty($vendor->npwp_file)) {
+                    $documents[] = array(
+                        'id_document' => $id_vendor . '/npwp',
+                        'document_type' => 'NPWP',
+                        'file_path' => $vendor->npwp_file,
+                        'file_size' => $this->_get_file_size('uploads/vendor_documents/' . $vendor->npwp_file),
+                        'created_at' => $vendor->created_at
+                    );
+                }
+                
+                if (!empty($vendor->akta_file)) {
+                    $documents[] = array(
+                        'id_document' => $id_vendor . '/akta',
+                        'document_type' => 'Akta Pendirian',
+                        'file_path' => $vendor->akta_file,
+                        'file_size' => $this->_get_file_size('uploads/vendor_documents/' . $vendor->akta_file),
+                        'created_at' => $vendor->created_at
+                    );
+                }
+                
+                if (!empty($vendor->portfolio_file)) {
+                    $documents[] = array(
+                        'id_document' => $id_vendor . '/portfolio',
+                        'document_type' => 'Portfolio',
+                        'file_path' => $vendor->portfolio_file,
+                        'file_size' => $this->_get_file_size('uploads/vendor_documents/' . $vendor->portfolio_file),
+                        'created_at' => $vendor->created_at
+                    );
+                }
 
+                log_message('info', 'Documents found: ' . count($documents));
+                log_message('info', 'Documents data: ' . json_encode($documents));
+                
                 $response = array(
                     'status' => 'success',
                     'data' => $documents,
@@ -333,6 +385,18 @@ class Daftar_vendor extends CI_Controller
         }
 
         echo json_encode($response);
+    }
+    
+    /**
+     * Get file size in bytes
+     */
+    private function _get_file_size($file_path)
+    {
+        $full_path = FCPATH . $file_path;
+        if (file_exists($full_path)) {
+            return filesize($full_path);
+        }
+        return 0;
     }
 
     /**
@@ -355,40 +419,63 @@ class Daftar_vendor extends CI_Controller
         $data['m'] = 'Master Vendor';
         $data['ml'] = 'Detail Vendor';
 
-        $this->template->load('templates/master', 'admin/daftar_vendor/detail_vendor', $data);
+        $data['contents'] = $this->load->view('admin/daftar_vendor/detail_vendor', $data, TRUE);
+        $this->load->view('templates/master', $data);
     }
 
     /**
      * Download vendor document
      */
-    public function download_document($id_document)
+    public function download_document($id_vendor, $file_type)
     {
-        $this->load->model('M_vendor');
-
-        // Get document info
-        $document = $this->db->select('vd.*, v.company_name')
-            ->from('vendor_documents vd')
-            ->join('vendor v', 'v.id_vendor = vd.id_vendor')
-            ->where('vd.id_document', $id_document)
-            ->get()
-            ->row();
-
-        if (!$document) {
+        // Check permission
+        if (!in_array($this->session->userdata('role_id'), [1, 2, 3])) {
             show_404();
         }
 
-        $file_path = FCPATH . $document->file_path;
+        $vendor = $this->M_DaftarVendor->get_by_id($id_vendor);
+        if (!$vendor) {
+            show_404();
+        }
 
+        // Get file path based on type
+        $file_path = null;
+        $file_name = null;
+        
+        switch ($file_type) {
+            case 'siup':
+                $file_name = $vendor->siup_file;
+                break;
+            case 'npwp':
+                $file_name = $vendor->npwp_file;
+                break;
+            case 'akta':
+                $file_name = $vendor->akta_file;
+                break;
+            case 'portfolio':
+                $file_name = $vendor->portfolio_file;
+                break;
+            default:
+                show_404();
+        }
+
+        if (empty($file_name)) {
+            show_404();
+        }
+
+        $file_path = FCPATH . 'uploads/vendor_documents/' . $file_name;
+        
         if (!file_exists($file_path)) {
+            log_message('error', 'File not found: ' . $file_path);
             show_404();
         }
 
         // Force download
         $this->load->helper('download');
-        $file_name = $document->company_name . '_' . $document->document_type . '_' . date('Y-m-d') . '.' . pathinfo($document->file_path, PATHINFO_EXTENSION);
-
-        force_download($file_name, file_get_contents($file_path));
+        $data = file_get_contents($file_path);
+        force_download($file_name, $data);
     }
+
 
 
     /**

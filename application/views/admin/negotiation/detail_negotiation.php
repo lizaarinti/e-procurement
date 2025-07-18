@@ -362,11 +362,8 @@
     });
     
     function initializeCreateRoundForm() {
-        console.log('Initializing Create Round Form Handler');
-        
         // Check if form exists
         if ($('#createRoundForm').length > 0) {
-            console.log('Create Round Form found, binding events');
             
             // Unbind any existing handlers first
             $('#createRoundForm').off('submit');
@@ -374,7 +371,6 @@
             
             // Handle submit button click
             $('#createRoundSubmitBtn').on('click', function(e) {
-                console.log('Create Round Submit button clicked');
                 e.preventDefault();
                 e.stopPropagation();
                 
@@ -387,7 +383,6 @@
                 
                 // Get form data
                 var formData = $('#createRoundForm').serialize();
-                console.log('Form data to submit:', formData);
                 
                 // Show loading
                 Swal.fire({
@@ -990,14 +985,9 @@
     }
 
     $(document).ready(function() {
-        console.log('Document ready, jQuery loaded:', typeof $);
-        console.log('SweetAlert loaded:', typeof Swal);
-        console.log('Bootstrap loaded:', typeof $().modal);
-        
         // Initialize send message modal functionality
         $('#recipientType').on('change', function() {
             var type = $(this).val();
-            console.log('Recipient type changed to:', type);
             
             if (type === 'vendor') {
                 $('#specificVendorGroup').show();
@@ -1152,15 +1142,13 @@
     }
 </script>
 
-<\!-- Include Messaging Modal -->
+<!-- Include Messaging Modal -->
 <?php $this->load->view("admin/negotiation/modals/messaging_modal"); ?>
 
-<\!-- Create Round Modal included above -->
-
-<\!-- Include Set Winner Modal -->
+<!-- Include Set Winner Modal -->
 <?php $this->load->view("admin/negotiation/modals/set_winner_modal"); ?>
 
-<\!-- Include Upload Document Modal -->
+<!-- Include Upload Document Modal -->
 <?php if (isset($winner) && $winner): ?>
 <?php $this->load->view("admin/negotiation/modals/upload_document_modal"); ?>
 <?php endif; ?>

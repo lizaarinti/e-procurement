@@ -219,7 +219,7 @@
                                 <th width="12%">Total Price</th>
                                 <th width="8%">Technical</th>
                                 <th width="8%">Financial</th>
-                                <th width="8%">Vendor</th>
+                                <th width="8%"><?= ($tender->jenis_pengadaan === 'jasa_konsultasi') ? 'Team' : (($tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi') ? 'Company' : 'Vendor') ?></th>
                                 <th width="8%">Total Score</th>
                                 <th width="12%">Recommendation</th>
                                 <th width="9%">Actions</th>
@@ -326,9 +326,26 @@
                         </ul>
                     </div>
                     <div class="col-md-4">
-                        <h6 class="text-warning">Vendor (20%)</h6>
+                        <h6 class="text-warning"><?php 
+                            if ($tender->jenis_pengadaan === 'jasa_konsultasi') {
+                                echo 'Team Expertise (' . $criteria['team_expertise']['weight'] . '%)';
+                            } elseif ($tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi') {
+                                echo 'Company Capability (' . $criteria['company_capability']['weight'] . '%)';
+                            } else {
+                                echo 'Vendor (' . $criteria['vendor']['weight'] . '%)';
+                            }
+                        ?></h6>
                         <ul class="list-unstyled">
-                            <?php foreach ($criteria['vendor']['criteria'] as $key => $crit): ?>
+                            <?php 
+                                if ($tender->jenis_pengadaan === 'jasa_konsultasi') {
+                                    $vendor_criteria = $criteria['team_expertise']['criteria'];
+                                } elseif ($tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi') {
+                                    $vendor_criteria = $criteria['company_capability']['criteria'];
+                                } else {
+                                    $vendor_criteria = $criteria['vendor']['criteria'];
+                                }
+                                foreach ($vendor_criteria as $key => $crit): 
+                            ?>
                             <li><small>• <?= $crit['name'] ?> (<?= $crit['weight'] ?>%)</small></li>
                             <?php endforeach; ?>
                         </ul>

@@ -525,7 +525,17 @@ class Vendor extends CI_Controller
                         throw new Exception('Failed to insert user: ' . $this->db->last_query());
                     }
 
-                    // STEP 3: Create vendor profile
+                    // STEP 3: Handle file uploads
+                    $uploaded_files = array();
+                    try {
+                        $uploaded_files = $this->_handle_document_uploads($user_id);
+                        log_message('info', 'File upload results: ' . json_encode($uploaded_files));
+                    } catch (Exception $e) {
+                        log_message('error', 'File upload failed: ' . $e->getMessage());
+                        // Continue registration even if file upload fails
+                    }
+                    
+                    // STEP 4: Create vendor profile
                     $business_categories = $this->input->post('business_category');
                     $vendor_data = array(
                         'user_id' => $user_id,
@@ -540,14 +550,31 @@ class Vendor extends CI_Controller
                         'business_category' => implode(',', $business_categories),
                         'company_size' => $this->input->post('company_size'),
                         'experience_years' => $this->input->post('experience_years') ?: 0,
-                        'registration_status' => 'pending'
+                        'registration_status' => 'pending',
+                        'siup_file' => $uploaded_files['siup_file'] ?? null,
+                        'npwp_file' => $uploaded_files['npwp_file'] ?? null,
+                        'akta_file' => $uploaded_files['akta_file'] ?? null,
+                        'portfolio_file' => $uploaded_files['portfolio_file'] ?? null
                     );
 
                     log_message('info', 'Inserting vendor data: ' . json_encode($vendor_data));
                     $vendor_id = $this->M_vendor->insert($vendor_data);
 
                     if (!$vendor_id) {
-                        throw new Exception('Failed to insert vendor: ' . $this->db->last_query());
+                        $db_error = $this->db->error();
+                        $last_query = $this->db->last_query();
+                        log_message('error', 'Vendor insert failed: ' . print_r($db_error, true));
+                        log_message('error', 'Last query: ' . $last_query);
+                        
+                        // More detailed error message
+                        $error_msg = 'Failed to insert vendor';
+                        if (!empty($db_error['message'])) {
+                            $error_msg .= ': ' . $db_error['message'];
+                        } else {
+                            $error_msg .= ': Database constraint violation or auto-increment issue';
+                        }
+                        
+                        throw new Exception($error_msg);
                     }
 
                     $this->db->trans_complete();
@@ -652,6 +679,74 @@ class Vendor extends CI_Controller
         $this->db->limit(5); // Limit untuk recent won tenders
 
         return $this->db->get()->result();
+    }
+
+    /**
+     * Handle document uploads during vendor registration
+     */
+    private function _handle_document_uploads($user_id)
+    {
+        $uploaded_files = array();
+        $upload_path = './uploads/vendor_documents/';
+        
+        // Create upload directory if it doesn't exist
+        if (!is_dir($upload_path)) {
+            if (!mkdir($upload_path, 0755, true)) {
+                log_message('error', 'Failed to create upload directory: ' . $upload_path);
+                throw new Exception('Failed to create upload directory');
+            }
+        }
+
+        // File upload configuration
+        $config = array(
+            'upload_path' => $upload_path,
+            'allowed_types' => 'pdf|doc|docx|jpg|jpeg|png',
+            'max_size' => 5120, // 5MB
+            'encrypt_name' => FALSE, // We'll handle naming manually
+            'remove_spaces' => TRUE,
+            'overwrite' => FALSE
+        );
+
+        $this->upload->initialize($config);
+
+        // Files to process
+        $files_to_upload = array(
+            'siup_file' => 'SIUP/NIB',
+            'npwp_file' => 'NPWP', 
+            'akta_file' => 'Akta Pendirian',
+            'portfolio_file' => 'Portfolio'
+        );
+
+        foreach ($files_to_upload as $field_name => $description) {
+            log_message('info', 'Checking file upload for: ' . $field_name);
+            
+            if (!empty($_FILES[$field_name]['name'])) {
+                log_message('info', 'File found for ' . $field_name . ': ' . $_FILES[$field_name]['name']);
+                
+                // Generate unique filename
+                $file_info = pathinfo($_FILES[$field_name]['name']);
+                $new_filename = $user_id . '_' . $field_name . '_' . time() . '.' . $file_info['extension'];
+                $config['file_name'] = $new_filename;
+                $this->upload->initialize($config);
+
+                if ($this->upload->do_upload($field_name)) {
+                    $upload_data = $this->upload->data();
+                    $uploaded_files[$field_name] = $upload_data['file_name'];
+                    
+                    log_message('info', 'File uploaded successfully: ' . $description . ' -> ' . $upload_data['file_name']);
+                } else {
+                    $error = $this->upload->display_errors('', '');
+                    log_message('error', 'File upload failed for ' . $description . ': ' . $error);
+                    
+                    // Don't throw exception, just log the error and continue
+                    // This allows registration to continue even if some files fail
+                }
+            } else {
+                log_message('info', 'No file uploaded for: ' . $field_name);
+            }
+        }
+
+        return $uploaded_files;
     }
 
 }

@@ -214,15 +214,41 @@
 
         <!-- Purchase Request Information - Enhanced -->
         <?php 
-        // For PR Investasi, the PR data is in pr_keekonomian object
+        // Determine PR data source - check if PR data exists
         $pr_data = null;
-        if (isset($tender->pr_keekonomian) && !empty($tender->pr_keekonomian)) {
+        $pr_source = '';
+        
+        // Priority logic: Check for PR Investasi data first for jasa_konsultasi and jasa_konstruksi
+        if (($tender->jenis_pengadaan === 'jasa_konsultasi' || $tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi') && isset($tender->inv_perusahaan) && !empty($tender->inv_perusahaan)) {
+            // For PR Investasi, use investment data directly
+            $pr_data = (object)[
+                'pr_number' => $tender->pr_number,
+                'document_date' => null,
+                'recepient' => $tender->inv_perusahaan,
+                'no_order' => null,
+                'location' => $tender->inv_lokasi,
+                'requisitioner' => $tender->inv_direktur,
+                'pemohon' => $tender->inv_direktur,
+                'jabatan_pemohon' => 'Direktur',
+                'penyetuju' => $tender->inv_direktur,
+                'jabatan_penyetuju' => 'Direktur',
+                'jenis_pengadaan' => $tender->jenis_pengadaan,
+                'delivery_date' => null,
+                'address' => $tender->inv_wilayah_operasi
+            ];
+            $pr_source = 'investasi';
+        } elseif (isset($tender->pr_keekonomian) && !empty($tender->pr_keekonomian)) {
+            // For PR Investasi, use pr_keekonomian data
             $pr_data = $tender->pr_keekonomian;
-        } elseif (isset($tender->pr_number) && !empty($tender->pr_number)) {
+            $pr_source = 'keekonomian';
+        } elseif (!empty($tender->pr_number) || !empty($tender->document_date) || !empty($tender->pemohon)) {
+            // For PR Non-Investasi, data is directly in tender object
             $pr_data = $tender;
+            $pr_source = 'non_investasi';
         }
         
-        if ($pr_data): 
+        // Always show PR section for jasa_konsultasi and jasa_konstruksi even if some fields are empty
+        if ($pr_data || $tender->jenis_pengadaan === 'jasa_konsultasi' || $tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi'): 
         ?>
         <div class="card">
             <div class="card-header">
@@ -237,27 +263,27 @@
                         <table class="table table-borderless table-sm">
                             <tr>
                                 <td class="font-weight-bold" width="150">PR Number:</td>
-                                <td><?= $pr_data->pr_number ?: 'N/A' ?></td>
+                                <td><?= isset($pr_data->pr_number) && !empty($pr_data->pr_number) ? $pr_data->pr_number : 'N/A' ?></td>
                             </tr>
                             <tr>
                                 <td class="font-weight-bold">Document Date:</td>
-                                <td><?= isset($pr_data->document_date) ? date('d/m/Y H:i', strtotime($pr_data->document_date)) : 'N/A' ?></td>
+                                <td><?= isset($pr_data->document_date) && !empty($pr_data->document_date) ? date('d/m/Y', strtotime($pr_data->document_date)) : 'N/A' ?></td>
                             </tr>
                             <tr>
                                 <td class="font-weight-bold">Recepient:</td>
-                                <td><?= $pr_data->recepient ?: 'N/A' ?></td>
+                                <td><?= isset($pr_data->recepient) && !empty($pr_data->recepient) ? $pr_data->recepient : 'N/A' ?></td>
                             </tr>
                             <tr>
                                 <td class="font-weight-bold">No Order:</td>
-                                <td><?= $pr_data->no_order ?: 'N/A' ?></td>
+                                <td><?= isset($pr_data->no_order) && !empty($pr_data->no_order) ? $pr_data->no_order : 'N/A' ?></td>
                             </tr>
                             <tr>
                                 <td class="font-weight-bold">Location:</td>
-                                <td><?= $pr_data->location ?: 'N/A' ?></td>
+                                <td><?= isset($pr_data->location) && !empty($pr_data->location) ? $pr_data->location : 'N/A' ?></td>
                             </tr>
                             <tr>
                                 <td class="font-weight-bold">Requisitioner:</td>
-                                <td><?= $pr_data->requisitioner ?: 'N/A' ?></td>
+                                <td><?= isset($pr_data->requisitioner) && !empty($pr_data->requisitioner) ? $pr_data->requisitioner : 'N/A' ?></td>
                             </tr>
                         </table>
                     </div>
@@ -265,27 +291,27 @@
                         <table class="table table-borderless table-sm">
                             <tr>
                                 <td class="font-weight-bold" width="150">Pemohon (Nama/NIK):</td>
-                                <td><?= $pr_data->pemohon ?: 'N/A' ?></td>
+                                <td><?= isset($pr_data->pemohon) && !empty($pr_data->pemohon) ? $pr_data->pemohon : 'N/A' ?></td>
                             </tr>
                             <tr>
                                 <td class="font-weight-bold">Penyetuju (Nama/NIK):</td>
-                                <td><?= $pr_data->penyetuju ?: 'N/A' ?></td>
+                                <td><?= isset($pr_data->penyetuju) && !empty($pr_data->penyetuju) ? $pr_data->penyetuju : 'N/A' ?></td>
                             </tr>
                             <tr>
                                 <td class="font-weight-bold">Jenis Pengadaan:</td>
-                                <td><span class="badge badge-info"><?= $pr_data->jenis_pengadaan ?: 'N/A' ?></span></td>
+                                <td><span class="badge badge-info"><?= isset($pr_data->jenis_pengadaan) && !empty($pr_data->jenis_pengadaan) ? $pr_data->jenis_pengadaan : $tender->jenis_pengadaan ?></span></td>
                             </tr>
                             <tr>
                                 <td class="font-weight-bold">Delivery Date:</td>
-                                <td><?= isset($pr_data->delivery_date) ? date('d/m/Y H:i', strtotime($pr_data->delivery_date)) : 'N/A' ?></td>
+                                <td><?= isset($pr_data->delivery_date) && !empty($pr_data->delivery_date) ? date('d/m/Y', strtotime($pr_data->delivery_date)) : 'N/A' ?></td>
                             </tr>
                             <tr>
                                 <td class="font-weight-bold">Pemohon (Jabatan):</td>
-                                <td><?= $pr_data->jabatan_pemohon ?: 'N/A' ?></td>
+                                <td><?= isset($pr_data->jabatan_pemohon) && !empty($pr_data->jabatan_pemohon) ? $pr_data->jabatan_pemohon : 'N/A' ?></td>
                             </tr>
                             <tr>
                                 <td class="font-weight-bold">Penyetuju (Jabatan):</td>
-                                <td><?= $pr_data->jabatan_penyetuju ?: 'N/A' ?></td>
+                                <td><?= isset($pr_data->jabatan_penyetuju) && !empty($pr_data->jabatan_penyetuju) ? $pr_data->jabatan_penyetuju : 'N/A' ?></td>
                             </tr>
                         </table>
                     </div>
@@ -326,6 +352,222 @@
                         </div>
                     </div>
                 </div>
+                <?php endif; ?>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <!-- Detailed Service Information for Jasa Konsultasi and Jasa Konstruksi -->
+        <?php if (isset($tender->jenis_pengadaan) && ($tender->jenis_pengadaan === 'jasa_konsultasi' || $tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi')): ?>
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <?php if ($tender->jenis_pengadaan === 'jasa_konsultasi'): ?>
+                        <i class="fe-users text-success"></i> Detail Jasa Konsultasi
+                    <?php else: ?>
+                        <i class="fe-tool text-warning"></i> Detail Jasa Konstruksi
+                    <?php endif; ?>
+                </h5>
+            </div>
+            <div class="card-body">
+                <?php if ($tender->jenis_pengadaan === 'jasa_konsultasi'): ?>
+                    <!-- Jasa Konsultasi Details -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-primary">Informasi Pekerjaan</h6>
+                            <table class="table table-borderless table-sm">
+                                <?php if (!empty($pr_data->nama_pekerjaan_konsultasi)): ?>
+                                    <tr>
+                                        <td class="font-weight-bold" width="150">Nama Pekerjaan:</td>
+                                        <td><?= $pr_data->nama_pekerjaan_konsultasi ?></td>
+                                    </tr>
+                                <?php endif; ?>
+                                <?php if (!empty($pr_data->lokasi_konsultasi)): ?>
+                                    <tr>
+                                        <td class="font-weight-bold">Lokasi:</td>
+                                        <td><?= $pr_data->lokasi_konsultasi ?></td>
+                                    </tr>
+                                <?php endif; ?>
+                                <?php if (!empty($pr_data->durasi_konsultasi)): ?>
+                                    <tr>
+                                        <td class="font-weight-bold">Durasi:</td>
+                                        <td>
+                                            <?= $pr_data->durasi_konsultasi ?> 
+                                            <?= $pr_data->satuan_durasi_konsultasi ?? 'hari' ?>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                                <?php if (!empty($pr_data->estimasi_biaya_konsultasi)): ?>
+                                    <tr>
+                                        <td class="font-weight-bold">Estimasi Biaya:</td>
+                                        <td class="text-success font-weight-bold">
+                                            Rp <?= number_format($pr_data->estimasi_biaya_konsultasi, 0, ',', '.') ?>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-primary">Dokumen Terkait</h6>
+                            <table class="table table-borderless table-sm">
+                                <?php if (!empty($pr_data->dokumen_tor_konsultasi)): ?>
+                                    <tr>
+                                        <td class="font-weight-bold" width="150">Dokumen TOR:</td>
+                                        <td>
+                                            <a href="<?= base_url('uploads/procurement/' . $pr_data->dokumen_tor_konsultasi) ?>" 
+                                               target="_blank" class="btn btn-sm btn-outline-primary">
+                                                <i class="fe-file"></i> Download TOR
+                                            </a>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                                <?php if (!empty($tender->dokumen_kak_konsultasi)): ?>
+                                    <tr>
+                                        <td class="font-weight-bold">Dokumen KAK:</td>
+                                        <td>
+                                            <a href="<?= base_url('uploads/procurement/' . $tender->dokumen_kak_konsultasi) ?>" 
+                                               target="_blank" class="btn btn-sm btn-outline-info">
+                                                <i class="fe-file-text"></i> Download KAK
+                                            </a>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                                <?php if (!empty($tender->dokumen_pendukung_konsultasi)): ?>
+                                    <tr>
+                                        <td class="font-weight-bold">Dokumen Pendukung:</td>
+                                        <td>
+                                            <a href="<?= base_url('uploads/procurement/' . $tender->dokumen_pendukung_konsultasi) ?>" 
+                                               target="_blank" class="btn btn-sm btn-outline-secondary">
+                                                <i class="fe-paperclip"></i> Download Pendukung
+                                            </a>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                            </table>
+                        </div>
+                    </div>
+                    <?php if (!empty($pr_data->lingkup_pekerjaan_konsultasi)): ?>
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <h6 class="text-primary">Lingkup Pekerjaan</h6>
+                                <div class="border rounded p-3 bg-light">
+                                    <?= nl2br($pr_data->lingkup_pekerjaan_konsultasi) ?>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                    <?php if (!empty($pr_data->justifikasi_kebutuhan_konsultasi)): ?>
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <h6 class="text-primary">Justifikasi Kebutuhan</h6>
+                                <div class="border rounded p-3 bg-light">
+                                    <?= nl2br($pr_data->justifikasi_kebutuhan_konsultasi) ?>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                <?php else: ?>
+                    <!-- Jasa Konstruksi Details -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-primary">Informasi Pekerjaan</h6>
+                            <table class="table table-borderless table-sm">
+                                <?php if (!empty($tender->nama_pekerjaan_konstruksi)): ?>
+                                    <tr>
+                                        <td class="font-weight-bold" width="150">Nama Pekerjaan:</td>
+                                        <td><?= $tender->nama_pekerjaan_konstruksi ?></td>
+                                    </tr>
+                                <?php endif; ?>
+                                <?php if (!empty($tender->lokasi_konstruksi)): ?>
+                                    <tr>
+                                        <td class="font-weight-bold">Lokasi:</td>
+                                        <td><?= $tender->lokasi_konstruksi ?></td>
+                                    </tr>
+                                <?php endif; ?>
+                                <?php if (!empty($tender->durasi_konstruksi)): ?>
+                                    <tr>
+                                        <td class="font-weight-bold">Durasi:</td>
+                                        <td>
+                                            <?= $tender->durasi_konstruksi ?> 
+                                            <?= $tender->satuan_durasi_konstruksi ?? 'hari' ?>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                                <?php if (!empty($tender->estimasi_biaya_konstruksi)): ?>
+                                    <tr>
+                                        <td class="font-weight-bold">Estimasi Biaya:</td>
+                                        <td class="text-success font-weight-bold">
+                                            Rp <?= number_format($tender->estimasi_biaya_konstruksi, 0, ',', '.') ?>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-primary">Dokumen Terkait</h6>
+                            <table class="table table-borderless table-sm">
+                                <?php if (!empty($tender->dokumen_tor_konstruksi)): ?>
+                                    <tr>
+                                        <td class="font-weight-bold" width="150">Dokumen TOR:</td>
+                                        <td>
+                                            <a href="<?= base_url('uploads/procurement/' . $tender->dokumen_tor_konstruksi) ?>" 
+                                               target="_blank" class="btn btn-sm btn-outline-primary">
+                                                <i class="fe-file"></i> Download TOR
+                                            </a>
+                                            <?php if (!empty($tender->dokumen_tor_konstruksi_signed)): ?>
+                                                <span class="badge badge-success ml-2">
+                                                    <i class="fe-check-circle"></i> Dokumen sudah ditandatangani
+                                                </span>
+                                                <br>
+                                                <a href="<?= base_url('uploads/procurement/' . $tender->dokumen_tor_konstruksi_signed) ?>" 
+                                                   target="_blank" class="btn btn-sm btn-outline-success mt-1">
+                                                    <i class="fe-file"></i> Download TOR Signed
+                                                </a>
+                                                <?php if (!empty($tender->construction_tor_signature_date)): ?>
+                                                    <br><small class="text-muted">Ditandatangani: <?= date('d/m/Y H:i', strtotime($tender->construction_tor_signature_date)) ?></small>
+                                                <?php endif; ?>
+                                            <?php else: ?>
+                                                <span class="badge badge-warning ml-2">
+                                                    <i class="fe-clock"></i> Belum ditandatangani
+                                                </span>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                                <?php if (!empty($tender->dokumen_pendukung_konstruksi)): ?>
+                                    <tr>
+                                        <td class="font-weight-bold">Dokumen Pendukung:</td>
+                                        <td>
+                                            <a href="<?= base_url('uploads/procurement/' . $tender->dokumen_pendukung_konstruksi) ?>" 
+                                               target="_blank" class="btn btn-sm btn-outline-secondary">
+                                                <i class="fe-paperclip"></i> Download Pendukung
+                                            </a>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                            </table>
+                        </div>
+                    </div>
+                    <?php if (!empty($tender->lingkup_pekerjaan_konstruksi)): ?>
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <h6 class="text-primary">Lingkup Pekerjaan</h6>
+                                <div class="border rounded p-3 bg-light">
+                                    <?= nl2br($tender->lingkup_pekerjaan_konstruksi) ?>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                    <?php if (!empty($tender->justifikasi_kebutuhan_konstruksi)): ?>
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <h6 class="text-primary">Justifikasi Kebutuhan</h6>
+                                <div class="border rounded p-3 bg-light">
+                                    <?= nl2br($tender->justifikasi_kebutuhan_konstruksi) ?>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 <?php endif; ?>
             </div>
         </div>

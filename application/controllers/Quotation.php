@@ -534,4 +534,152 @@ class Quotation extends CI_Controller
             ]);
         }
     }
+
+    /**
+     * Upload work order for consultation and construction services
+     */
+    public function upload_work_order()
+    {
+        // Ensure we always return JSON
+        header('Content-Type: application/json; charset=utf-8');
+        
+        // Turn off error display to prevent HTML in JSON response
+        ini_set('display_errors', 0);
+        
+        try {
+            $id_quotation = $this->input->post('id_quotation');
+            $notes = $this->input->post('notes');
+            
+            if (!$id_quotation) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'ID Quotation required'
+                ]);
+                return;
+            }
+
+            // Verify quotation exists and is winner
+            $quotation = $this->M_Quotation->get_by_id($id_quotation);
+            if (!$quotation) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Quotation not found'
+                ]);
+                return;
+            }
+
+            if (!$quotation->is_winner) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Only winner quotations can receive work orders'
+                ]);
+                return;
+            }
+
+            // Verify tender is consultation or construction type
+            $tender = $this->M_tender->get_by_id($quotation->id_tender);
+            if (!$tender || !in_array($tender->jenis_pengadaan, ['jasa_konsultasi', 'jasa_konstruksi', 'jasa_kontruksi'])) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Work orders are only for consultation and construction services'
+                ]);
+                return;
+            }
+
+            // Handle file upload
+            if (!isset($_FILES['work_order_file']) || $_FILES['work_order_file']['error'] !== UPLOAD_ERR_OK) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Please select a valid PDF file'
+                ]);
+                return;
+            }
+
+            $file = $_FILES['work_order_file'];
+            
+            // Validate file type
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            $mime_type = finfo_file($finfo, $file['tmp_name']);
+            finfo_close($finfo);
+            
+            if ($mime_type !== 'application/pdf') {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'File must be in PDF format'
+                ]);
+                return;
+            }
+
+            // Validate file size (5MB max)
+            if ($file['size'] > 5 * 1024 * 1024) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'File size must not exceed 5MB'
+                ]);
+                return;
+            }
+
+            // Create uploads directory if not exists
+            $upload_path = FCPATH . 'uploads/work_orders/';
+            if (!is_dir($upload_path)) {
+                mkdir($upload_path, 0755, true);
+            }
+
+            // Generate unique filename
+            $file_extension = pathinfo($file['name'], PATHINFO_EXTENSION);
+            $sanitized_tender_number = str_replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], '_', $quotation->tender_number);
+            $new_filename = 'WO_' . $sanitized_tender_number . '_' . date('Ymd_His') . '.' . $file_extension;
+            $file_path = $upload_path . $new_filename;
+
+            // Move uploaded file
+            if (!move_uploaded_file($file['tmp_name'], $file_path)) {
+                log_message('error', 'Failed to move uploaded file from ' . $file['tmp_name'] . ' to ' . $file_path);
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Failed to save uploaded file'
+                ]);
+                return;
+            }
+
+            // Update quotation with work order info
+            $update_data = [
+                'work_order_file' => $new_filename,
+                'work_order_uploaded_at' => date('Y-m-d H:i:s'),
+                'work_order_uploaded_by' => $this->session->userdata('user_id'),
+                'work_order_notes' => $notes,
+                'updated_at' => date('Y-m-d H:i:s')
+            ];
+
+            $result = $this->M_Quotation->update($id_quotation, $update_data);
+
+            if ($result) {
+                // Log activity
+                log_message('info', 'Work order uploaded for quotation ' . $quotation->tender_number . ' by user ' . $this->session->userdata('user_id'));
+                
+                echo json_encode([
+                    'status' => 'success',
+                    'message' => 'Work order uploaded successfully',
+                    'file_name' => $new_filename
+                ]);
+            } else {
+                // Delete uploaded file if database update failed
+                if (file_exists($file_path)) {
+                    unlink($file_path);
+                }
+                
+                log_message('error', 'Failed to update database for quotation ' . $id_quotation);
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Failed to save work order information'
+                ]);
+            }
+
+        } catch (Exception $e) {
+            log_message('error', 'Upload work order error: ' . $e->getMessage());
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'System error: ' . $e->getMessage()
+            ]);
+        }
+    }
 }

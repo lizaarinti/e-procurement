@@ -65,8 +65,8 @@ class Tender_evaluation extends CI_Controller
         // Generate evaluation report
         $evaluation_report = $this->M_evaluation->generate_evaluation_report($id_tender);
         
-        // Get evaluation criteria
-        $criteria = $this->M_evaluation->get_evaluation_criteria();
+        // Get evaluation criteria based on tender type
+        $criteria = $this->M_evaluation->get_evaluation_criteria($tender->jenis_pengadaan);
 
         $this->data['title'] = 'Dashboard Evaluasi - ' . $tender->tender_number;
         $this->data['app'] = $this->App->aplikasi();
@@ -90,6 +90,12 @@ class Tender_evaluation extends CI_Controller
             show_404();
         }
 
+        // Get tender info to determine type
+        $tender = $this->M_tender->get_by_id($quotation->id_tender);
+        if (!$tender) {
+            show_404();
+        }
+
         // Get all quotations for comparison
         $all_quotations = $this->M_Quotation->get_quotations_for_evaluation($quotation->id_tender);
 
@@ -99,8 +105,8 @@ class Tender_evaluation extends CI_Controller
         $vendor_score = $this->M_evaluation->calculate_vendor_score($quotation);
         $total_score = $this->M_evaluation->calculate_total_score($quotation, $all_quotations);
 
-        // Get criteria breakdown
-        $criteria = $this->M_evaluation->get_evaluation_criteria();
+        // Get criteria breakdown based on tender type
+        $criteria = $this->M_evaluation->get_evaluation_criteria($tender->jenis_pengadaan);
 
         // Auto-check and update tender evaluation status
         $this->M_evaluation->check_and_update_tender_evaluation_status($quotation->id_tender);
@@ -110,11 +116,20 @@ class Tender_evaluation extends CI_Controller
         $this->data['m'] = 'Tender';
         $this->data['ml'] = 'Detail Evaluasi';
         $this->data['quotation'] = $quotation;
+        $this->data['tender'] = $tender;
         $this->data['technical_score'] = $technical_score;
         $this->data['financial_score'] = $financial_score;
         $this->data['vendor_score'] = $vendor_score;
         $this->data['total_score'] = $total_score;
         $this->data['criteria'] = $criteria;
+        
+        // For consultation quotations, get phase data
+        if ($tender->jenis_pengadaan === 'jasa_konsultasi') {
+            $this->db->where('id_quotation', $id_quotation);
+            $this->db->order_by('phase_order', 'ASC');
+            $phases = $this->db->get('vendor_quotation_services')->result();
+            $this->data['consultation_phases'] = $phases;
+        }
 
         $this->template->load('templates/master', 'admin/tender/evaluation_detail', $this->data);
     }

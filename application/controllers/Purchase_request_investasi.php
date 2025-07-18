@@ -410,15 +410,15 @@ class Purchase_request_investasi extends CI_Controller
                     }
                 }
             }
-        } elseif ($jenis_pengadaan === 'jasa_konstruksi') {
-            // Handle technical drawing and RAB files for construction
-            $construction_files = ['dokumen_gambar_teknis_konstruksi', 'dokumen_rab_konstruksi'];
+        } elseif ($jenis_pengadaan === 'jasa_konstruksi' || $jenis_pengadaan === 'jasa_kontruksi') {
+            // Handle TOR file for construction
+            $construction_files = ['dokumen_tor_konstruksi'];
+            log_message('debug', 'Processing jasa_konstruksi files: ' . json_encode($_FILES));
             foreach ($construction_files as $field) {
+                log_message('debug', 'Checking field: ' . $field . ', file: ' . ($_FILES[$field]['name'] ?? 'empty'));
                 if (!empty($_FILES[$field]['name'])) {
                     $config['upload_path']   = $procurement_upload_path;
-                    $config['allowed_types'] = ($field === 'dokumen_gambar_teknis_konstruksi') ? 
-                                              'pdf|doc|docx|dwg|jpg|jpeg|png' : 
-                                              'pdf|doc|docx|xls|xlsx';
+                    $config['allowed_types'] = 'pdf|doc|docx|xls|xlsx';
                     $config['max_size']      = 10240; // 10MB
                     $this->upload->initialize($config);
                     
@@ -435,6 +435,7 @@ class Purchase_request_investasi extends CI_Controller
                         $new_filename = $field . '_' . $timestamp . '.' . $ext;
                         rename($upload_data['full_path'], $upload_data['file_path'] . $new_filename);
                         $uploaded_files[$field] = $new_filename;
+                        log_message('debug', 'Successfully uploaded construction TOR: ' . $field . ' -> ' . $new_filename);
                     }
                 }
             }
@@ -495,9 +496,12 @@ class Purchase_request_investasi extends CI_Controller
             'satuan_durasi_konstruksi'         => $post['satuan_durasi_konstruksi'] ?? 'hari',
             'justifikasi_kebutuhan_konstruksi' => $post['justifikasi_kebutuhan_konstruksi'] ?? '',
             'dokumen_pendukung_konstruksi'     => $post['dokumen_pendukung_konstruksi'] ?? '',
-            'dokumen_gambar_teknis_konstruksi' => $uploaded_files['dokumen_gambar_teknis_konstruksi'] ?? '',
-            'dokumen_rab_konstruksi'           => $uploaded_files['dokumen_rab_konstruksi'] ?? '',
+            'dokumen_tor_konstruksi'           => $uploaded_files['dokumen_tor_konstruksi'] ?? '',
         ];
+
+        // Debug data before insertion
+        log_message('debug', 'Data to insert - dokumen_tor_konstruksi: ' . ($data['dokumen_tor_konstruksi'] ?? 'empty'));
+        log_message('debug', 'Complete data array: ' . json_encode($data));
 
         $insert_header = $this->purchase_request_investasi->insert($data);
 
@@ -1076,27 +1080,45 @@ class Purchase_request_investasi extends CI_Controller
                                 return;
                             }
                             $message = 'Tanda tangan berhasil disimpan ke dokumen TOR PDF.';
-                        } elseif ($pengajuanData->jenis_pengadaan === 'jasa_konstruksi') {
-                            // For jasa_konstruksi, create a simple PDF signature record
+                        } elseif ($pengajuanData->jenis_pengadaan === 'jasa_konstruksi' || $pengajuanData->jenis_pengadaan === 'jasa_kontruksi') {
+                            // For jasa_konstruksi, check if there's a TOR document to sign
                             log_message('info', 'Processing construction PDF signature for pengajuan ID: ' . decrypt_url($post['id_pengajuan_ttd']));
                             
-                            // Since there's no specific PDF document for construction, just mark as signed
-                            try {
-                                // Add a column tracking record that construction PDF signature was done
-                                $this->db->set('construction_pdf_signed', 1);
-                                $this->db->set('construction_pdf_signature_date', date('Y-m-d H:i:s'));
-                                $this->db->where('id_pengajuan_pembelian_investasi', decrypt_url($post['id_pengajuan_ttd']));
-                                $updateResult = $this->db->update('pengajuan_pembelian_investasi');
+                            // Check if there's a TOR document for construction
+                            if (!empty($pengajuanData->dokumen_tor_konstruksi)) {
+                                // TOR document exists, process signature similar to consultation
+                                log_message('info', 'TOR document found for construction: ' . $pengajuanData->dokumen_tor_konstruksi);
                                 
-                                if ($updateResult) {
-                                    $message = 'Tanda tangan PDF untuk jasa konstruksi berhasil disimpan.';
+                                $result = $this->insert_signature_to_construction_tor_pdf($pengajuanData, $post, $fileName);
+                                if ($result['success']) {
+                                    $message = 'Tanda tangan berhasil disimpan ke dokumen TOR PDF konstruksi.';
                                 } else {
-                                    log_message('error', 'Failed to update construction PDF signature in database');
+                                    echo json_encode([
+                                        'status' => false,
+                                        'message' => $result['message']
+                                    ]);
+                                    return;
+                                }
+                            } else {
+                                // No specific PDF document for construction, just mark as signed
+                                log_message('info', 'No TOR document found for construction, marking as signed');
+                                try {
+                                    // Add a column tracking record that construction PDF signature was done
+                                    $this->db->set('construction_pdf_signed', 1);
+                                    $this->db->set('construction_pdf_signature_date', date('Y-m-d H:i:s'));
+                                    $this->db->where('id_pengajuan_pembelian_investasi', decrypt_url($post['id_pengajuan_ttd']));
+                                    $updateResult = $this->db->update('pengajuan_pembelian_investasi');
+                                    
+                                    if ($updateResult) {
+                                        $message = 'Tanda tangan PDF untuk jasa konstruksi berhasil disimpan.';
+                                    } else {
+                                        log_message('error', 'Failed to update construction PDF signature in database');
+                                        $message = 'Tanda tangan PDF berhasil disimpan.'; // Fallback message
+                                    }
+                                } catch (Exception $e) {
+                                    log_message('error', 'Error updating construction PDF signature: ' . $e->getMessage());
                                     $message = 'Tanda tangan PDF berhasil disimpan.'; // Fallback message
                                 }
-                            } catch (Exception $e) {
-                                log_message('error', 'Error updating construction PDF signature: ' . $e->getMessage());
-                                $message = 'Tanda tangan PDF berhasil disimpan.'; // Fallback message
                             }
                         } else {
                             // For other non-barang types without specific PDF handling
@@ -1260,6 +1282,54 @@ class Purchase_request_investasi extends CI_Controller
         }
     }
 
+    private function insert_signature_to_construction_tor_pdf($pengajuanData, $post, $fileName)
+    {
+        try {
+            log_message('info', 'Starting Construction TOR PDF signature process for ID: ' . decrypt_url($post['id_pengajuan_ttd']));
+            
+            // Path to original TOR file
+            $torPath = './uploads/procurement/' . $pengajuanData->dokumen_tor_konstruksi;
+            log_message('info', 'Looking for Construction TOR file at: ' . $torPath);
+            
+            if (!file_exists($torPath)) {
+                log_message('error', 'Construction TOR file not found: ' . $torPath);
+                return ['success' => false, 'message' => 'File TOR konstruksi tidak ditemukan'];
+            }
+
+            // Check file extension
+            $ext = strtolower(pathinfo($torPath, PATHINFO_EXTENSION));
+            log_message('info', 'Construction TOR file extension: ' . $ext);
+            
+            if ($ext === 'pdf') {
+                // Handle PDF signature insertion
+                log_message('info', 'Processing Construction PDF file for signature');
+                $result = $this->add_signature_to_construction_pdf($torPath, $fileName, decrypt_url($post['id_pengajuan_ttd']));
+                
+                if ($result) {
+                    return ['success' => true, 'message' => 'Tanda tangan berhasil disimpan ke dokumen TOR PDF konstruksi'];
+                } else {
+                    return ['success' => false, 'message' => 'Gagal menambahkan tanda tangan ke PDF konstruksi'];
+                }
+            } elseif (in_array($ext, ['doc', 'docx'])) {
+                // For DOC/DOCX files, create a simple signed version record
+                log_message('info', 'Processing Construction DOC/DOCX file - creating signature record');
+                $result = $this->create_construction_doc_signature_record($torPath, $fileName, decrypt_url($post['id_pengajuan_ttd']));
+                
+                if ($result) {
+                    return ['success' => true, 'message' => 'Tanda tangan berhasil disimpan untuk dokumen TOR konstruksi'];
+                } else {
+                    return ['success' => false, 'message' => 'Gagal menyimpan tanda tangan untuk dokumen konstruksi'];
+                }
+            } else {
+                log_message('error', 'Unsupported Construction TOR file format: ' . $ext);
+                return ['success' => false, 'message' => 'Format file TOR konstruksi tidak didukung'];
+            }
+        } catch (Exception $e) {
+            log_message('error', 'Error in Construction TOR PDF signature: ' . $e->getMessage());
+            return ['success' => false, 'message' => 'Terjadi kesalahan saat memproses tanda tangan'];
+        }
+    }
+
     private function insert_signature_to_tor_pdf($signatureFileName, $id_pengajuan)
     {
         try {
@@ -1314,6 +1384,93 @@ class Purchase_request_investasi extends CI_Controller
 
         } catch (\Exception $e) {
             log_message('error', 'Error in insert_signature_to_tor_pdf: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    private function add_signature_to_construction_pdf($pdfPath, $signatureFileName, $id_pengajuan)
+    {
+        log_message('info', 'Starting add_signature_to_construction_pdf method');
+        log_message('info', 'Parameters: pdfPath=' . $pdfPath . ', signatureFileName=' . $signatureFileName . ', id_pengajuan=' . $id_pengajuan);
+        
+        try {
+            log_message('info', 'Loading autoload.php from: ' . APPPATH . 'third_party/vendor/autoload.php');
+            require_once APPPATH . 'third_party/vendor/autoload.php';
+            log_message('info', 'Autoload.php loaded successfully');
+
+            // Path to signature image
+            $signaturePath = './uploads/ttd/' . $signatureFileName;
+            log_message('info', 'Checking signature file at: ' . $signaturePath);
+            log_message('info', 'Signature filename parameter: ' . $signatureFileName);
+            
+            if (empty($signatureFileName)) {
+                log_message('error', 'Signature filename is empty');
+                return false;
+            }
+            
+            if (!file_exists($signaturePath)) {
+                log_message('error', 'Signature file not found: ' . $signaturePath);
+                return false;
+            }
+            log_message('info', 'Signature file exists');
+
+            // Create backup of original file
+            $backupPath = $pdfPath . '.backup';
+            if (!copy($pdfPath, $backupPath)) {
+                log_message('error', 'Failed to create backup of original file');
+                return false;
+            }
+            log_message('info', 'Backup created successfully');
+
+            // Try to add signature to PDF
+            $result = $this->add_signature_to_existing_construction_pdf($pdfPath, $signaturePath, $id_pengajuan);
+            
+            if ($result) {
+                log_message('info', 'Successfully added signature to construction PDF');
+                return true;
+            } else {
+                log_message('error', 'Failed to add signature to construction PDF');
+                return false;
+            }
+
+        } catch (\Exception $e) {
+            log_message('error', 'Error in add_signature_to_construction_pdf: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    private function create_construction_doc_signature_record($docPath, $signatureFileName, $id_pengajuan)
+    {
+        try {
+            log_message('info', 'Creating construction DOC signature record for ID: ' . $id_pengajuan);
+            
+            // For DOC/DOCX files, we'll create a signed version filename
+            $pathInfo = pathinfo($docPath);
+            $signedFileName = $pathInfo['filename'] . '_signed.' . $pathInfo['extension'];
+            
+            // Copy original file to signed version
+            $signedPath = $pathInfo['dirname'] . '/' . $signedFileName;
+            if (!copy($docPath, $signedPath)) {
+                log_message('error', 'Failed to create signed version of DOC file');
+                return false;
+            }
+            
+            // Update database with signed version
+            $this->db->set('dokumen_tor_konstruksi_signed', $signedFileName);
+            $this->db->set('construction_tor_signature_date', date('Y-m-d H:i:s'));
+            $this->db->where('id_pengajuan_pembelian_investasi', $id_pengajuan);
+            $updateResult = $this->db->update('pengajuan_pembelian_investasi');
+            
+            if ($updateResult) {
+                log_message('info', 'Successfully created construction DOC signature record');
+                return true;
+            } else {
+                log_message('error', 'Failed to update database for construction DOC signature');
+                return false;
+            }
+            
+        } catch (Exception $e) {
+            log_message('error', 'Error in create_construction_doc_signature_record: ' . $e->getMessage());
             return false;
         }
     }
@@ -1641,6 +1798,92 @@ class Purchase_request_investasi extends CI_Controller
         }
     }
 
+    private function add_signature_to_existing_construction_pdf($pdfPath, $signaturePath, $id_pengajuan)
+    {
+        log_message('info', 'Starting FPDI+TCPDF signature overlay on existing construction TOR PDF');
+        try {
+            // Load required libraries for FPDI + TCPDF
+            require_once APPPATH . 'third_party/vendor/autoload.php';
+            log_message('info', 'FPDI+TCPDF libraries loaded successfully');
+            
+            // Convert paths to absolute paths for TCPDF compatibility
+            $absolutePdfPath = realpath($pdfPath);
+            $absoluteSignaturePath = realpath($signaturePath);
+            
+            if (!$absolutePdfPath || !$absoluteSignaturePath) {
+                log_message('error', 'Failed to resolve absolute paths');
+                return false;
+            }
+            
+            // Generate signed PDF filename
+            $pathInfo = pathinfo($pdfPath);
+            $signedFileName = $pathInfo['filename'] . '_signed.' . $pathInfo['extension'];
+            $signedPath = $pathInfo['dirname'] . '/' . $signedFileName;
+            
+            // Convert to absolute path for TCPDF
+            $absoluteSignedPath = realpath($pathInfo['dirname']) . '/' . $signedFileName;
+            
+            // Create FPDI instance
+            $pdf = new \setasign\Fpdi\Tcpdf\Fpdi();
+            
+            // Set document properties
+            $pdf->SetCreator('E-Procurement System');
+            $pdf->SetTitle('Signed Construction TOR Document');
+            $pdf->SetMargins(0, 0, 0);
+            $pdf->SetAutoPageBreak(false);
+            
+            // Get page count
+            $pageCount = $pdf->setSourceFile($absolutePdfPath);
+            log_message('info', 'Construction TOR PDF has ' . $pageCount . ' pages');
+            
+            // Process each page
+            for ($pageNum = 1; $pageNum <= $pageCount; $pageNum++) {
+                $templateId = $pdf->importPage($pageNum);
+                $size = $pdf->getTemplateSize($templateId);
+                
+                // Add page with same size
+                $pdf->addPage($size['orientation'], array($size['width'], $size['height']));
+                $pdf->useTemplate($templateId);
+                
+                // Add signature on page 2 (if exists)
+                if ($pageNum == 2) {
+                    log_message('info', 'Adding signature to page 2 of construction TOR');
+                    log_message('info', 'Page size: width=' . $size['width'] . ', height=' . $size['height']);
+                    
+                    // Use exact same positioning as consultation service
+                    // Coordinates: X=260 point, Y=470 point on page 2 (same as consultation TOR)
+                    $signatureX = 260 * 0.352778; // Convert points to mm
+                    $signatureY = 470 * 0.352778; // Convert points to mm
+                    $pdf->Image($absoluteSignaturePath, $signatureX, $signatureY, 40, 20, 'PNG');
+                    
+                    log_message('info', 'Signature overlay added to construction TOR page 2 at coordinates (' . $signatureX . ', ' . $signatureY . ')');
+                }
+            }
+            
+            // Save the signed PDF
+            $pdf->Output($absoluteSignedPath, 'F');
+            log_message('info', 'Signed construction TOR PDF saved to: ' . $absoluteSignedPath);
+            
+            // Update database with signed version
+            $this->db->set('dokumen_tor_konstruksi_signed', $signedFileName);
+            $this->db->set('construction_tor_signature_date', date('Y-m-d H:i:s'));
+            $this->db->where('id_pengajuan_pembelian_investasi', $id_pengajuan);
+            $updateResult = $this->db->update('pengajuan_pembelian_investasi');
+            
+            if ($updateResult) {
+                log_message('info', 'Successfully updated database with signed construction TOR');
+                return true;
+            } else {
+                log_message('error', 'Failed to update database with signed construction TOR');
+                return false;
+            }
+            
+        } catch (\Exception $e) {
+            log_message('error', 'Error in add_signature_to_existing_construction_pdf: ' . $e->getMessage());
+            return false;
+        }
+    }
+
     private function add_signature_to_existing_pdf($pdfPath, $signaturePath, $signedPath, $id_pengajuan)
     {
         log_message('info', 'Starting FPDI+TCPDF signature overlay on existing TOR PDF');
@@ -1649,14 +1892,20 @@ class Purchase_request_investasi extends CI_Controller
             require_once APPPATH . 'third_party/vendor/autoload.php';
             log_message('info', 'FPDI+TCPDF libraries loaded successfully');
             
+            // Convert paths to absolute paths for TCPDF compatibility
+            $absolutePdfPath = realpath($pdfPath);
+            $absoluteSignaturePath = realpath($signaturePath);
+            log_message('info', 'Absolute PDF path: ' . $absolutePdfPath);
+            log_message('info', 'Absolute signature path: ' . $absoluteSignaturePath);
+            
             // Check if signature image exists
-            if (!file_exists($signaturePath)) {
+            if (!$absoluteSignaturePath || !file_exists($absoluteSignaturePath)) {
                 log_message('error', 'Signature image not found: ' . $signaturePath);
                 return false;
             }
             
             // Check if original PDF exists
-            if (!file_exists($pdfPath)) {
+            if (!$absolutePdfPath || !file_exists($absolutePdfPath)) {
                 log_message('error', 'Original TOR PDF not found: ' . $pdfPath);
                 return false;
             }
@@ -1666,8 +1915,8 @@ class Purchase_request_investasi extends CI_Controller
             // Create new TCPDF instance
             $pdf = new \setasign\Fpdi\Tcpdf\Fpdi();
             
-            // Import the existing PDF
-            $pageCount = $pdf->setSourceFile($pdfPath);
+            // Import the existing PDF using absolute path
+            $pageCount = $pdf->setSourceFile($absolutePdfPath);
             log_message('info', 'Original TOR PDF has ' . $pageCount . ' pages');
             
             // Import all pages from original PDF
@@ -1683,34 +1932,28 @@ class Purchase_request_investasi extends CI_Controller
                 
                 log_message('info', 'Imported page ' . $pageNumber . ' from original TOR PDF');
                 
-                // Add signature overlay only on the last page
-                if ($pageNumber == $pageCount) {
-                    log_message('info', 'Adding signature overlay to last page');
+                // Add signature overlay on page 2
+                if ($pageNumber == 2) {
+                    log_message('info', 'Adding signature overlay to page 2');
                     
-                    // Add signature image at bottom right corner
-                    // Coordinates: X=150mm, Y=250mm (bottom right area)
-                    $pdf->Image($signaturePath, 150, 250, 40, 20, 'PNG');
+                    // Add signature image at user-specified coordinates using absolute path
+                    // Coordinates: X=308 point, Y=494 point on page 2
+                    $signatureX = 260 * 0.352778; // Convert points to mm
+                    $signatureY = 470 * 0.352778; // Convert points to mm
+                    $pdf->Image($absoluteSignaturePath, $signatureX, $signatureY, 40, 20, 'PNG');
                     
-                    // Add signature text
-                    $pdf->SetFont('helvetica', 'B', 10);
-                    $pdf->SetTextColor(0, 102, 204); // Blue color
-                    $pdf->Text(150, 275, 'DIREKTUR');
-                    
-                    $pdf->SetFont('helvetica', '', 8);
-                    $pdf->SetTextColor(0, 0, 0); // Black color
-                    $pdf->Text(150, 280, 'Ditandatangani: ' . date('d/m/Y H:i'));
-                    $pdf->Text(150, 285, 'ID: ' . $id_pengajuan);
-                    
-                    log_message('info', 'Signature overlay added to last page at coordinates (150, 250)');
+                    log_message('info', 'Signature overlay added to page 2 at coordinates (' . $signatureX . ', ' . $signatureY . ')');
                 }
             }
             
-            // Save the new PDF with signature overlay
-            $pdf->Output($signedPath, 'F');
+            // Save the new PDF with signature overlay - convert to absolute path
+            $absoluteSignedPath = realpath(dirname($signedPath)) . '/' . basename($signedPath);
+            log_message('info', 'Absolute signed path: ' . $absoluteSignedPath);
+            $pdf->Output($absoluteSignedPath, 'F');
             
             // Verify the signed PDF was created
-            if (file_exists($signedPath)) {
-                $signedSize = filesize($signedPath);
+            if (file_exists($absoluteSignedPath)) {
+                $signedSize = filesize($absoluteSignedPath);
                 log_message('info', 'Signed PDF created successfully with FPDI+TCPDF, size: ' . $signedSize . ' bytes');
                 log_message('info', 'Signed PDF contains original TOR content + visible signature overlay');
                 return true;

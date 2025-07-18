@@ -90,7 +90,23 @@ class Vendor_quotation extends CI_Controller
         }
 
         // Check if quotation already exists
-        $existing_quotation = $this->M_quotation_items->get_quotation_by_vendor_tender($vendor->id_vendor, $id_tender);
+        if ($tender->jenis_pengadaan === 'jasa_konsultasi') {
+            $existing_quotation = $this->M_quotation->get_by_tender_vendor($id_tender, $vendor->id_vendor);
+            
+            // If consultation quotation exists, also get the service phases
+            if ($existing_quotation) {
+                $this->db->where('id_quotation', $existing_quotation->id_quotation);
+                $this->db->order_by('phase_order', 'ASC');
+                $services = $this->db->get('vendor_quotation_services')->result();
+                
+                $existing_quotation = [
+                    'quotation' => $existing_quotation,
+                    'services' => $services
+                ];
+            }
+        } else {
+            $existing_quotation = $this->M_quotation_items->get_quotation_by_vendor_tender($vendor->id_vendor, $id_tender);
+        }
 
         $this->data['title'] = 'Submit Quotation - ' . ($tender->tender_number ?: 'N/A');
         $this->data['app'] = $this->App->aplikasi();
@@ -100,7 +116,12 @@ class Vendor_quotation extends CI_Controller
         $this->data['vendor'] = $vendor;
         $this->data['quotation_data'] = $existing_quotation;
 
-        $this->template->load('templates/master', 'vendor/quotation/create_quotation', $this->data);
+        // Choose appropriate view based on tender type
+        if ($tender->jenis_pengadaan === 'jasa_konsultasi' || $tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi') {
+            $this->template->load('templates/master', 'vendor/quotation/create_quotation_consultation', $this->data);
+        } else {
+            $this->template->load('templates/master', 'vendor/quotation/create_quotation', $this->data);
+        }
     }
 
     /**
@@ -136,8 +157,12 @@ class Vendor_quotation extends CI_Controller
             redirect('vendor_tender');
         }
 
-        // Handle quotation submission
-        $this->_handle_quotation_items_submission($id_tender, $vendor->id_vendor, null);
+        // Handle quotation submission based on tender type
+        if ($tender->jenis_pengadaan === 'jasa_konsultasi') {
+            $this->_handle_consultation_quotation_submission($id_tender, $vendor->id_vendor, null);
+        } else {
+            $this->_handle_quotation_items_submission($id_tender, $vendor->id_vendor, null);
+        }
     }
 
     /**
@@ -304,6 +329,42 @@ class Vendor_quotation extends CI_Controller
         $this->data['pr_data'] = $pr_data;
 
         $this->template->load('templates/master', 'vendor/quotation/detail_quotation', $this->data);
+    }
+
+    /**
+     * Download work order file
+     */
+    public function download_work_order($id_quotation)
+    {
+        $vendor = $this->M_vendor->get_by_user_id($this->session->userdata('user_id'));
+        
+        if (!$vendor) {
+            show_404();
+        }
+
+        // Get quotation detail
+        $quotation = $this->M_quotation->get_by_id($id_quotation);
+        if (!$quotation || $quotation->id_vendor != $vendor->id_vendor) {
+            show_404();
+        }
+
+        // Check if work order file exists
+        if (empty($quotation->work_order_file)) {
+            show_404();
+        }
+
+        $file_path = FCPATH . 'uploads/work_orders/' . $quotation->work_order_file;
+        
+        if (!file_exists($file_path)) {
+            show_404();
+        }
+
+        // Force download
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: attachment; filename="' . $quotation->work_order_file . '"');
+        header('Content-Length: ' . filesize($file_path));
+        readfile($file_path);
+        exit;
     }
 
     /**
@@ -1845,6 +1906,251 @@ class Vendor_quotation extends CI_Controller
         $stats = $this->M_quotation_items->get_vendor_quotation_stats($vendor->id_vendor);
 
         echo json_encode($stats);
+    }
+
+    /**
+     * Store consultation quotation
+     */
+    public function store_consultation($id_tender)
+    {
+        $vendor = $this->M_vendor->get_by_user_id($this->session->userdata('user_id'));
+        
+        if (!$vendor) {
+            show_404();
+        }
+
+        // Check if vendor is active
+        if ($vendor->registration_status !== 'active') {
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-warning">Akun vendor Anda belum aktif. Silakan hubungi administrator.</div>');
+            redirect('vendor_tender');
+        }
+
+        // Get tender detail
+        $tender = $this->M_tender->get_tender_detail_for_vendor($id_tender, $vendor->id_vendor);
+        if (!$tender) {
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-danger">Tender tidak ditemukan atau Anda tidak memiliki akses.</div>');
+            redirect('vendor_tender');
+        }
+
+        // Check tender deadline
+        if (strtotime($tender->submission_deadline) < time()) {
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-danger">Batas waktu submission tender sudah habis.</div>');
+            redirect('vendor_tender');
+        }
+
+        // Handle consultation quotation submission
+        $this->_handle_consultation_quotation_submission($id_tender, $vendor->id_vendor, null);
+    }
+
+    /**
+     * Handle consultation quotation submission
+     */
+    private function _handle_consultation_quotation_submission($id_tender, $id_vendor, $existing_quotation)
+    {
+        // Set validation rules for consultation quotation
+        $this->form_validation->set_rules('consultation_approach', 'Pendekatan Metodologi', 'required');
+        $this->form_validation->set_rules('estimated_duration', 'Estimasi Durasi', 'required|numeric|greater_than[0]');
+        $this->form_validation->set_rules('duration_unit', 'Unit Durasi', 'required|in_list[days,weeks,months]');
+        $this->form_validation->set_rules('team_size', 'Ukuran Tim', 'required|numeric|greater_than[0]');
+        $this->form_validation->set_rules('total_price', 'Total Harga', 'required|numeric|greater_than[0]');
+        
+        // Validate phases
+        $phases = $this->input->post('phases');
+        if (empty($phases) || !is_array($phases)) {
+            $this->form_validation->set_rules('phases_dummy', 'Fase Layanan', 'required');
+        } else {
+            foreach ($phases as $index => $phase) {
+                $this->form_validation->set_rules("phases[{$index}][phase_name]", "Nama Fase " . ($index + 1), 'required');
+                $this->form_validation->set_rules("phases[{$index}][duration_days]", "Durasi Fase " . ($index + 1), 'required|numeric|greater_than[0]');
+                $this->form_validation->set_rules("phases[{$index}][deliverables]", "Deliverable Fase " . ($index + 1), 'required');
+                $this->form_validation->set_rules("phases[{$index}][cost]", "Biaya Fase " . ($index + 1), 'required|numeric|greater_than[0]');
+            }
+        }
+
+        // File validation for submission
+        $action = $this->input->post('action');
+        if ($action === 'submit') {
+            if (empty($_FILES['technical_proposal']['name']) && !$existing_quotation) {
+                $this->form_validation->set_rules('technical_proposal_dummy', 'Proposal Teknis', 'required');
+            }
+            if (empty($_FILES['financial_proposal']['name']) && !$existing_quotation) {
+                $this->form_validation->set_rules('financial_proposal_dummy', 'Proposal Keuangan', 'required');
+            }
+        }
+
+        if ($this->form_validation->run() == FALSE) {
+            $this->create($id_tender);
+            return;
+        }
+
+        try {
+            $this->db->trans_start();
+
+            // Handle file uploads
+            $uploaded_files = $this->_handle_consultation_file_uploads();
+            
+            // Prepare quotation data
+            $quotation_data = [
+                'id_tender' => $id_tender,
+                'id_vendor' => $id_vendor,
+                'total_price' => $this->input->post('total_price'),
+                'currency' => 'IDR',
+                'consultation_approach' => $this->input->post('consultation_approach'),
+                'estimated_duration' => $this->input->post('estimated_duration'),
+                'duration_unit' => $this->input->post('duration_unit'),
+                'team_size' => $this->input->post('team_size'),
+                'project_location' => $this->input->post('project_location'),
+                'team_structure' => $this->input->post('team_structure'),
+                'key_expertise' => $this->input->post('key_expertise'),
+                'previous_experience' => $this->input->post('previous_experience'),
+                'submission_status' => ($action === 'submit') ? 'submitted' : 'draft',
+                'submitted_at' => ($action === 'submit') ? date('Y-m-d H:i:s') : null,
+                'updated_at' => date('Y-m-d H:i:s')
+            ];
+
+            // Add uploaded files to quotation data
+            if (!empty($uploaded_files)) {
+                $quotation_data = array_merge($quotation_data, $uploaded_files);
+            }
+
+            // Insert or update quotation
+            if ($existing_quotation) {
+                $quotation_data['updated_at'] = date('Y-m-d H:i:s');
+                $update_result = $this->M_quotation->update($existing_quotation->id_quotation, $quotation_data);
+                $quotation_id = $existing_quotation->id_quotation;
+                
+                log_message('debug', 'Consultation quotation updated: id=' . $quotation_id . ', result=' . ($update_result ? 'success' : 'failed'));
+                
+                if (!$update_result) {
+                    throw new Exception('Failed to update quotation');
+                }
+            } else {
+                $quotation_data['created_at'] = date('Y-m-d H:i:s');
+                $quotation_id = $this->M_quotation->insert($quotation_data);
+                
+                log_message('debug', 'Consultation quotation inserted: id=' . $quotation_id . ', data=' . json_encode($quotation_data));
+                
+                if (!$quotation_id || $quotation_id <= 0) {
+                    $db_error = $this->db->error();
+                    $last_query = $this->db->last_query();
+                    log_message('error', 'Consultation quotation insert failed: ' . print_r($db_error, true));
+                    log_message('error', 'Last query: ' . $last_query);
+                    throw new Exception('Failed to insert quotation: ' . ($db_error['message'] ?? 'Unknown error'));
+                }
+            }
+
+            // Handle service phases
+            if (!empty($phases)) {
+                // Validate quotation_id before proceeding
+                if (!$quotation_id || $quotation_id <= 0) {
+                    throw new Exception('Invalid quotation ID: ' . $quotation_id);
+                }
+                
+                // Delete existing phases if updating
+                if ($existing_quotation) {
+                    $this->db->delete('vendor_quotation_services', ['id_quotation' => $quotation_id]);
+                }
+
+                // Insert new phases
+                foreach ($phases as $index => $phase) {
+                    $phase_data = [
+                        'id_quotation' => $quotation_id,
+                        'phase_name' => $phase['phase_name'],
+                        'description' => $phase['description'] ?? '',
+                        'deliverables' => $phase['deliverables'],
+                        'duration_days' => $phase['duration_days'],
+                        'cost' => $phase['cost'],
+                        'payment_percentage' => $phase['payment_percentage'] ?? 0,
+                        'phase_order' => $index + 1,
+                        'created_at' => date('Y-m-d H:i:s')
+                    ];
+                    
+                    $insert_result = $this->db->insert('vendor_quotation_services', $phase_data);
+                    
+                    if (!$insert_result) {
+                        $db_error = $this->db->error();
+                        $last_query = $this->db->last_query();
+                        log_message('error', 'Phase insert failed: ' . print_r($db_error, true));
+                        log_message('error', 'Last query: ' . $last_query);
+                        throw new Exception('Failed to insert phase ' . ($index + 1) . ': ' . ($db_error['message'] ?? 'Unknown error'));
+                    }
+                }
+                
+                log_message('debug', 'Inserted ' . count($phases) . ' phases for quotation ' . $quotation_id);
+            }
+
+            $this->db->trans_complete();
+
+            if ($this->db->trans_status() === FALSE) {
+                throw new Exception('Database transaction failed');
+            }
+
+            // Success message
+            $message = ($action === 'submit') ? 
+                'Quotation konsultasi berhasil disubmit!' : 
+                'Draft quotation konsultasi berhasil disimpan.';
+            
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-success">' . $message . '</div>');
+
+            redirect('vendor_tender/detail/' . $id_tender);
+
+        } catch (Exception $e) {
+            $this->db->trans_rollback();
+            log_message('error', 'Consultation quotation submission error: ' . $e->getMessage());
+            
+            $this->session->set_flashdata('message', 
+                '<div class="alert alert-danger">Terjadi kesalahan: ' . $e->getMessage() . '</div>');
+            
+            $this->create($id_tender);
+        }
+    }
+
+    /**
+     * Handle file uploads for consultation quotation
+     */
+    private function _handle_consultation_file_uploads()
+    {
+        $uploaded_files = [];
+        $upload_path = './uploads/quotations/';
+        
+        // Ensure upload directory exists
+        if (!is_dir($upload_path)) {
+            mkdir($upload_path, 0755, true);
+        }
+
+        $files_to_upload = [
+            'technical_proposal' => ['max_size' => 10240, 'types' => 'pdf|doc|docx'],
+            'financial_proposal' => ['max_size' => 10240, 'types' => 'pdf|doc|docx|xls|xlsx'],
+            'methodology_document' => ['max_size' => 5120, 'types' => 'pdf|doc|docx'],
+            'team_cv' => ['max_size' => 15360, 'types' => 'pdf|doc|docx|zip']
+        ];
+
+        foreach ($files_to_upload as $field => $config) {
+            if (!empty($_FILES[$field]['name'])) {
+                $config_upload = [
+                    'upload_path' => $upload_path,
+                    'allowed_types' => $config['types'],
+                    'max_size' => $config['max_size'],
+                    'file_name' => time() . '_' . $field . '_' . $_FILES[$field]['name']
+                ];
+
+                $this->upload->initialize($config_upload);
+
+                if ($this->upload->do_upload($field)) {
+                    $upload_data = $this->upload->data();
+                    $uploaded_files[$field] = $upload_data['file_name'];
+                } else {
+                    $error = $this->upload->display_errors();
+                    throw new Exception("Error uploading {$field}: {$error}");
+                }
+            }
+        }
+
+        return $uploaded_files;
     }
 }
 

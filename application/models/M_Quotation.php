@@ -108,12 +108,29 @@ class M_quotation extends CI_Model
      */
     public function insert($data)
     {
-        // Set default values
-        $data['created_at'] = date('Y-m-d H:i:s');
-        $data['updated_at'] = date('Y-m-d H:i:s');
+        // Set default values only if not already set
+        if (!isset($data['created_at'])) {
+            $data['created_at'] = date('Y-m-d H:i:s');
+        }
+        if (!isset($data['updated_at'])) {
+            $data['updated_at'] = date('Y-m-d H:i:s');
+        }
 
-        $this->db->insert($this->table, $data);
-        return $this->db->insert_id();
+        $insert_result = $this->db->insert($this->table, $data);
+        $insert_id = $this->db->insert_id();
+        
+        // Enhanced error logging
+        if (!$insert_result || !$insert_id) {
+            $db_error = $this->db->error();
+            $last_query = $this->db->last_query();
+            log_message('error', 'M_quotation insert failed: ' . print_r($db_error, true));
+            log_message('error', 'Last query: ' . $last_query);
+            log_message('error', 'Insert data: ' . json_encode($data));
+            return false;
+        }
+        
+        log_message('debug', 'M_quotation insert successful: id=' . $insert_id);
+        return $insert_id;
     }
 
     /**

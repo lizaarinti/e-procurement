@@ -262,16 +262,6 @@
                                     <small class="text-muted">Format file: PDF, DOC, DOCX, XLS, XLSX</small>
                                 </div>
                             </div>
-                            <div class="col-md-6 procurement-fields-investasi jasa-konsultasi-fields-investasi" style="display: none;">
-                                <div class="form-group">
-                                    <label>Dokumen KAK <span class="text-danger">*</span></label>
-                                    <div class='custom-file'>
-                                        <input type="file" class="custom-file-input" id="dokumen_kak_konsultasi" name="dokumen_kak_konsultasi" accept=".pdf,.doc,.docx,.xls,.xlsx">
-                                        <label class="custom-file-label" for="dokumen_kak_konsultasi">Pilih file KAK...</label>
-                                    </div>
-                                    <small class="text-muted">Format file: PDF, DOC, DOCX, XLS, XLSX</small>
-                                </div>
-                            </div>
 
                             <!-- Fields khusus untuk Jasa Konstruksi -->
                             <div class="col-md-12 procurement-fields-investasi jasa-konstruksi-fields-investasi" style="display: none;">
@@ -330,20 +320,10 @@
                             </div>
                             <div class="col-md-6 procurement-fields-investasi jasa-konstruksi-fields-investasi" style="display: none;">
                                 <div class="form-group">
-                                    <label>Dokumen Gambar Teknis <span class="text-danger">*</span></label>
+                                    <label>Dokumen TOR <span class="text-danger">*</span></label>
                                     <div class='custom-file'>
-                                        <input type="file" class="custom-file-input" id="dokumen_gambar_teknis_konstruksi" name="dokumen_gambar_teknis_konstruksi" accept=".pdf,.doc,.docx,.dwg,.jpg,.jpeg,.png">
-                                        <label class="custom-file-label" for="dokumen_gambar_teknis_konstruksi">Pilih file gambar teknis...</label>
-                                    </div>
-                                    <small class="text-muted">Format file: PDF, DOC, DOCX, DWG, JPG, PNG</small>
-                                </div>
-                            </div>
-                            <div class="col-md-6 procurement-fields-investasi jasa-konstruksi-fields-investasi" style="display: none;">
-                                <div class="form-group">
-                                    <label>Dokumen RAB <span class="text-danger">*</span></label>
-                                    <div class='custom-file'>
-                                        <input type="file" class="custom-file-input" id="dokumen_rab_konstruksi" name="dokumen_rab_konstruksi" accept=".pdf,.doc,.docx,.xls,.xlsx">
-                                        <label class="custom-file-label" for="dokumen_rab_konstruksi">Pilih file RAB...</label>
+                                        <input type="file" class="custom-file-input" id="dokumen_tor_konstruksi" name="dokumen_tor_konstruksi" accept=".pdf,.doc,.docx,.xls,.xlsx">
+                                        <label class="custom-file-label" for="dokumen_tor_konstruksi">Pilih file TOR...</label>
                                     </div>
                                     <small class="text-muted">Format file: PDF, DOC, DOCX, XLS, XLSX</small>
                                 </div>
