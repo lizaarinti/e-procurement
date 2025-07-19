@@ -118,16 +118,151 @@ class Purchase_request extends CI_Controller
                         $po_number = !empty($matches[1]) ? trim($matches[1]) : 'Unknown';
                     }
                     
-                    // Jika belum ada PO, tampilkan tombol Pilih Vendor
-                    if (!$pr_has_po) {
-                        $actions .= '<a href="javascript:void(0)" title="Pilih Vendor" class="btn-xs btn-warning waves-effect waves-light ml-1" onclick="pilih_vendor(' . "'" . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . "'" . ')"><i class="fas fa-user-tie"></i> Pilih Vendor </a>';
-                    } else {
-                        // Jika sudah ada PO, tampilkan status dan tombol lihat PO
+                    // Cek apakah ada info vendor dan SPK dalam catatan untuk jasa konsultasi/konstruksi
+                    $has_vendor_spk = false;
+                    $vendor_name = '';
+                    $spk_filename = '';
+                    $is_service_completed = false;
+                    
+                    if (!empty($purchase_request_item->catatan)) {
+                        $catatan = $purchase_request_item->catatan;
+                        
+                        // Cek apakah ada vendor yang dipilih
+                        if (preg_match('/Vendor:\s*([^|]+)/', $catatan, $vendor_matches) || 
+                            preg_match('/Vendor dipilih:\s*([^|]+)/', $catatan, $vendor_matches)) {
+                            $has_vendor_spk = true;
+                            $vendor_name = trim($vendor_matches[1]);
+                        }
+                        
+                        // Cek apakah ada SPK
+                        if (preg_match('/SPK:\s*([^|]+)/', $catatan, $spk_matches)) {
+                            $spk_filename = trim($spk_matches[1]);
+                        }
+                        
+                        // Cek apakah proses pengadaan jasa sudah selesai
+                        if (strpos($catatan, 'SELESAI') !== false && strpos($catatan, 'Proses pengadaan jasa selesai') !== false) {
+                            $is_service_completed = true;
+                        }
+                    }
+                    
+                    // Jika sudah ada PO (untuk barang), tampilkan status dan tombol lihat PO
+                    if ($pr_has_po) {
                         $actions .= '<span class="badge badge-success">PO Generated</span> ';
                         $actions .= '<a href="javascript:void(0)" title="Lihat PO: ' . $po_number . '" class="btn-xs btn-info waves-effect waves-light ml-1" onclick="alert(\'PO Number: ' . $po_number . '\')"><i class="fas fa-eye"></i> ' . $po_number . ' </a>';
+                    } elseif ($has_vendor_spk) {
+                        // Jika ada vendor untuk jasa (konsultasi/konstruksi)
+                        if (empty($spk_filename)) {
+                            $actions .= '<span class="badge badge-warning">Vendor: ' . htmlspecialchars($vendor_name) . '</span> ';
+                            $actions .= '<span class="badge badge-info">SPK Pending</span>';
+                        } else {
+                            // Jika sudah ada vendor dan SPK (untuk jasa)
+                            if ($is_service_completed) {
+                                $actions .= '<span class="badge badge-success">SPK Selesai</span> ';
+                            } else {
+                                $actions .= '<span class="badge badge-primary">SPK: ' . htmlspecialchars($spk_filename) . '</span> ';
+                            }
+                            $actions .= '<span class="badge badge-secondary">Vendor: ' . htmlspecialchars($vendor_name) . '</span>';
+                        }
+                    } else {
+                        // Jika belum ada PO dan belum ada vendor/SPK, tampilkan tombol Pilih Vendor
+                        $actions .= '<a href="javascript:void(0)" title="Pilih Vendor" class="btn-xs btn-warning waves-effect waves-light ml-1" onclick="pilih_vendor(' . "'" . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . "'" . ')"><i class="fas fa-user-tie"></i> Pilih Vendor </a>';
+                    }
+                } else {
+                    // Untuk status selain 'diproses' dan 'disetujui', tetap tampilkan info vendor/SPK jika ada
+                    if (!empty($purchase_request_item->catatan)) {
+                        $catatan = $purchase_request_item->catatan;
+                        $vendor_name = '';
+                        $spk_filename = '';
+                        $is_service_completed = false;
+                        
+                        // Cek apakah ada vendor yang dipilih
+                        if (preg_match('/Vendor:\s*([^|]+)/', $catatan, $vendor_matches) || 
+                            preg_match('/Vendor dipilih:\s*([^|]+)/', $catatan, $vendor_matches)) {
+                            $vendor_name = trim($vendor_matches[1]);
+                        }
+                        
+                        // Cek apakah ada SPK
+                        if (preg_match('/SPK:\s*([^|]+)/', $catatan, $spk_matches)) {
+                            $spk_filename = trim($spk_matches[1]);
+                        }
+                        
+                        // Cek apakah proses pengadaan jasa sudah selesai
+                        if (strpos($catatan, 'SELESAI') !== false && strpos($catatan, 'Proses pengadaan jasa selesai') !== false) {
+                            $is_service_completed = true;
+                        }
+                        
+                        // Tampilkan info jika ada vendor atau SPK
+                        if (!empty($vendor_name) || !empty($spk_filename)) {
+                            if ($is_service_completed) {
+                                $actions .= '<span class="badge badge-success">SPK Selesai</span> ';
+                                if (!empty($vendor_name)) {
+                                    $actions .= '<span class="badge badge-secondary">Vendor: ' . htmlspecialchars($vendor_name) . '</span>';
+                                }
+                            } elseif (!empty($spk_filename)) {
+                                $actions .= '<span class="badge badge-primary">SPK: ' . htmlspecialchars($spk_filename) . '</span> ';
+                                if (!empty($vendor_name)) {
+                                    $actions .= '<span class="badge badge-secondary">Vendor: ' . htmlspecialchars($vendor_name) . '</span>';
+                                }
+                            } elseif (!empty($vendor_name)) {
+                                $actions .= '<span class="badge badge-warning">Vendor: ' . htmlspecialchars($vendor_name) . '</span>';
+                            }
+                        }
                     }
                 }
             }
+
+            // TAMBAHAN: Tampilkan info vendor/SPK untuk semua role jika belum ada di actions
+            if (empty($actions) || (strpos($actions, 'Vendor:') === false && strpos($actions, 'SPK') === false)) {
+                if (!empty($purchase_request_item->catatan)) {
+                    $catatan = $purchase_request_item->catatan;
+                    $vendor_name = '';
+                    $spk_filename = '';
+                    $is_service_completed = false;
+                    
+                    // Cek apakah ada vendor yang dipilih
+                    if (preg_match('/Vendor:\s*([^|]+)/', $catatan, $vendor_matches) || 
+                        preg_match('/Vendor dipilih:\s*([^|]+)/', $catatan, $vendor_matches)) {
+                        $vendor_name = trim($vendor_matches[1]);
+                    }
+                    
+                    // Cek apakah ada SPK
+                    if (preg_match('/SPK:\s*([^|]+)/', $catatan, $spk_matches)) {
+                        $spk_filename = trim($spk_matches[1]);
+                    }
+                    
+                    // Cek apakah proses pengadaan jasa sudah selesai
+                    if (strpos($catatan, 'SELESAI') !== false && strpos($catatan, 'Proses pengadaan jasa selesai') !== false) {
+                        $is_service_completed = true;
+                    }
+                    
+                    // Cek apakah ada PO Generated
+                    $has_po = strpos($catatan, 'PO Generated:') !== false;
+                    
+                    // Tampilkan info jika ada vendor atau SPK
+                    if (!empty($vendor_name) || !empty($spk_filename)) {
+                        if ($is_service_completed) {
+                            $actions .= '<span class="badge badge-success">SPK Selesai</span> ';
+                            if (!empty($vendor_name)) {
+                                $actions .= '<span class="badge badge-secondary">Vendor: ' . htmlspecialchars($vendor_name) . '</span>';
+                            }
+                        } elseif (!empty($spk_filename)) {
+                            $actions .= '<span class="badge badge-primary">SPK: ' . htmlspecialchars($spk_filename) . '</span> ';
+                            if (!empty($vendor_name)) {
+                                $actions .= '<span class="badge badge-secondary">Vendor: ' . htmlspecialchars($vendor_name) . '</span>';
+                            }
+                        } elseif (!empty($vendor_name)) {
+                            $actions .= '<span class="badge badge-warning">Vendor: ' . htmlspecialchars($vendor_name) . '</span>';
+                        }
+                    } elseif ($has_po) {
+                        // Jika ada PO tapi belum ditampilkan di atas
+                        preg_match('/PO Generated:\s*([^|]+)/', $catatan, $po_matches);
+                        $po_number = !empty($po_matches[1]) ? trim($po_matches[1]) : 'Unknown';
+                        $actions .= '<span class="badge badge-success">PO Generated</span> ';
+                        $actions .= '<span class="badge badge-info">' . htmlspecialchars($po_number) . '</span>';
+                    }
+                }
+            }
+
             $row[] = $actions; // Kolom Aksi (bisa berisi Update, Delete, atau Approval)
             // --- AKHIR PERUBAHAN UNTUK TOMBOL AKSI DAN APPROVAL ---
 
@@ -328,36 +463,32 @@ class Purchase_request extends CI_Controller
             'jabatan_pemohon'                      => $post['jabatan_pemohon'] ?? '',
             'penyetuju'                            => $post['penyetuju_nama'] ?? '',
             'jabatan_penyetuju'                    => $post['jabatan_penyetuju'] ?? '',
-            'status'                               => $post['type_investasi'] ?? '' == 'investasi' ? 'disetujui' : 'diproses',
+            'status'                               => 'diproses',
             'total_pengajuan'                      => 1,
             'memo'                                 => $file_name ?? '',
-            'type'                                 => $post['type_investasi'] ?? 'non_investasi',
-
-            // PERBAIKAN: Logic untuk ID investasi yang benar
-            'id_pengajuan_pembelian_investasi'     => !empty($post['id_pengajuan_pembelian_investasi_keekonomian'])
-                ? decrypt_url($post['id_pengajuan_pembelian_investasi_keekonomian'])
-                : null,
-            
-            // Add procurement type specific fields
-            'spesifikasi_teknis'       => $post['spesifikasi_teknis'] ?? '',
-            'garansi'                  => $post['garansi'] ?? '',
-            'metode_pengiriman'        => $post['metode_pengiriman'] ?? '',
-            'syarat_pembayaran'        => $post['syarat_pembayaran_barang'] ?? '',
-            'periode_mulai'            => $post['periode_mulai'] ?? '',
-            'periode_selesai'          => $post['periode_selesai'] ?? '',
-            'kualifikasi_konsultan'    => $post['kualifikasi_konsultan'] ?? '',
-            'ruang_lingkup'            => $post['ruang_lingkup'] ?? '',
-            'deliverables'             => $post['deliverables'] ?? '',
-            'metode_pembayaran'        => $post['metode_pembayaran_konsultasi'] ?? '',
-            'jangka_waktu'             => $post['jangka_waktu'] ?? '',
-            'satuan_waktu'             => $post['satuan_waktu'] ?? '',
-            'lokasi_pekerjaan'         => $post['lokasi_pekerjaan'] ?? '',
-            'lingkup_konstruksi'       => $post['lingkup_konstruksi'] ?? '',
-            'persyaratan_k3'           => $post['persyaratan_k3'] ?? '',
-            'jenis_kontrak'            => $post['jenis_kontrak'] ?? '',
-            'milestone_pekerjaan'      => $post['milestone_pekerjaan'] ?? '',
-            'dokumen_tor_konstruksi'   => $uploaded_files['dokumen_tor_konstruksi'] ?? '',
+            'type'                                 => 'non_investasi',
         ];
+
+        // Add procurement type specific fields based on jenis_pengadaan
+        $jenis_pengadaan = $post['jenis_pengadaan'] ?? '';
+        
+        if ($jenis_pengadaan === 'jasa_konsultasi') {
+            $data['nama_pekerjaan_konsultasi'] = $post['nama_pekerjaan_konsultasi'] ?? '';
+            $data['lokasi_konsultasi'] = $post['lokasi_konsultasi'] ?? '';
+            $data['lingkup_pekerjaan_konsultasi'] = $post['lingkup_pekerjaan_konsultasi'] ?? '';
+            $data['estimasi_biaya_konsultasi'] = $post['estimasi_biaya_konsultasi'] ?? 0;
+            $data['durasi_konsultasi'] = $post['durasi_konsultasi'] ?? 0;
+            $data['justifikasi_kebutuhan_konsultasi'] = $post['justifikasi_kebutuhan_konsultasi'] ?? '';
+            $data['dokumen_tor_konsultasi'] = $uploaded_files['dokumen_tor_konsultasi'] ?? '';
+        } elseif ($jenis_pengadaan === 'jasa_kontruksi' || $jenis_pengadaan === 'jasa_konstruksi') {
+            $data['nama_pekerjaan_konstruksi'] = $post['nama_pekerjaan_konstruksi'] ?? '';
+            $data['lokasi_konstruksi'] = $post['lokasi_konstruksi'] ?? '';
+            $data['lingkup_pekerjaan_konstruksi'] = $post['lingkup_pekerjaan_konstruksi'] ?? '';
+            $data['estimasi_biaya_konstruksi'] = $post['estimasi_biaya_konstruksi'] ?? 0;
+            $data['durasi_konstruksi'] = $post['durasi_konstruksi'] ?? 0;
+            $data['justifikasi_kebutuhan_konstruksi'] = $post['justifikasi_kebutuhan_konstruksi'] ?? '';
+            $data['dokumen_tor_konstruksi'] = $uploaded_files['dokumen_tor_konstruksi'] ?? '';
+        }
         $insert_header = $this->purchase_request->insert($data);
 
         // DEBUG: apakah insert header berhasil?
@@ -1615,7 +1746,8 @@ class Purchase_request extends CI_Controller
                     if ($is_valid_vendor && $matches_procurement_type) {
                         $vendor_list[] = array(
                             'id_vendor' => $vendor->id_vendor,
-                            'nama_vendor' => $vendor->company_name ?: $vendor->user_name ?: 'No Name', 
+                            'user_id' => $vendor->user_id, // Add user_id for backend processing
+                            'nama_vendor' => $vendor->company_name ?: $vendor->contact_person ?: 'No Name', 
                             'email' => $vendor->user_email ?: $vendor->email ?: 'no-email@example.com',
                             'phone' => $vendor->phone ?? '',
                             'status' => $vendor->registration_status ?? $vendor->status ?? 'unknown',
@@ -2030,7 +2162,7 @@ class Purchase_request extends CI_Controller
                 'data' => array(
                     'po_id' => $po_id,
                     'po_number' => $po_number,
-                    'vendor_name' => $vendor->company_name ?: $vendor->user_name,
+                    'vendor_name' => $vendor->nama,
                     'total_amount' => $grand_total
                 )
             );
@@ -2041,6 +2173,261 @@ class Purchase_request extends CI_Controller
                 'status' => false,
                 'message' => $e->getMessage()
             );
+        }
+
+        echo json_encode($response);
+    }
+
+    /**
+     * Select vendor for service procurement (consultation/construction)
+     * SPK will be uploaded manually by admin later
+     */
+    public function select_vendor_for_service()
+    {
+        try {
+            // Get POST data
+            $pr_id_encrypted = $this->input->post('pr_id');
+            $vendor_id = $this->input->post('vendor_id');
+            $notes = $this->input->post('notes');
+
+            // Debug: Log all POST data
+            log_message('debug', 'Service vendor selection POST data: ' . json_encode($_POST));
+
+            // Decrypt PR ID
+            $pr_id = decrypt_url($pr_id_encrypted);
+            log_message('debug', 'Service vendor selection - PR ID decrypted: ' . $pr_id);
+
+            // Validation
+            if (empty($pr_id_encrypted)) {
+                throw new Exception('PR ID tidak ditemukan');
+            }
+            if (empty($pr_id)) {
+                throw new Exception('PR ID tidak valid atau tidak dapat didekripsi');
+            }
+            if (empty($vendor_id)) {
+                throw new Exception('Vendor ID tidak ditemukan');
+            }
+
+            // Get PR data
+            $pr = $this->db->get_where('pengajuan_pembelian_non_investasi', 
+                ['id_pengajuan_pembelian_non_investasi' => $pr_id])->row();
+
+            if (!$pr) {
+                throw new Exception('Data Purchase Request tidak ditemukan');
+            }
+
+            // Validate procurement type is service
+            if (!in_array($pr->jenis_pengadaan, ['jasa_konsultasi', 'jasa_kontruksi', 'jasa_konstruksi'])) {
+                throw new Exception('Pemilihan vendor ini hanya untuk pengadaan jasa konsultasi atau konstruksi');
+            }
+
+            // Get vendor data
+            $vendor = $this->db->get_where('user', ['user_id' => $vendor_id])->row();
+            if (!$vendor) {
+                throw new Exception('Data vendor tidak ditemukan');
+            }
+
+            $this->db->trans_start();
+
+            // Update PR with selected vendor info
+            $pr_update_data = [
+                'catatan' => 'Vendor dipilih: ' . $vendor->nama . 
+                           ($notes ? ' | Catatan: ' . $notes : '') . 
+                           ' | SPK akan diupload manual oleh admin',
+                'status' => 'vendor_selected' // Custom status for service procurement
+            ];
+
+            $this->db->where('id_pengajuan_pembelian_non_investasi', $pr_id);
+            $this->db->update('pengajuan_pembelian_non_investasi', $pr_update_data);
+
+            // Check if vendor selection record table exists
+            if ($this->db->table_exists('vendor_selections')) {
+                // Create vendor selection record
+                $vendor_selection_data = [
+                    'pr_id' => $pr_id,
+                    'vendor_id' => $vendor_id,
+                    'procurement_type' => $pr->jenis_pengadaan,
+                    'selected_by' => $this->session->userdata('user_id'),
+                    'selected_at' => date('Y-m-d H:i:s'),
+                    'notes' => $notes,
+                    'spk_status' => 'pending_upload' // SPK needs to be uploaded by admin
+                ];
+                
+                $this->db->insert('vendor_selections', $vendor_selection_data);
+            }
+
+            $this->db->trans_complete();
+
+            if ($this->db->trans_status() === FALSE) {
+                throw new Exception('Gagal menyimpan data pemilihan vendor');
+            }
+
+            $response = [
+                'status' => true,
+                'message' => 'Vendor berhasil dipilih untuk pengadaan ' . $pr->jenis_pengadaan . 
+                           '. Admin akan membuat dan mengupload SPK secara manual.',
+                'data' => [
+                    'pr_id' => $pr_id,
+                    'vendor_name' => $vendor->nama,
+                    'procurement_type' => $pr->jenis_pengadaan
+                ]
+            ];
+
+        } catch (Exception $e) {
+            $this->db->trans_rollback();
+            $response = [
+                'status' => false,
+                'message' => $e->getMessage()
+            ];
+        }
+
+        echo json_encode($response);
+    }
+
+    /**
+     * Upload SPK and select vendor for service procurement
+     */
+    public function upload_spk_and_select_vendor()
+    {
+        try {
+            // Get POST data
+            $pr_id_encrypted = $this->input->post('pr_id');
+            $vendor_id = $this->input->post('vendor_id');
+            $notes = $this->input->post('notes');
+
+            // Debug: Log all POST data
+            log_message('debug', 'SPK upload and vendor selection POST data: ' . json_encode($_POST));
+
+            // Decrypt PR ID
+            $pr_id = decrypt_url($pr_id_encrypted);
+            log_message('debug', 'SPK upload - PR ID decrypted: ' . $pr_id);
+
+            // Validation
+            if (empty($pr_id_encrypted)) {
+                throw new Exception('PR ID tidak ditemukan');
+            }
+            if (empty($pr_id)) {
+                throw new Exception('PR ID tidak valid atau tidak dapat didekripsi');
+            }
+            if (empty($vendor_id)) {
+                throw new Exception('Vendor ID tidak ditemukan');
+            }
+
+            // Get PR data
+            $pr = $this->db->get_where('pengajuan_pembelian_non_investasi', 
+                ['id_pengajuan_pembelian_non_investasi' => $pr_id])->row();
+
+            if (!$pr) {
+                throw new Exception('Data Purchase Request tidak ditemukan');
+            }
+
+            // Validate procurement type is service
+            if (!in_array($pr->jenis_pengadaan, ['jasa_konsultasi', 'jasa_kontruksi', 'jasa_konstruksi'])) {
+                throw new Exception('Upload SPK ini hanya untuk pengadaan jasa konsultasi atau konstruksi');
+            }
+
+            // Get vendor data
+            $vendor = $this->db->get_where('user', ['user_id' => $vendor_id])->row();
+            if (!$vendor) {
+                throw new Exception('Data vendor tidak ditemukan');
+            }
+
+            $spk_filename = '';
+
+            // Handle SPK file upload
+            if (!empty($_FILES['spk_file']['name'])) {
+                $config['upload_path'] = "./uploads/spk/";
+                $config['allowed_types'] = 'pdf|doc|docx';
+                $config['max_size'] = 10240; // 10MB dalam KB
+                $config['encrypt_name'] = FALSE;
+
+                // Create directory if it doesn't exist
+                if (!is_dir($config['upload_path'])) {
+                    mkdir($config['upload_path'], 0755, true);
+                }
+
+                $this->load->library('upload', $config);
+                $this->upload->initialize($config);
+
+                if (!$this->upload->do_upload('spk_file')) {
+                    throw new Exception('Error uploading SPK: ' . $this->upload->display_errors('', ''));
+                } else {
+                    $upload_data = $this->upload->data();
+                    $ext = pathinfo($upload_data['file_name'], PATHINFO_EXTENSION);
+                    $timestamp = date('Ymd_His');
+                    $new_filename = 'SPK_' . $pr_id . '_' . $timestamp . '.' . $ext;
+
+                    rename($upload_data['full_path'], $upload_data['file_path'] . $new_filename);
+                    $spk_filename = $new_filename;
+                    
+                    log_message('debug', 'SPK file uploaded successfully: ' . $spk_filename);
+                }
+            } else {
+                throw new Exception('File SPK harus diupload');
+            }
+
+            $this->db->trans_start();
+
+            // Update PR with selected vendor info and SPK - FINAL STATUS for service procurement
+            $pr_update_data = [
+                'catatan' => 'SELESAI - Vendor: ' . $vendor->nama . 
+                           ($notes ? ' | Catatan: ' . $notes : '') . 
+                           ' | SPK: ' . $spk_filename . ' | Proses pengadaan jasa selesai',
+                'status' => 'selesai' // FINAL status - no PO needed for service procurement
+            ];
+
+            $this->db->where('id_pengajuan_pembelian_non_investasi', $pr_id);
+            $this->db->update('pengajuan_pembelian_non_investasi', $pr_update_data);
+
+            // Check if vendor selection record table exists
+            if ($this->db->table_exists('vendor_selections')) {
+                // Create vendor selection record
+                $vendor_selection_data = [
+                    'pr_id' => $pr_id,
+                    'vendor_id' => $vendor_id,
+                    'procurement_type' => $pr->jenis_pengadaan,
+                    'selected_by' => $this->session->userdata('user_id'),
+                    'selected_at' => date('Y-m-d H:i:s'),
+                    'notes' => $notes,
+                    'spk_status' => 'completed', // Final status - SPK sent to vendor
+                    'spk_filename' => $spk_filename
+                ];
+                
+                $this->db->insert('vendor_selections', $vendor_selection_data);
+            }
+
+            $this->db->trans_complete();
+
+            if ($this->db->trans_status() === FALSE) {
+                throw new Exception('Gagal menyimpan data upload SPK dan pemilihan vendor');
+            }
+
+            $response = [
+                'status' => true,
+                'message' => 'PROSES SELESAI! SPK berhasil diupload dan dikirim ke vendor ' . 
+                           $vendor->nama . 
+                           ' untuk pengadaan ' . $pr->jenis_pengadaan . '. Tidak perlu PO - vendor akan langsung mengerjakan sesuai SPK.',
+                'data' => [
+                    'pr_id' => $pr_id,
+                    'vendor_name' => $vendor->nama,
+                    'procurement_type' => $pr->jenis_pengadaan,
+                    'spk_filename' => $spk_filename,
+                    'final_status' => 'selesai'
+                ]
+            ];
+
+        } catch (Exception $e) {
+            $this->db->trans_rollback();
+            
+            // Clean up uploaded file if transaction fails
+            if (!empty($spk_filename) && file_exists("./uploads/spk/" . $spk_filename)) {
+                unlink("./uploads/spk/" . $spk_filename);
+            }
+            
+            $response = [
+                'status' => false,
+                'message' => $e->getMessage()
+            ];
         }
 
         echo json_encode($response);

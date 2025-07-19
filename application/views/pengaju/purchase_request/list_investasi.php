@@ -1,3 +1,189 @@
+<style>
+/* Signature Animation Styles */
+.signature-processing {
+    position: relative;
+    overflow: hidden;
+}
+
+.signature-processing::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    animation: signature-shimmer 1.5s infinite;
+}
+
+@keyframes signature-shimmer {
+    0% { left: -100%; }
+    100% { left: 100%; }
+}
+
+/* Pen writing animation */
+.pen-animation {
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 20px;
+    position: relative;
+}
+
+.pen-icon {
+    font-size: 30px;
+    color: #007bff;
+    position: absolute;
+    animation: pen-write 2s ease-in-out infinite;
+}
+
+@keyframes pen-write {
+    0%, 100% { 
+        transform: translate(0, 0) rotate(-45deg);
+    }
+    25% { 
+        transform: translate(10px, 10px) rotate(-40deg);
+    }
+    50% { 
+        transform: translate(20px, 5px) rotate(-50deg);
+    }
+    75% { 
+        transform: translate(30px, 15px) rotate(-45deg);
+    }
+}
+
+/* Paper line animation */
+.signature-line {
+    width: 100%;
+    height: 2px;
+    background: #dee2e6;
+    position: relative;
+    overflow: hidden;
+    margin-top: 10px;
+}
+
+.signature-line::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, #007bff, transparent);
+    animation: line-draw 3s ease-in-out infinite;
+}
+
+@keyframes line-draw {
+    0% { left: -100%; }
+    100% { left: 100%; }
+}
+
+/* Success stamp animation */
+.stamp-animation {
+    width: 100px;
+    height: 100px;
+    margin: 20px auto;
+    position: relative;
+    opacity: 0;
+    transform: scale(3) rotate(15deg);
+    animation: stamp-appear 0.5s ease-out forwards;
+}
+
+@keyframes stamp-appear {
+    0% {
+        opacity: 0;
+        transform: scale(3) rotate(15deg);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.2) rotate(-5deg);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+    }
+}
+
+/* Signature complete checkmark */
+.signature-checkmark {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto;
+}
+
+.signature-checkmark circle {
+    stroke-dasharray: 166;
+    stroke-dashoffset: 166;
+    stroke-width: 3;
+    stroke: #28a745;
+    fill: none;
+    animation: circle-draw 0.6s ease-in-out forwards;
+}
+
+.signature-checkmark path {
+    transform-origin: 50% 50%;
+    stroke-dasharray: 48;
+    stroke-dashoffset: 48;
+    stroke-width: 3;
+    stroke: #28a745;
+    fill: none;
+    animation: checkmark-draw 0.3s 0.6s ease-in-out forwards;
+}
+
+@keyframes circle-draw {
+    to { stroke-dashoffset: 0; }
+}
+
+@keyframes checkmark-draw {
+    to { stroke-dashoffset: 0; }
+}
+
+/* Enhanced button animation */
+.btn-signature-submit {
+    transition: all 0.3s ease;
+}
+
+.btn-signature-submit:disabled {
+    animation: button-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes button-pulse {
+    0%, 100% { 
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(0, 123, 255, 0.7);
+    }
+    50% { 
+        transform: scale(1.05);
+        box-shadow: 0 0 0 10px rgba(0, 123, 255, 0);
+    }
+}
+
+/* Additional animations for error and warning states */
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+    20%, 40%, 60%, 80% { transform: translateX(10px); }
+}
+
+@keyframes bounce {
+    0%, 100% { 
+        transform: translateY(0);
+    }
+    50% { 
+        transform: translateY(-20px);
+    }
+}
+
+/* Document animation */
+.document-animation {
+    animation: document-float 3s ease-in-out infinite;
+}
+
+@keyframes document-float {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-10px) rotate(2deg); }
+}
+</style>
+
 <script type="text/javascript">
     var $type;
     var save_method; //for save method string
@@ -614,7 +800,17 @@
     function submit_signature_form() {
         const formId = '#form_signature';
         const formData = new FormData($(formId)[0]);
-        $('#submit_signature_form').text('saving...').attr('disabled', true);
+        const signatureType = $('#signature_target').val();
+        const buttonText = signatureType === 'pdf' ? 'Menandatangani PDF...' : 'Menandatangani Excel...';
+        
+        // Add animation classes and disable button
+        $('#submit_signature_form')
+            .html('<i class="fas fa-pen-fancy fa-spin"></i> ' + buttonText)
+            .attr('disabled', true)
+            .addClass('signature-processing btn-signature-submit');
+        
+        // Disable all form inputs
+        $('#modal_signature input, #modal_signature textarea, #modal_signature button').prop('disabled', true);
 
         // cek apakah canvas kosong
         const canvas = document.getElementById('canvasTtd');
@@ -622,6 +818,61 @@
             const canvasImage = canvas.toDataURL();
             formData.append("ttd_canvas", canvasImage);
         }
+
+        // Show processing animation
+        Swal.fire({
+            title: 'Proses Tanda Tangan',
+            html: `
+                <div class="text-center">
+                    <div class="pen-animation">
+                        <i class="fas fa-pen-nib pen-icon"></i>
+                    </div>
+                    <h5 class="mb-3">Sedang memproses tanda tangan digital...</h5>
+                    <div class="signature-line"></div>
+                    <div class="progress mt-3" style="height: 25px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" 
+                             role="progressbar" style="width: 0%;" id="signature-progress">
+                            <span class="progress-text">0%</span>
+                        </div>
+                    </div>
+                    <p class="mt-3 text-muted" id="signature-status">Mempersiapkan dokumen...</p>
+                </div>
+            `,
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showConfirmButton: false,
+            didOpen: () => {
+                // Animate progress with status updates
+                let progress = 0;
+                const statusMessages = [
+                    'Mempersiapkan dokumen...',
+                    'Mengenkripsi tanda tangan...',
+                    'Menerapkan tanda tangan digital...',
+                    'Memverifikasi keaslian...',
+                    'Menyimpan dokumen...'
+                ];
+                let messageIndex = 0;
+                
+                const progressInterval = setInterval(() => {
+                    progress += Math.random() * 20;
+                    if (progress > 90) progress = 90;
+                    
+                    $('#signature-progress').css('width', progress + '%');
+                    $('.progress-text').text(Math.round(progress) + '%');
+                    
+                    // Update status message
+                    if (progress > messageIndex * 20 && messageIndex < statusMessages.length) {
+                        $('#signature-status').fadeOut(200, function() {
+                            $(this).text(statusMessages[messageIndex]).fadeIn(200);
+                        });
+                        messageIndex++;
+                    }
+                }, 800);
+
+                // Store interval ID to clear later
+                Swal.getPopup().progressInterval = progressInterval;
+            }
+        });
 
         $.ajax({
             url: base_url + "Purchase_request_investasi/submit_tanda_tangan",
@@ -632,46 +883,85 @@
             dataType: "JSON",
             timeout: 60000, // Tambahkan timeout 60 detik
             success: function(data) {
-                if (data.status) {
-                    // Reset form
-                    $("#id_pengajuan_ttd").val(null);
-                    $("#signature_type").val(null);
-                    $("#inputTtdTeks").val(null);
-                    $("#previewTeks").text(null);
+                // Clear progress interval
+                if (Swal.getPopup() && Swal.getPopup().progressInterval) {
+                    clearInterval(Swal.getPopup().progressInterval);
+                }
 
-                    // Clear canvas
-                    let canvas = document.getElementById("canvasTtd");
-                    let ctx = canvas.getContext("2d");
-                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                // Complete progress bar
+                $('#signature-progress').css('width', '100%');
+                $('.progress-text').text('100%');
+                $('#signature-status').text('Selesai!');
 
-                    // Reset file input
-                    $("#file_tanda_tangan").val(null);
-                    $("#file_tanda_tangan_name").html('Choose file...');
+                setTimeout(() => {
+                    if (data.status) {
+                        // Reset form
+                        $("#id_pengajuan_ttd").val(null);
+                        $("#signature_type").val(null);
+                        $("#inputTtdTeks").val(null);
+                        $("#previewTeks").text(null);
 
-                    $('#modal_signature').modal('hide');
-                    $('#submit_signature_form').text('Submit').attr('disabled', false);
+                        // Clear canvas
+                        let canvas = document.getElementById("canvasTtd");
+                        let ctx = canvas.getContext("2d");
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-                    // Enhanced success message with details
-                    let successMessage = data.message || "Berhasil Tanda Tangan";
-                    let detailInfo = '';
-                    
-                    if (data.details) {
-                        if (data.details.tor_required && data.details.tor_signature) {
-                            detailInfo = '<br><small>✅ Excel signature: Berhasil<br>✅ TOR PDF signature: Berhasil</small>';
-                        } else if (data.details.excel_signature && !data.details.tor_required) {
-                            detailInfo = '<br><small>✅ Excel signature: Berhasil</small>';
+                        // Reset file input
+                        $("#file_tanda_tangan").val(null);
+                        $("#file_tanda_tangan_name").html('Choose file...');
+
+                        $('#modal_signature').modal('hide');
+                        
+                        // Re-enable form elements
+                        $('#submit_signature_form')
+                            .html('Submit')
+                            .attr('disabled', false)
+                            .removeClass('signature-processing');
+                        $('#modal_signature input, #modal_signature textarea, #modal_signature button').prop('disabled', false);
+
+                        // Enhanced success message with details
+                        let successMessage = data.message || "Berhasil Tanda Tangan";
+                        let detailInfo = '';
+                        
+                        if (data.details) {
+                            if (data.details.tor_required && data.details.tor_signature) {
+                                detailInfo = '<br><small>✅ Excel signature: Berhasil<br>✅ TOR PDF signature: Berhasil</small>';
+                            } else if (data.details.excel_signature && !data.details.tor_required) {
+                                detailInfo = '<br><small>✅ Excel signature: Berhasil</small>';
+                            }
                         }
-                    }
 
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Berhasil!',
-                        html: successMessage + detailInfo,
-                        showConfirmButton: false,
-                        timer: 3000
-                    }).then(() => {
-                        reload_table();
-                    });
+                        // Show success animation
+                        Swal.fire({
+                            html: `
+                                <div class="text-center">
+                                    <div class="stamp-animation">
+                                        <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI1MCIgcj0iNDUiIHN0cm9rZT0iIzI4YTc0NSIgc3Ryb2tlLXdpZHRoPSI0IiBmaWxsPSJub25lIi8+CiAgPHBhdGggZD0iTTMwIDUwTDQ1IDY1TDcwIDM1IiBzdHJva2U9IiMyOGE3NDUiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHRleHQgeD0iNTAiIHk9Ijg1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMyOGE3NDUiPkFQUFJPVkVEPC90ZXh0Pgo8L3N2Zz4=" 
+                                            alt="Approved" style="width: 100px; height: 100px;">
+                                    </div>
+                                    <h3 class="mt-3">Tanda Tangan Berhasil!</h3>
+                                    <p class="mb-0">${successMessage}</p>
+                                    ${detailInfo}
+                                </div>
+                            `,
+                            showConfirmButton: true,
+                            confirmButtonText: 'OK',
+                            confirmButtonColor: '#28a745',
+                            timer: 4000,
+                            timerProgressBar: true,
+                            didOpen: () => {
+                                // Add confetti effect
+                                if (typeof confetti === 'function') {
+                                    confetti({
+                                        particleCount: 100,
+                                        spread: 70,
+                                        origin: { y: 0.6 }
+                                    });
+                                }
+                            }
+                        }).then(() => {
+                            reload_table();
+                        });
                 } else {
                     // Enhanced error handling with details
                     let errorMessage = data.message || 'Terjadi kesalahan saat menyimpan data.';
@@ -688,13 +978,34 @@
                     Swal.fire({
                         icon: 'error',
                         title: 'Gagal!',
-                        html: errorMessage + errorDetails,
-                        confirmButtonText: 'Coba Lagi'
+                        html: `
+                            <div class="text-center">
+                                <div style="font-size: 60px; color: #dc3545; margin-bottom: 20px;">
+                                    <i class="fas fa-times-circle" style="animation: shake 0.5s ease-in-out;"></i>
+                                </div>
+                                <p>${errorMessage}</p>
+                                ${errorDetails}
+                            </div>
+                        `,
+                        confirmButtonText: 'Coba Lagi',
+                        confirmButtonColor: '#dc3545'
                     });
-                    $('#submit_signature_form').text('Submit').attr('disabled', false);
+                    
+                    // Re-enable form elements
+                    $('#submit_signature_form')
+                        .html('Submit')
+                        .attr('disabled', false)
+                        .removeClass('signature-processing');
+                    $('#modal_signature input, #modal_signature textarea, #modal_signature button').prop('disabled', false);
                 }
+                }, 1000);
             },
             error: function(xhr, status, error) {
+                // Clear progress interval
+                if (Swal.getPopup() && Swal.getPopup().progressInterval) {
+                    clearInterval(Swal.getPopup().progressInterval);
+                }
+
                 console.log('AJAX Error Details:', {
                     status: xhr.status,
                     statusText: xhr.statusText,
@@ -714,19 +1025,32 @@
                 }
 
                 Swal.fire({
-                    icon: 'warning',
-                    title: 'Peringatan',
-                    text: errorMessage,
+                    html: `
+                        <div class="text-center">
+                            <div style="font-size: 60px; color: #ffc107; margin-bottom: 20px;">
+                                <i class="fas fa-exclamation-triangle" style="animation: bounce 1s infinite;"></i>
+                            </div>
+                            <h4>Koneksi Bermasalah</h4>
+                            <p>${errorMessage}</p>
+                        </div>
+                    `,
                     confirmButtonText: 'OK',
+                    confirmButtonColor: '#ffc107',
                     showCancelButton: true,
-                    cancelButtonText: 'Refresh Halaman'
+                    cancelButtonText: 'Refresh Halaman',
+                    cancelButtonColor: '#6c757d'
                 }).then((result) => {
                     if (!result.isConfirmed) {
                         location.reload();
                     }
                 });
 
-                $('#submit_signature_form').text('Submit').attr('disabled', false);
+                // Re-enable form elements
+                $('#submit_signature_form')
+                    .html('Submit')
+                    .attr('disabled', false)
+                    .removeClass('signature-processing');
+                $('#modal_signature input, #modal_signature textarea, #modal_signature button').prop('disabled', false);
             }
         });
     }

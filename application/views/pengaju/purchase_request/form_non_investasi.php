@@ -255,34 +255,33 @@
 
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label>Pemohon (Nama / NIK)</label>
-                                    <select name="pemohon_nama" id="pemohon_nama" class="form-control select2-pemohon" style="width: 100%;" required>
-                                        <option value="">-- Pilih Pemohon --</option>
-                                    </select>
+                                    <label>Pemohon (Nama) <span class="text-danger">*</span></label>
+                                    <input type="text" name="pemohon_nama" id="pemohon_nama" class="form-control" placeholder="Masukkan nama pemohon" required>
+                                    <small class="text-muted">Masukkan nama lengkap pemohon</small>
                                 </div>
                             </div>
 
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label>Pemohon (Jabatan)</label>
-                                    <input type="text" name="jabatan_pemohon" id="jabatan_pemohon" class="form-control" placeholder="Jabatan akan terisi otomatis" readonly style="background-color: #f8f9fa;">
-                                </div>
-                            </div>
-
-
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label>Penyetuju (Nama / NIK)</label>
-                                    <select name="penyetuju_nama" id="penyetuju_nama" class="form-control select2-penyetuju" style="width: 100%;" required>
-                                        <option value="">-- Pilih Penyetuju --</option>
-                                    </select>
+                                    <label>Pemohon (Jabatan) <span class="text-danger">*</span></label>
+                                    <input type="text" name="jabatan_pemohon" id="jabatan_pemohon" class="form-control" placeholder="Masukkan jabatan pemohon" required>
+                                    <small class="text-muted">Masukkan jabatan pemohon</small>
                                 </div>
                             </div>
 
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label>Penyetuju (Jabatan)</label>
-                                    <input type="text" name="jabatan_penyetuju" id="jabatan_penyetuju" class="form-control" placeholder="Jabatan akan terisi otomatis" readonly style="background-color: #f8f9fa;">
+                                    <label>Penyetuju (Nama) <span class="text-danger">*</span></label>
+                                    <input type="text" name="penyetuju_nama" id="penyetuju_nama" class="form-control" placeholder="Masukkan nama penyetuju" required>
+                                    <small class="text-muted">Masukkan nama lengkap penyetuju</small>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Penyetuju (Jabatan) <span class="text-danger">*</span></label>
+                                    <input type="text" name="jabatan_penyetuju" id="jabatan_penyetuju" class="form-control" placeholder="Masukkan jabatan penyetuju" required>
+                                    <small class="text-muted">Masukkan jabatan penyetuju</small>
                                 </div>
                             </div>
 

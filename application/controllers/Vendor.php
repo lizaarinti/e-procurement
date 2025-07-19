@@ -749,6 +749,134 @@ class Vendor extends CI_Controller
         return $uploaded_files;
     }
 
+    /**
+     * Display SPK (Surat Perintah Kerja) list for vendor
+     */
+    public function spk()
+    {
+        // Check if user is logged in as vendor
+        if ($this->session->userdata('role_id') != 5) {
+            redirect('auth/login');
+        }
+
+        $user_id = $this->session->userdata('user_id');
+        
+        if (!$user_id) {
+            redirect('auth/login');
+        }
+
+        // Get SPK data for this vendor from pengajuan_pembelian_non_investasi table
+        // First, get vendor information
+        $vendor = $this->db->get_where('vendor', ['user_id' => $user_id])->row();
+        $vendor_user = $this->db->get_where('user', ['user_id' => $user_id])->row();
+        
+        $this->db->select('
+            ppni.id_pengajuan_pembelian_non_investasi,
+            ppni.pr_number,
+            ppni.jenis_pengadaan,
+            ppni.document_date,
+            ppni.delivery_date,
+            ppni.catatan,
+            ppni.status,
+            ppni.pemohon,
+            ppni.jabatan_pemohon,
+            ppni.recepient,
+            ppni.location,
+            ppni.address
+        ');
+        $this->db->from('pengajuan_pembelian_non_investasi ppni');
+        
+        // Cari semua record yang memiliki vendor dalam catatan, apapun statusnya
+        $this->db->where('ppni.catatan IS NOT NULL');
+        
+        // Check if vendor name is mentioned in catatan
+        if ($vendor && $vendor->company_name) {
+            $this->db->like('ppni.catatan', $vendor->company_name);
+        } elseif ($vendor && $vendor->contact_person) {
+            $this->db->like('ppni.catatan', $vendor->contact_person);
+        } elseif ($vendor_user && $vendor_user->nama) {
+            $this->db->like('ppni.catatan', $vendor_user->nama);
+        } else {
+            // Fallback: search by user_id in catatan
+            $this->db->like('ppni.catatan', $user_id);
+        }
+        
+        $this->db->order_by('ppni.document_date', 'DESC');
+        
+        $spk_list = $this->db->get()->result();
+
+        $data = [
+            'title' => 'SPK - Surat Perintah Kerja',
+            'm' => 'Vendor',
+            'ml' => 'SPK',
+            'spk_list' => $spk_list
+        ];
+
+        // Load the SPK content view into contents variable
+        $data['contents'] = $this->load->view('vendor/spk/list_spk', $data, TRUE);
+        
+        $this->load->view('templates/vendor_master', $data);
+    }
+
+    /**
+     * Download SPK file
+     */
+    public function download_spk($pr_id)
+    {
+        // Check if user is logged in as vendor
+        if ($this->session->userdata('role_id') != 5) {
+            show_error('Unauthorized access', 403);
+        }
+
+        $user_id = $this->session->userdata('user_id');
+
+        // Get vendor information for access verification
+        $vendor = $this->db->get_where('vendor', ['user_id' => $user_id])->row();
+        $vendor_user = $this->db->get_where('user', ['user_id' => $user_id])->row();
+
+        // Get SPK data and verify vendor access
+        $this->db->select('ppni.catatan, ppni.pr_number');
+        $this->db->from('pengajuan_pembelian_non_investasi ppni');
+        $this->db->where('ppni.id_pengajuan_pembelian_non_investasi', $pr_id);
+        $this->db->where('ppni.catatan IS NOT NULL');
+        
+        // Use same logic as spk() method for vendor matching
+        if ($vendor && $vendor->company_name) {
+            $this->db->like('ppni.catatan', $vendor->company_name);
+        } elseif ($vendor && $vendor->contact_person) {
+            $this->db->like('ppni.catatan', $vendor->contact_person);
+        } elseif ($vendor_user && $vendor_user->nama) {
+            $this->db->like('ppni.catatan', $vendor_user->nama);
+        } else {
+            $this->db->like('ppni.catatan', $user_id);
+        }
+        
+        $spk_data = $this->db->get()->row();
+
+        if (!$spk_data) {
+            show_error('SPK not found or access denied', 404);
+        }
+
+        // Extract SPK filename from catatan
+        $catatan = $spk_data->catatan;
+        preg_match('/SPK: ([^|]+)/', $catatan, $matches);
+        
+        if (!isset($matches[1])) {
+            show_error('SPK file not found', 404);
+        }
+
+        $spk_filename = trim($matches[1]);
+        $file_path = './uploads/spk/' . $spk_filename;
+
+        if (!file_exists($file_path)) {
+            show_error('SPK file not found on server', 404);
+        }
+
+        // Download file
+        $this->load->helper('download');
+        force_download($file_path, NULL);
+    }
+
 }
 
 /* End of file Vendor.php */

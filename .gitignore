@@ -17,6 +17,7 @@ uploads/delivery_proof/*
 uploads/non_investasi/*
 uploads/procurement/*
 uploads/work_orders/*
+uploads/spk/*
 
 # Log files
 logs/

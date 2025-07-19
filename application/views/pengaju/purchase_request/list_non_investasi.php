@@ -29,10 +29,10 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
       <div>
         <?php if (! in_array($role, [1, 4, 6, 7])): ?>
           <div class="btn-group">
-            <button type="button" class="btn btn-success btn-sm" onclick="add('investasi')">
+            <button type="button" class="btn btn-success btn-sm" onclick="showServiceTypeSelection()">
               <i class="fe-plus-square"></i> Tambah PR Investasi
             </button>
-            <button type="button" class="btn btn-info btn-sm" onclick="add('non_investasi')">
+            <button type="button" class="btn btn-info btn-sm" onclick="showServiceTypeSelectionNonInvestasi()">
               <i class="fe-plus-square"></i> Tambah PR Non-Investasi
             </button>
             <button type="button" class="btn btn-primary btn-sm" onclick="reload_table()">
@@ -146,7 +146,7 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
     <div class="modal-content">
       <div class="modal-header badge-primary">
         <h5 class="modal-title text-white" id="modalPilihVendorLabel">
-          <i class="fas fa-user-tie"></i> Pilih Vendor & Input Harga
+          <i class="fas fa-user-tie"></i> <span id="modal_vendor_title">Pilih Vendor & Input Harga</span>
         </h5>
         <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
           <span aria-hidden="true">&times;</span>
@@ -207,8 +207,8 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
             </div>
           </div>
 
-          <!-- PR Items Info -->
-          <div class="form-group">
+          <!-- PR Items Info (Untuk Barang) -->
+          <div class="form-group" id="pr_items_section">
             <label><i class="fas fa-list"></i> Item yang Diminta</label>
             <div class="table-responsive">
               <table class="table table-sm table-bordered" id="pr_items_table">
@@ -228,14 +228,14 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
             </div>
           </div>
 
-          <!-- Input Harga Manual -->
-          <div class="form-group">
+          <!-- Input Harga Manual (Untuk Barang) -->
+          <div class="form-group" id="manual_price_section">
             <label for="manualPrice"><i class="fas fa-money-bill"></i> Harga Total <span class="text-danger">*</span></label>
             <div class="input-group">
               <div class="input-group-prepend">
                 <span class="input-group-text">Rp</span>
               </div>
-              <input type="number" class="form-control" id="manualPrice" name="manual_price" required min="1" step="0.01">
+              <input type="number" class="form-control" id="manualPrice" name="manual_price" min="1" step="0.01">
               <div class="input-group-append">
                 <button class="btn btn-outline-secondary" type="button" id="resetPriceBtn" onclick="resetToDefaultPrice()">
                   <i class="fas fa-undo"></i> Reset
@@ -245,13 +245,45 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
             <small class="form-text text-muted">Harga diambil dari total item PR. Anda dapat mengubahnya jika diperlukan.</small>
           </div>
 
-          <!-- Currency -->
-          <div class="form-group">
+          <!-- Currency (Untuk Barang) -->
+          <div class="form-group" id="currency_section">
             <label for="currency"><i class="fas fa-dollar-sign"></i> Mata Uang</label>
             <select class="form-control" id="currency" name="currency">
               <option value="IDR" selected>IDR (Rupiah)</option>
               <option value="USD">USD (Dollar)</option>
             </select>
+          </div>
+
+          <!-- Informasi untuk Konsultasi/Konstruksi -->
+          <div class="alert alert-info" id="service_info_section" style="display: none;">
+            <h6><i class="fas fa-info-circle"></i> Informasi Pengadaan Jasa</h6>
+            <p class="mb-1">Untuk pengadaan <strong>jasa konsultasi</strong> dan <strong>jasa konstruksi</strong>:</p>
+            <ul class="mb-2">
+              <li><strong>Pilih vendor</strong> yang sesuai untuk pengadaan jasa</li>
+              <li><strong>Upload dokumen SPK</strong> yang sudah disiapkan</li>
+              <li><strong>SPK langsung dikirim ke vendor</strong> - proses selesai</li>
+              <li>Vendor akan mengerjakan sesuai SPK (tidak ada PO)</li>
+            </ul>
+            <div class="alert alert-success mb-0">
+              <small><i class="fas fa-check-circle"></i> <strong>Catatan:</strong> Berbeda dengan pengadaan barang, untuk jasa tidak ada PO. Proses selesai setelah SPK diupload dan dikirim ke vendor.</small>
+            </div>
+          </div>
+
+          <!-- Upload SPK Section (Untuk Konsultasi/Konstruksi) -->
+          <div class="form-group" id="spk_upload_section" style="display: none;">
+            <label for="spk_file"><i class="fas fa-file-contract"></i> Upload Dokumen SPK <span class="text-danger">*</span></label>
+            <div class="custom-file">
+              <input type="file" class="custom-file-input" id="spk_file" name="spk_file" accept=".pdf,.doc,.docx">
+              <label class="custom-file-label" for="spk_file">Pilih file SPK...</label>
+            </div>
+            <small class="form-text text-muted">
+              <i class="fas fa-info-circle"></i> Format yang diizinkan: PDF, DOC, DOCX (Maksimal 10MB)
+            </small>
+            <div class="mt-2" id="spk_file_preview" style="display: none;">
+              <div class="alert alert-success mb-0">
+                <i class="fas fa-check-circle"></i> File dipilih: <span id="spk_file_name"></span>
+              </div>
+            </div>
           </div>
 
           <!-- Catatan -->
@@ -267,7 +299,115 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
           <i class="fas fa-times"></i> Batal
         </button>
         <button type="button" class="btn btn-success" id="btnGeneratePO">
-          <i class="fas fa-shopping-cart"></i> Generate PO
+          <i class="fas fa-shopping-cart"></i> <span id="btn_action_text">Generate PO</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Service Type Selection Modal for Investasi -->
+<div id="serviceTypeModal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="serviceTypeModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="serviceTypeModalLabel">
+          <i class="fe-layers"></i> Pilih Jenis Pengadaan
+        </h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="row">
+          <div class="col-12">
+            <p class="text-muted mb-3">Silakan pilih jenis pengadaan untuk Purchase Request Investasi:</p>
+            
+            <div class="service-type-options">
+              <div class="card border-primary service-type-card" onclick="selectServiceType('jasa_konsultasi')" style="cursor: pointer; margin-bottom: 15px;">
+                <div class="card-body text-center">
+                  <i class="fe-users text-primary" style="font-size: 2rem;"></i>
+                  <h5 class="card-title mt-2 text-primary">Jasa Konsultasi</h5>
+                  <p class="card-text text-muted">Pengadaan jasa konsultasi seperti perencanaan, supervisi, dan konsultansi teknis</p>
+                </div>
+              </div>
+              
+              <div class="card border-warning service-type-card" onclick="selectServiceType('jasa_konstruksi')" style="cursor: pointer; margin-bottom: 15px;">
+                <div class="card-body text-center">
+                  <i class="fe-settings text-warning" style="font-size: 2rem;"></i>
+                  <h5 class="card-title mt-2 text-warning">Jasa Konstruksi</h5>
+                  <p class="card-text text-muted">Pengadaan jasa konstruksi seperti pembangunan, renovasi, dan pekerjaan sipil</p>
+                </div>
+              </div>
+              
+              <div class="card border-info service-type-card" onclick="selectServiceType('barang')" style="cursor: pointer;">
+                <div class="card-body text-center">
+                  <i class="fe-package text-info" style="font-size: 2rem;"></i>
+                  <h5 class="card-title mt-2 text-info">Barang</h5>
+                  <p class="card-text text-muted">Pengadaan barang seperti peralatan, mesin, dan inventaris</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">
+          <i class="fe-x"></i> Batal
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Service Type Selection Modal for Non-Investasi -->
+<div id="serviceTypeModalNonInvestasi" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="serviceTypeModalNonInvestasiLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="serviceTypeModalNonInvestasiLabel">
+          <i class="fe-layers"></i> Pilih Jenis Pengadaan
+        </h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="row">
+          <div class="col-12">
+            <p class="text-muted mb-3">Silakan pilih jenis pengadaan untuk Purchase Request Non-Investasi:</p>
+            
+            <div class="service-type-options">
+              <div class="card border-primary service-type-card" onclick="selectServiceTypeNonInvestasi('jasa_konsultasi')" style="cursor: pointer; margin-bottom: 15px;">
+                <div class="card-body text-center">
+                  <i class="fe-users text-primary" style="font-size: 2rem;"></i>
+                  <h5 class="card-title mt-2 text-primary">Jasa Konsultasi</h5>
+                  <p class="card-text text-muted">Pengadaan jasa konsultasi seperti perencanaan, supervisi, dan konsultansi teknis</p>
+                </div>
+              </div>
+              
+              <div class="card border-warning service-type-card" onclick="selectServiceTypeNonInvestasi('jasa_konstruksi')" style="cursor: pointer; margin-bottom: 15px;">
+                <div class="card-body text-center">
+                  <i class="fe-settings text-warning" style="font-size: 2rem;"></i>
+                  <h5 class="card-title mt-2 text-warning">Jasa Konstruksi</h5>
+                  <p class="card-text text-muted">Pengadaan jasa konstruksi seperti pembangunan, renovasi, dan pekerjaan sipil</p>
+                </div>
+              </div>
+              
+              <div class="card border-info service-type-card" onclick="selectServiceTypeNonInvestasi('barang')" style="cursor: pointer;">
+                <div class="card-body text-center">
+                  <i class="fe-package text-info" style="font-size: 2rem;"></i>
+                  <h5 class="card-title mt-2 text-info">Barang</h5>
+                  <p class="card-text text-muted">Pengadaan barang seperti peralatan, mesin, dan inventaris</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">
+          <i class="fe-x"></i> Batal
         </button>
       </div>
     </div>
@@ -281,11 +421,22 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
 <?php $this->load->view('templates/includes/footer') ?>
 <?php $this->load->view('pengaju/purchase_request/list_investasi'); ?>
 <script type="text/javascript">
+  // Global variables - Define base_url first to ensure availability
+  var base_url = '<?php echo base_url(); ?>';
+  console.log('Base URL initialized:', base_url);
+  
+  // Utility function to safely get base_url
+  function getBaseUrl() {
+    if (typeof base_url === 'undefined' || !base_url) {
+      console.error('base_url is not defined, using fallback');
+      return '<?php echo base_url(); ?>';
+    }
+    return base_url;
+  }
+  
   var $type;
-
   var save_method;
   var table;
-  var base_url = '<?php echo base_url(); ?>';
 
   // Custom CSS for aligning action buttons
   $('<style>')
@@ -311,6 +462,13 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
     .appendTo('head');
 
   $(document).ready(function() {
+    console.log('=== Document Ready ===');
+    console.log('jQuery version:', $.fn.jquery);
+    console.log('Select2 available:', typeof $.fn.select2 !== 'undefined');
+    console.log('base_url:', base_url);
+    console.log('Modal element exists:', $('#modal_form_non_investasi').length > 0);
+    console.log('Pemohon dropdown exists:', $('#pemohon_nama').length > 0);
+    console.log('Penyetuju dropdown exists:', $('#penyetuju_nama').length > 0);
     
     table = $('#table_non_investasi').DataTable({
       "processing": true,
@@ -341,7 +499,7 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
     });
   });
 
-  function add($type) {
+  function add($type, serviceType = null) {
     save_method = 'add';
     if ($type == 'investasi') {
       $('#form_investasi')[0].reset(); // reset form on modals
@@ -351,8 +509,33 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
       // Auto-generate PR number for investasi when modal opens
       loadNextPRNumberInvestasi();
       
+      // Show the modal first
       $('#modal_form_investasi').modal('show');
+      
+      // Set the service type if provided (with delay to ensure modal is fully loaded)
+      if (serviceType) {
+        // Use a longer delay and ensure the field exists before setting
+        setTimeout(function() {
+          if ($('#jenis_pengadaan1').length > 0) {
+            $('#jenis_pengadaan1').val(serviceType);
+            // Force trigger the change event
+            $('#jenis_pengadaan1').trigger('change');
+            console.log('Service type set to:', serviceType);
+            
+            // Additional trigger to ensure field visibility
+            if (typeof handleJenisPengadaanChangeInvestasi === 'function') {
+              handleJenisPengadaanChangeInvestasi();
+              console.log('Manually triggered handleJenisPengadaanChangeInvestasi');
+            }
+          } else {
+            console.error('jenis_pengadaan1 element not found');
+          }
+        }, 1000);
+      }
     } else {
+      console.log('=== Opening Non-Investasi Modal ===');
+      console.log('Service type:', serviceType);
+      
       $('#form_non_investasi')[0].reset(); // reset form on modals
       $('.form-group').removeClass('has-error'); // clear error class
       $('.help-block').empty(); // clear error string
@@ -360,7 +543,32 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
       // Auto-generate PR number when modal opens
       loadNextPRNumber();
       
+      // Show the modal first
+      console.log('Showing modal #modal_form_non_investasi');
       $('#modal_form_non_investasi').modal('show');
+      
+      // Simple form - no complex initialization needed
+      console.log('=== Simple text inputs - no special initialization required ===');
+      
+      // Set the service type if provided (with delay to ensure modal is fully loaded)
+      if (serviceType) {
+        setTimeout(function() {
+          if ($('#jenis_pengadaan').length > 0) {
+            $('#jenis_pengadaan').val(serviceType);
+            // Force trigger the change event
+            $('#jenis_pengadaan').trigger('change');
+            console.log('Non-investasi service type set to:', serviceType);
+            
+            // Additional trigger to ensure field visibility
+            if (typeof handleJenisPengadaanChange === 'function') {
+              handleJenisPengadaanChange();
+              console.log('Manually triggered handleJenisPengadaanChange for non-investasi');
+            }
+          } else {
+            console.error('jenis_pengadaan element not found in non-investasi form');
+          }
+        }, 2000);
+      }
     }
   }
 
@@ -1127,7 +1335,7 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
         showModalLoading();
         
         // Load PR data
-        console.log('Making AJAX call to:', base_url + 'purchase_request/get_by_id/' + id);
+        console.log('Making AJAX call to:', getBaseUrl() + 'purchase_request/get_by_id/' + id);
         loadPRData(id);
       }, 500);
       
@@ -1140,7 +1348,7 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
   // Separate function for loading PR data
   function loadPRData(id) {
     $.ajax({
-      url: base_url + 'purchase_request/get_by_id/' + id,
+      url: getBaseUrl() + 'purchase_request/get_by_id/' + id,
       type: 'GET',
       dataType: 'json',
       timeout: 15000, // Add timeout
@@ -1163,6 +1371,9 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
             jenisPengadaan = 'Barang';
           }
           $('#vendor_jenis_pengadaan').text(jenisPengadaan);
+          
+          // Configure modal based on procurement type
+          configureModalForProcurementType(data.jenis_pengadaan);
           
           // Populate items table and calculate total
           let totalHarga = 0;
@@ -1226,15 +1437,23 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
             `);
           }
           
-          // Set default price from PR items
-          if (totalHarga > 0) {
-            $('#manualPrice').val(totalHarga);
-            $('#manualPrice').attr('data-default-price', totalHarga); // Store default price for reset
-            console.log('Default price set from PR items: ' + totalHarga);
+          // Set default price from PR items (only for goods procurement)
+          let currentJenisPengadaan = data.jenis_pengadaan || '';
+          if (currentJenisPengadaan === 'barang' || currentJenisPengadaan === '') {
+            if (totalHarga > 0) {
+              $('#manualPrice').val(totalHarga);
+              $('#manualPrice').attr('data-default-price', totalHarga); // Store default price for reset
+              console.log('Default price set from PR items: ' + totalHarga);
+            } else {
+              $('#manualPrice').val('');
+              $('#manualPrice').attr('data-default-price', ''); // No default price
+              console.log('No price found in PR items, manual input required');
+            }
           } else {
+            // For services, don't set price
             $('#manualPrice').val('');
-            $('#manualPrice').attr('data-default-price', ''); // No default price
-            console.log('No price found in PR items, manual input required');
+            $('#manualPrice').attr('data-default-price', '');
+            console.log('Service procurement - price not required');
           }
           
           // Load vendor list with PR ID for filtering
@@ -1321,7 +1540,7 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
             console.log('  - Jenis Pengadaan Filter: ' + vendor.jenis_pengadaan_filter);
             
             vendorSelect.append(
-              '<option value="' + vendor.id_vendor + '" data-vendor="' + JSON.stringify(vendor).replace(/"/g, '&quot;') + '">' + 
+              '<option value="' + vendor.user_id + '" data-vendor="' + JSON.stringify(vendor).replace(/"/g, '&quot;') + '">' + 
               vendor.nama_vendor + ' (' + vendor.email + ')' +
               '</option>'
             );
@@ -1379,7 +1598,7 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
   $(document).on('click', '#btnGeneratePO', function() {
     let form = $('#formPilihVendor');
     
-    // Validation
+    // Basic validation - vendor selection is always required
     if (!$('#selectedVendor').val()) {
       Swal.fire({
         icon: 'warning',
@@ -1389,28 +1608,71 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
       return;
     }
     
-    if (!$('#manualPrice').val() || parseFloat($('#manualPrice').val()) <= 0) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Perhatian!',
-        text: 'Silakan masukkan harga yang valid'
-      });
-      return;
+    // Get current procurement type from modal
+    let isServiceProcurement = $('#service_info_section').is(':visible');
+    
+    // Price validation only for goods procurement
+    if (!isServiceProcurement) {
+      if (!$('#manualPrice').val() || parseFloat($('#manualPrice').val()) <= 0) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Perhatian!',
+          text: 'Silakan masukkan harga yang valid'
+        });
+        return;
+      }
+    } else {
+      // SPK file validation for service procurement
+      if (!$('#spk_file').val()) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Perhatian!',
+          text: 'Silakan pilih file SPK terlebih dahulu'
+        });
+        return;
+      }
+      
+      // Validate file size (10MB max)
+      let fileInput = document.getElementById('spk_file');
+      if (fileInput.files.length > 0) {
+        let fileSize = fileInput.files[0].size;
+        let maxSize = 10 * 1024 * 1024; // 10MB in bytes
+        
+        if (fileSize > maxSize) {
+          Swal.fire({
+            icon: 'warning',
+            title: 'File Terlalu Besar!',
+            text: 'Ukuran file SPK tidak boleh lebih dari 10MB'
+          });
+          return;
+        }
+      }
     }
     
-    // Confirm before generate PO
+    // Different confirmation messages based on procurement type
+    let confirmTitle = isServiceProcurement ? 'Konfirmasi Upload SPK' : 'Konfirmasi Generate PO';
+    let confirmText = isServiceProcurement 
+      ? 'Apakah Anda yakin ingin mengupload SPK dan mengirimnya ke vendor? Proses akan selesai setelah SPK terkirim (tidak ada PO).'
+      : 'Apakah Anda yakin ingin membuat Purchase Order dengan vendor ini?';
+    let confirmButtonText = isServiceProcurement ? 'Ya, Upload & Kirim SPK!' : 'Ya, Generate PO!';
+    
+    // Confirm before processing
     Swal.fire({
-      title: 'Konfirmasi Generate PO',
-      text: 'Apakah Anda yakin ingin membuat Purchase Order dengan vendor ini?',
+      title: confirmTitle,
+      text: confirmText,
       icon: 'question',
       showCancelButton: true,
       confirmButtonColor: '#28a745',
       cancelButtonColor: '#d33',
-      confirmButtonText: 'Ya, Generate PO!',
+      confirmButtonText: confirmButtonText,
       cancelButtonText: 'Batal'
     }).then((result) => {
       if (result.value || result.isConfirmed) {
-        generatePOFromVendor();
+        if (isServiceProcurement) {
+          uploadSPKAndSelectVendor();
+        } else {
+          generatePOFromVendor();
+        }
       }
     });
   });
@@ -1436,7 +1698,7 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
     $('#btnGeneratePO').prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Processing...');
     
     $.ajax({
-      url: base_url + 'purchase_request/generate_po_from_vendor',
+      url: getBaseUrl() + 'purchase_request/generate_po_from_vendor',
       type: 'POST',
       data: formData,
       dataType: 'json',
@@ -1468,6 +1730,76 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
       },
       error: function(xhr) {
         $('#btnGeneratePO').prop('disabled', false).html('<i class="fas fa-shopping-cart"></i> Generate PO');
+        
+        Swal.fire({
+          icon: 'error',
+          title: 'Error!',
+          text: 'Terjadi kesalahan: ' + xhr.statusText
+        });
+      }
+    });
+  }
+
+  // Function untuk upload SPK dan select vendor untuk jasa konsultasi/konstruksi
+  function uploadSPKAndSelectVendor() {
+    // Create FormData for file upload
+    let formData = new FormData();
+    formData.append('pr_id', $('#pr_id_for_vendor').val());
+    formData.append('vendor_id', $('#selectedVendor').val());
+    formData.append('notes', $('#vendorNotes').val());
+    formData.append('type', 'service_vendor_selection');
+    
+    // Add SPK file
+    let spkFile = document.getElementById('spk_file').files[0];
+    if (spkFile) {
+      formData.append('spk_file', spkFile);
+    }
+    
+    // Debug: Log data yang akan dikirim
+    console.log('Uploading SPK and selecting vendor for service');
+    console.log('PR ID value:', $('#pr_id_for_vendor').val());
+    console.log('Vendor ID value:', $('#selectedVendor').val());
+    console.log('Notes value:', $('#vendorNotes').val());
+    console.log('SPK File:', spkFile ? spkFile.name : 'No file');
+    
+    $('#btnGeneratePO').prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Uploading...');
+    
+    $.ajax({
+      url: getBaseUrl() + 'purchase_request/upload_spk_and_select_vendor',
+      type: 'POST',
+      data: formData,
+      processData: false,
+      contentType: false,
+      dataType: 'json',
+      success: function(response) {
+        $('#btnGeneratePO').prop('disabled', false).html('<i class="fas fa-cloud-upload-alt"></i> Upload SPK & Pilih Vendor');
+        
+        if (response.status) {
+          $('#modalPilihVendor').modal('hide');
+          
+          Swal.fire({
+            icon: 'success',
+            title: 'Proses Selesai!',
+            text: response.message || 'SPK berhasil diupload dan dikirim ke vendor. Pengadaan jasa selesai.',
+            showConfirmButton: true,
+            confirmButtonText: 'OK',
+            timer: 5000
+          }).then(() => {
+            // Reload table
+            if (typeof table !== 'undefined' && table) {
+              table.ajax.reload(null, false);
+            }
+          });
+        } else {
+          Swal.fire({
+            icon: 'error',
+            title: 'Error!',
+            text: response.message || 'Gagal mengupload SPK atau memilih vendor'
+          });
+        }
+      },
+      error: function(xhr) {
+        $('#btnGeneratePO').prop('disabled', false).html('<i class="fas fa-cloud-upload-alt"></i> Upload SPK & Pilih Vendor');
         
         Swal.fire({
           icon: 'error',
@@ -1538,9 +1870,79 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
     $('#manualPrice').val('').attr('data-default-price', '');
     
     // Reset button state
-    $('#btnGeneratePO').prop('disabled', false).html('<i class="fas fa-shopping-cart"></i> Generate PO');
+    $('#btnGeneratePO').prop('disabled', false);
+    
+    // Reset modal configuration to default (goods procurement)
+    $('#modal_vendor_title').text('Pilih Vendor & Input Harga');
+    $('#pr_items_section').show();
+    $('#manual_price_section').show();
+    $('#currency_section').show();
+    $('#service_info_section').hide();
+    $('#spk_upload_section').hide();
+    $('#btn_action_text').html('<i class="fas fa-shopping-cart"></i> Generate PO');
+    $('#manualPrice').attr('required', true);
+    $('#spk_file').removeAttr('required');
+    
+    // Reset file input
+    $('#spk_file').val('');
+    $('.custom-file-label').text('Pilih file SPK...');
+    $('#spk_file_preview').hide();
     
     console.log('Modal state reset');
+  }
+
+  // Function to configure modal based on procurement type
+  function configureModalForProcurementType(jenisPengadaan) {
+    console.log('Configuring modal for procurement type:', jenisPengadaan);
+    
+    if (jenisPengadaan === 'jasa_konsultasi' || jenisPengadaan === 'jasa_kontruksi' || jenisPengadaan === 'jasa_konstruksi') {
+      // For consultation and construction services
+      
+      // Update modal title
+      $('#modal_vendor_title').text('Upload SPK & Pilih Vendor');
+      
+      // Hide price-related sections
+      $('#pr_items_section').hide();
+      $('#manual_price_section').hide();
+      $('#currency_section').hide();
+      
+      // Show service info section and SPK upload section
+      $('#service_info_section').show();
+      $('#spk_upload_section').show();
+      
+      // Update button text
+      $('#btn_action_text').html('<i class="fas fa-cloud-upload-alt"></i> Upload SPK & Pilih Vendor');
+      
+      // Remove required attribute from price field and add required for SPK file
+      $('#manualPrice').removeAttr('required');
+      $('#spk_file').attr('required', true);
+      
+      console.log('Modal configured for service procurement (consultation/construction)');
+      
+    } else {
+      // For goods procurement (default)
+      
+      // Update modal title
+      $('#modal_vendor_title').text('Pilih Vendor & Input Harga');
+      
+      // Show price-related sections
+      $('#pr_items_section').show();
+      $('#manual_price_section').show();
+      $('#currency_section').show();
+      
+      // Hide service info section and SPK upload section
+      $('#service_info_section').hide();
+      $('#spk_upload_section').hide();
+      
+      // Update button text
+      $('#btn_action_text').html('<i class="fas fa-shopping-cart"></i> Generate PO');
+      
+      // Add required attribute to price field and remove required from SPK file
+      $('#manualPrice').attr('required', true);
+      $('#spk_file').removeAttr('required');
+      
+      console.log('Modal configured for goods procurement');
+    }
   }
 
   function showModalLoading() {
@@ -1578,148 +1980,33 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
     console.log('Modal vendor selection closing');
   });
 
-  // Initialize Select2 for Pegawai dropdowns
-  function initSelect2Pegawai() {
-    // Initialize Select2 for Pemohon
-    $('.select2-pemohon').select2({
-      dropdownParent: $('#modal_form_non_investasi'),
-      placeholder: 'Ketik nama atau NIK pegawai...',
-      allowClear: true,
-      minimumInputLength: 0,
-      ajax: {
-        url: base_url + 'Pegawai/get_pegawai_like',
-        type: 'POST',
-        dataType: 'json',
-        delay: 250,
-        data: function(params) {
-          return {
-            searchTermPegawai: params.term || ''
-          };
-        },
-        processResults: function(data) {
-          console.log('Pegawai API Response:', data); // Debug log
-          if (data && Array.isArray(data)) {
-            return {
-              results: data
-            };
-          } else {
-            console.error('Invalid data format from Pegawai API:', data);
-            return {
-              results: []
-            };
-          }
-        },
-        error: function(xhr, status, error) {
-          console.error('AJAX Error:', status, error, xhr.responseText);
-        },
-        cache: true
-      }
-    });
-
-    // Initialize Select2 for Penyetuju
-    $('.select2-penyetuju').select2({
-      dropdownParent: $('#modal_form_non_investasi'),
-      placeholder: 'Ketik nama atau NIK pegawai...',
-      allowClear: true,
-      minimumInputLength: 0,
-      ajax: {
-        url: base_url + 'Pegawai/get_pegawai_like',
-        type: 'POST',
-        dataType: 'json',
-        delay: 250,
-        data: function(params) {
-          return {
-            searchTermPegawai: params.term || ''
-          };
-        },
-        processResults: function(data) {
-          console.log('Pegawai API Response:', data); // Debug log
-          if (data && Array.isArray(data)) {
-            return {
-              results: data
-            };
-          } else {
-            console.error('Invalid data format from Pegawai API:', data);
-            return {
-              results: []
-            };
-          }
-        },
-        error: function(xhr, status, error) {
-          console.error('AJAX Error:', status, error, xhr.responseText);
-        },
-        cache: true
-      }
-    });
-
-    // Handle Pemohon selection change
-    $('#pemohon_nama').on('select2:select', function(e) {
-      var selectedData = e.params.data;
-      var nik = selectedData.id;
+  // Handle SPK file input change
+  $(document).on('change', '#spk_file', function() {
+    let fileInput = this;
+    let fileName = fileInput.files.length > 0 ? fileInput.files[0].name : '';
+    
+    if (fileName) {
+      // Update file label
+      $(this).next('.custom-file-label').text(fileName);
       
-      // Get pegawai details to fill jabatan
-      $.ajax({
-        url: base_url + 'Pegawai/get_pegawai',
-        type: 'POST',
-        data: { nik: nik },
-        dataType: 'json',
-        success: function(response) {
-          if (response && response.fungsi) {
-            $('#jabatan_pemohon').val(response.fungsi);
-          } else {
-            $('#jabatan_pemohon').val('');
-          }
-        },
-        error: function() {
-          $('#jabatan_pemohon').val('');
-        }
-      });
-    });
-
-    // Handle Penyetuju selection change
-    $('#penyetuju_nama').on('select2:select', function(e) {
-      var selectedData = e.params.data;
-      var nik = selectedData.id;
+      // Show file preview
+      $('#spk_file_name').text(fileName);
+      $('#spk_file_preview').show();
       
-      // Get pegawai details to fill jabatan
-      $.ajax({
-        url: base_url + 'Pegawai/get_pegawai',
-        type: 'POST',
-        data: { nik: nik },
-        dataType: 'json',
-        success: function(response) {
-          if (response && response.fungsi) {
-            $('#jabatan_penyetuju').val(response.fungsi);
-          } else {
-            $('#jabatan_penyetuju').val('');
-          }
-        },
-        error: function() {
-          $('#jabatan_penyetuju').val('');
-        }
-      });
-    });
+      console.log('SPK file selected:', fileName);
+    } else {
+      // Reset file label
+      $(this).next('.custom-file-label').text('Pilih file SPK...');
+      $('#spk_file_preview').hide();
+    }
+  });
 
-    // Clear jabatan when selection is cleared
-    $('#pemohon_nama').on('select2:clear', function() {
-      $('#jabatan_pemohon').val('');
-    });
-
-    $('#penyetuju_nama').on('select2:clear', function() {
-      $('#jabatan_penyetuju').val('');
-    });
+  // Simple form initialization - no more dropdown complexity
+  function initSimpleForm() {
+    console.log('=== Form initialized with simple text inputs ===');
+    console.log('No API calls needed - user can input names and positions manually');
   }
 
-  // Initialize Select2 when modal is shown
-  $('#modal_form_non_investasi').on('shown.bs.modal', function() {
-    initSelect2Pegawai();
-  });
-
-  // Destroy Select2 when modal is hidden to prevent memory leaks
-  $('#modal_form_non_investasi').on('hidden.bs.modal', function() {
-    $('.select2-pemohon').select2('destroy');
-    $('.select2-penyetuju').select2('destroy');
-  });
 
   // Handle Jenis Pengadaan change to show/hide specific fields
   function handleJenisPengadaanChange() {
@@ -1771,11 +2058,16 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
   // Bind event handler to jenis_pengadaan dropdown
   $(document).on('change', '#jenis_pengadaan', handleJenisPengadaanChange);
 
-  // Initialize procurement type fields when modal is shown
+  // Initialize modal when shown - simplified version
   $('#modal_form_non_investasi').on('shown.bs.modal', function() {
-    initSelect2Pegawai();
+    console.log('=== Modal shown.bs.modal event triggered ===');
+    
+    // Initialize simple form
+    initSimpleForm();
+    
     // Reset and handle initial procurement type selection
     setTimeout(function() {
+      console.log('Calling handleJenisPengadaanChange...');
       handleJenisPengadaanChange();
     }, 100);
   });
@@ -1790,5 +2082,67 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
   $(document).on('change', '#berkas_memo', function() {
     var fileName = $(this).val().split('\\').pop();
     $('#berkas_memo_name').html(fileName);
+  });
+
+  // Service Type Selection Functions for Investasi
+  function showServiceTypeSelection() {
+    $('#serviceTypeModal').modal('show');
+  }
+
+  function selectServiceType(serviceType) {
+    $('#serviceTypeModal').modal('hide');
+    
+    // Map service type to match form values (handle typo in form)
+    var mappedServiceType = serviceType;
+    if (serviceType === 'jasa_konstruksi') {
+      mappedServiceType = 'jasa_kontruksi'; // Form has typo, use form's spelling
+    }
+    
+    // Wait for modal to close before opening the form
+    setTimeout(function() {
+      // Call the original add function with the service type
+      add('investasi', mappedServiceType);
+    }, 300);
+  }
+
+  // Service Type Selection Functions for Non-Investasi
+  function showServiceTypeSelectionNonInvestasi() {
+    $('#serviceTypeModalNonInvestasi').modal('show');
+  }
+
+  function selectServiceTypeNonInvestasi(serviceType) {
+    $('#serviceTypeModalNonInvestasi').modal('hide');
+    
+    // Map service type to match form values (handle typo in form)
+    var mappedServiceType = serviceType;
+    if (serviceType === 'jasa_konstruksi') {
+      mappedServiceType = 'jasa_kontruksi'; // Form has typo, use form's spelling
+    }
+    
+    // Wait for modal to close before opening the form
+    setTimeout(function() {
+      // Call the original add function with the service type
+      add('non_investasi', mappedServiceType);
+    }, 300);
+  }
+
+  // Add CSS for service type card hover effects
+  $(document).ready(function() {
+    $('<style>')
+      .prop('type', 'text/css')
+      .html(`
+        .service-type-card:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+          transition: all 0.3s ease;
+        }
+        .service-type-card {
+          transition: all 0.3s ease;
+        }
+        .service-type-card:hover .card-body {
+          background-color: #f8f9fa;
+        }
+      `)
+      .appendTo('head');
   });
 </script>

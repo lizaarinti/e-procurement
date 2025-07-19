@@ -42,6 +42,11 @@
                             <span>Profile Settings</span>
                         </a>
 
+                        <a href="<?php echo base_url() ?>vendor_spk" class="dropdown-item notify-item">
+                            <i class="fe-file-text"></i>
+                            <span>SPK - Surat Perintah Kerja</span>
+                        </a>
+
                         <div class="dropdown-divider"></div>
 
                         <a href="<?= base_url('auth/logout') ?>" class="dropdown-item notify-item">

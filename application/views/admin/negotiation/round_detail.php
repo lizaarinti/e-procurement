@@ -88,6 +88,77 @@
     }
 }
 
+/* Accept/Reject Response Animation Styles */
+.review-processing {
+    position: relative;
+    overflow: hidden;
+}
+
+.review-processing::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer {
+    0% { left: -100%; }
+    100% { left: 100%; }
+}
+
+/* Enhanced spinner for review process */
+.spinner-border.review-spinner {
+    border-width: 4px;
+    animation: spin 1s linear infinite, pulse 2s ease-in-out infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    50% { opacity: 0.7; transform: scale(1.1) rotate(180deg); }
+}
+
+/* Success checkmark animation */
+.success-checkmark {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto;
+}
+
+.success-checkmark circle {
+    stroke-dasharray: 166;
+    stroke-dashoffset: 166;
+    stroke-width: 2;
+    stroke: #4CAF50;
+    fill: none;
+    animation: circle-draw 0.6s ease-in-out forwards;
+}
+
+.success-checkmark path {
+    transform-origin: 50% 50%;
+    stroke-dasharray: 48;
+    stroke-dashoffset: 48;
+    stroke: #4CAF50;
+    fill: none;
+    animation: checkmark-draw 0.3s 0.6s ease-in-out forwards;
+}
+
+@keyframes circle-draw {
+    to { stroke-dashoffset: 0; }
+}
+
+@keyframes checkmark-draw {
+    to { stroke-dashoffset: 0; }
+}
+
 /* Send Message Loading Animation Styles */
 .send-message-loading-overlay {
     position: fixed;
@@ -1037,18 +1108,110 @@
         e.preventDefault();
 
         var formData = $(this).serialize();
+        var isAccepting = $('#review_status').val() === 'accepted';
+        var buttonText = isAccepting ? 'Accepting Response...' : 'Rejecting Response...';
+        var originalBtnHtml = $('#review_confirm_btn').html();
 
-        $.post('<?= base_url('tender_negotiation/review_response') ?>', formData, function(response) {
-            var result = JSON.parse(response);
-            if (result.status) {
-                Swal.fire('Success', result.message, 'success').then(() => {
-                    $('#reviewResponseModal').modal('hide');
-                    location.reload();
-                });
-            } else {
-                Swal.fire('Error', result.message, 'error');
+        // Disable form elements and show loading animation
+        $('#review_confirm_btn').prop('disabled', true)
+            .addClass('review-processing')
+            .html('<i class="fas fa-spinner fa-spin"></i> ' + buttonText);
+        $('textarea[name="review_notes"]').prop('disabled', true);
+        $('.modal-footer .btn-secondary').prop('disabled', true);
+
+        // Show loading overlay with animation
+        Swal.fire({
+            title: isAccepting ? 'Processing Acceptance' : 'Processing Rejection',
+            html: `
+                <div class="text-center">
+                    <div class="spinner-border review-spinner text-primary mb-3" style="width: 3rem; height: 3rem;" role="status">
+                        <span class="sr-only">Loading...</span>
+                    </div>
+                    <p class="mb-2">Please wait while we process your response...</p>
+                    <div class="progress" style="height: 20px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" role="progressbar" 
+                             style="width: 0%;" id="review-progress"></div>
+                    </div>
+                </div>
+            `,
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showConfirmButton: false,
+            didOpen: () => {
+                // Animate progress bar
+                let progress = 0;
+                const progressInterval = setInterval(() => {
+                    progress += Math.random() * 30;
+                    if (progress > 90) progress = 90;
+                    $('#review-progress').css('width', progress + '%');
+                }, 500);
+
+                // Store interval ID to clear later
+                Swal.getPopup().progressInterval = progressInterval;
             }
         });
+
+        $.post('<?= base_url('tender_negotiation/review_response') ?>', formData)
+            .done(function(response) {
+                var result = JSON.parse(response);
+                
+                // Clear progress interval
+                if (Swal.getPopup() && Swal.getPopup().progressInterval) {
+                    clearInterval(Swal.getPopup().progressInterval);
+                }
+
+                // Complete progress bar
+                $('#review-progress').css('width', '100%');
+
+                setTimeout(() => {
+                    if (result.status) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Success!',
+                            text: result.message,
+                            showConfirmButton: true,
+                            confirmButtonText: 'OK',
+                            timer: 3000,
+                            timerProgressBar: true
+                        }).then(() => {
+                            $('#reviewResponseModal').modal('hide');
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error!',
+                            text: result.message,
+                            showConfirmButton: true
+                        });
+                        
+                        // Re-enable form elements
+                        $('#review_confirm_btn').prop('disabled', false)
+                            .removeClass('review-processing')
+                            .html(originalBtnHtml);
+                        $('textarea[name="review_notes"]').prop('disabled', false);
+                        $('.modal-footer .btn-secondary').prop('disabled', false);
+                    }
+                }, 500);
+            })
+            .fail(function() {
+                // Clear progress interval
+                if (Swal.getPopup() && Swal.getPopup().progressInterval) {
+                    clearInterval(Swal.getPopup().progressInterval);
+                }
+
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Connection Error!',
+                    text: 'Failed to process your request. Please try again.',
+                    showConfirmButton: true
+                });
+                
+                // Re-enable form elements
+                $('#review_confirm_btn').prop('disabled', false).html(originalBtnHtml);
+                $('textarea[name="review_notes"]').prop('disabled', false);
+                $('.modal-footer .btn-secondary').prop('disabled', false);
+            });
     });
 
     function sendRoundMessage() {
