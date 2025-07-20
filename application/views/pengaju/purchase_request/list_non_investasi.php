@@ -486,7 +486,8 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
         "className": "align-middle"
       }],
       "drawCallback": function(settings) {
-        // DataTables redraw completed
+        // Reinitialize tooltips for new content
+        $('[data-toggle="tooltip"]').tooltip();
       }
     });
 
@@ -2251,6 +2252,9 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
 
   // Add CSS for service type card hover effects
   $(document).ready(function() {
+    // Initialize tooltips
+    $('[data-toggle="tooltip"]').tooltip();
+    
     $('<style>')
       .prop('type', 'text/css')
       .html(`

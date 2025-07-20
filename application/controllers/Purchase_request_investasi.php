@@ -68,14 +68,11 @@ class Purchase_request_investasi extends CI_Controller
             $ttd_fsnbd = '';
             $ttd_tor = '';
             if (in_array($role, ['Admin', 'Pengaju'])) {
-                $btnUpdate = '<button type="button" class="btn-xs btn-primary" %s onclick="update_investasi(\'' . $id_encrypted . '\')"><i class="fas fa-edit"></i> Update </button>';
-                $btnDelete = '<button type="button" class="btn-xs btn-danger" %s onclick="deletedatainvestasi(\'' . $id_encrypted . '\')"><i class="fas fa-trash"></i> Delete </button>';
+                // Business Logic: Disable edit/delete actions for data integrity and audit trail compliance
+                $btnUpdateDisabled = '<span data-toggle="tooltip" data-placement="top" title="Pengajuan investasi tidak dapat diubah untuk menjaga integritas data dan jejak audit"><button type="button" class="btn-xs btn-secondary" disabled><i class="fas fa-edit"></i> Update </button></span>';
+                $btnDeleteDisabled = '<span data-toggle="tooltip" data-placement="top" title="Pengajuan investasi tidak dapat dihapus untuk menjaga jejak audit dan kepatuhan regulasi"><button type="button" class="btn-xs btn-secondary" disabled><i class="fas fa-trash"></i> Delete </button></span>';
 
-                $updateDisabled = in_array($item->status, []) ? 'disabled' : ''; // Never disable update
-                $deleteDisabled = in_array($item->status, ['ditolak']) ? 'disabled' : ''; // Only disable delete for 'ditolak'
-
-
-                $actions .= sprintf($btnUpdate, $updateDisabled) . sprintf($btnDelete, $deleteDisabled);
+                $actions .= $btnUpdateDisabled . $btnDeleteDisabled;
             }
 
             if ($role === 'CPI') {

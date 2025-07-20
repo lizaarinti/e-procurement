@@ -264,7 +264,11 @@
                         // Center align action columns (Aksi, TTD FSNBD, TTD TOR, Detail, Generate Tender)
                         targets: [1, 2, 3, 4], 
                         className: "text-center"
-                    }]
+                    }],
+                    drawCallback: function(settings) {
+                        // Reinitialize tooltips for new content
+                        $('[data-toggle="tooltip"]').tooltip();
+                    }
                 });
             }
         });
@@ -1826,6 +1830,9 @@
         var fileName = $(this).val().split('\\').pop();
         $(this).next('.custom-file-label').html(fileName);
     });
+
+    // Initialize tooltips
+    $('[data-toggle="tooltip"]').tooltip();
 </script>
 
 <!-- Enhanced Generate Public Tender Modal with Terms & Conditions -->

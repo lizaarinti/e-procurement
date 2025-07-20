@@ -73,24 +73,28 @@ class Purchase_request extends CI_Controller
             // Misalkan role_id 1 = Super Admin, role_id 2 = Admin biasa, role_id 3 = Approver
             if (in_array($this->App->aplikasi()['role_id'], [1, 2, 3])) {
                 $id_encrypted = encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi);
-                $btnUpdate = '<button type="button" title="Update" class="btn-xs btn-primary waves-effect waves-light mr-1" %s onclick="update_data(\'' . $id_encrypted . '\')"><i class="fas fa-edit"></i> Update </button>';
-                $btnDelete = '<button type="button" title="Hapus" class="btn-xs btn-danger waves-effect waves-light" %s onclick="deletedata(\'' . $id_encrypted . '\')"><i class="fas fa-trash"></i> Delete </button>';
+                
+                // Business Logic: Disable edit/delete actions for data integrity and audit trail compliance
+                $btnUpdateDisabled = '<span data-toggle="tooltip" data-placement="top" title="Pengajuan tidak dapat diubah untuk menjaga integritas data dan jejak audit"><button type="button" class="btn-xs btn-secondary waves-effect waves-light mr-1" disabled><i class="fas fa-edit"></i> Update </button></span>';
+                $btnDeleteDisabled = '<span data-toggle="tooltip" data-placement="top" title="Pengajuan tidak dapat dihapus untuk menjaga jejak audit dan kepatuhan regulasi"><button type="button" class="btn-xs btn-secondary waves-effect waves-light" disabled><i class="fas fa-trash"></i> Delete </button></span>';
 
                 switch ($purchase_request_item->status) {
                     case 'disetujui':
-                        // Allow Update and Delete for all approved records
-                        $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, '');
+                        // Disable actions for approved records to maintain audit trail
+                        $actions .= $btnUpdateDisabled . $btnDeleteDisabled;
                         break;
                     case 'ditolak':
-                        $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, 'disabled');
+                        // Disable actions for rejected records to maintain audit trail
+                        $actions .= $btnUpdateDisabled . $btnDeleteDisabled;
                         break;
                     case 'diproses':
                     case 'direview':
-                        $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, '');
+                        // Disable actions for records under review to prevent data tampering
+                        $actions .= $btnUpdateDisabled . $btnDeleteDisabled;
                         break;
                     default:
-                        // For any other status, allow Update and Delete
-                        $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, '');
+                        // Disable all actions to maintain data integrity
+                        $actions .= $btnUpdateDisabled . $btnDeleteDisabled;
                         break;
                 }
             }
