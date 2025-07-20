@@ -161,6 +161,16 @@ class Quotation extends CI_Controller
             $data['quotation_items'] = $this->M_Quotation->get_quotation_items($id_quotation);
             $data['tender_info'] = $this->M_tender->get_by_id($quotation->id_tender);
             
+            // Get service phases for consultation and construction services
+            $data['service_phases'] = [];
+            if ($data['tender_info'] && in_array($data['tender_info']->jenis_pengadaan, ['jasa_konsultasi', 'jasa_konstruksi', 'jasa_kontruksi'])) {
+                $this->db->select('*');
+                $this->db->from('vendor_quotation_services');
+                $this->db->where('id_quotation', $id_quotation);
+                $this->db->order_by('phase_order', 'ASC');
+                $data['service_phases'] = $this->db->get()->result();
+            }
+            
             // Calculate dynamic scores exactly like tender evaluation
             $this->load->model('M_evaluation');
             $all_quotations = $this->M_Quotation->get_quotations_for_evaluation($quotation->id_tender);
@@ -384,12 +394,7 @@ class Quotation extends CI_Controller
                          </button> ';
         }
 
-        // Set winner button (if evaluated and not winner yet)
-        if (!empty($quotation->technical_score) && !empty($quotation->financial_score) && !$quotation->is_winner) {
-            $buttons .= '<button type="button" class="btn btn-sm btn-success" onclick="set_winner(' . $quotation->id_quotation . ')" title="Tetapkan Pemenang">
-                            <i class="fe-award"></i>
-                         </button> ';
-        }
+        // Set winner button removed as requested
 
         // Winner badge (if already winner)
         if ($quotation->is_winner) {
@@ -656,6 +661,9 @@ class Quotation extends CI_Controller
                 // Log activity
                 log_message('info', 'Work order uploaded for quotation ' . $quotation->tender_number . ' by user ' . $this->session->userdata('user_id'));
                 
+                // Send email notification to vendor
+                $this->_send_work_order_upload_notification($quotation, $tender, $new_filename, $notes);
+                
                 echo json_encode([
                     'status' => 'success',
                     'message' => 'Work order uploaded successfully',
@@ -680,6 +688,87 @@ class Quotation extends CI_Controller
                 'status' => 'error',
                 'message' => 'System error: ' . $e->getMessage()
             ]);
+        }
+    }
+
+    /**
+     * Send work order upload notification email to vendor
+     */
+    private function _send_work_order_upload_notification($quotation, $tender, $filename, $notes = '')
+    {
+        try {
+            // Load email library and configuration
+            $this->load->library('email');
+            $this->load->config('email');
+            
+            // Get vendor information
+            $vendor = $this->M_vendor->get_by_id($quotation->id_vendor);
+            if (!$vendor || !$vendor->email) {
+                log_message('error', 'Vendor email not found for quotation: ' . $quotation->id_quotation);
+                return false;
+            }
+
+            // Get uploader information
+            $this->load->model('M_user');
+            $uploader = $this->M_user->get_by_id($this->session->userdata('user_id'));
+            $uploaded_by = $uploader ? $uploader->nama : 'System Administrator';
+
+            // Prepare email data
+            $email_data = [
+                'vendor_name' => $vendor->company_name ?: $vendor->vendor_name,
+                'quotation_number' => $quotation->quotation_number ?: 'QUO-' . str_pad($quotation->id_quotation, 6, '0', STR_PAD_LEFT),
+                'tender_number' => $tender->tender_number,
+                'tender_title' => $tender->title,
+                'service_type' => $tender->jenis_pengadaan,
+                'contract_value' => $quotation->total_price ?: 0,
+                'upload_date' => date('Y-m-d H:i:s'),
+                'file_name' => $filename,
+                'uploaded_by' => $uploaded_by,
+                'notes' => $notes,
+                'vendor_portal_url' => base_url('auth/login'),
+                'work_order_download_url' => base_url('uploads/work_orders/' . $filename),
+                'quotation_detail_url' => base_url('vendor_quotation/detail/' . $quotation->id_quotation)
+            ];
+
+            // Load email template
+            $email_body = $this->load->view('emails/work_order_uploaded', $email_data, true);
+
+            // Configure email
+            $this->email->initialize([
+                'protocol' => $this->config->item('protocol'),
+                'smtp_host' => $this->config->item('smtp_host'),
+                'smtp_user' => $this->config->item('smtp_user'),
+                'smtp_pass' => $this->config->item('smtp_pass'),
+                'smtp_port' => $this->config->item('smtp_port'),
+                'smtp_crypto' => $this->config->item('smtp_crypto'),
+                'mailtype' => $this->config->item('mailtype'),
+                'charset' => $this->config->item('charset'),
+                'newline' => $this->config->item('newline'),
+                'wordwrap' => $this->config->item('wordwrap'),
+                'validate' => $this->config->item('validate')
+            ]);
+
+            // Set email details
+            $this->email->from(
+                $this->config->item('from_email'),
+                $this->config->item('from_name')
+            );
+            $this->email->to($vendor->email);
+            $this->email->subject('🔔 Work Order Upload Notification - ' . $tender->tender_number);
+            $this->email->message($email_body);
+
+            // Send email
+            if ($this->email->send()) {
+                log_message('info', 'Work order upload notification sent to vendor: ' . $vendor->email . ' for quotation: ' . $quotation->id_quotation);
+                return true;
+            } else {
+                log_message('error', 'Failed to send work order upload notification email: ' . $this->email->print_debugger());
+                return false;
+            }
+
+        } catch (Exception $e) {
+            log_message('error', 'Error sending work order upload notification email: ' . $e->getMessage());
+            return false;
         }
     }
 }

@@ -39,10 +39,7 @@ class Vendor_negotiation extends CI_Controller
         $this->data['negotiations'] = $this->negotiation->get_vendor_negotiations($vendor_id);
         $this->data['recent_messages'] = $this->message->get_recent_messages('vendor', $vendor_id, 5);
         $this->data['statistics'] = $this->get_vendor_stats($vendor_id);
-        // Load the view content
-        $this->data['contents'] = $this->load->view('vendor/negotiation/list_negotiation', $this->data, TRUE);
-        
-        $this->load->view('templates/vendor_master', $this->data);
+        $this->template->load('templates/master', 'vendor/negotiation/list_negotiation', $this->data);
     }
 
     /**
@@ -68,10 +65,7 @@ class Vendor_negotiation extends CI_Controller
         $this->data['rounds'] = $this->get_vendor_rounds($id_negotiation, $vendor_id);
         $this->data['messages'] = $this->message->get_negotiation_messages($id_negotiation, 'vendor', $vendor_id);
         $this->data['unread_count'] = $this->message->get_unread_count('vendor', $vendor_id, $id_negotiation);
-        // Load the view content
-        $this->data['contents'] = $this->load->view('vendor/negotiation/detail_negotiation', $this->data, TRUE);
-        
-        $this->load->view('templates/vendor_master', $this->data);
+        $this->template->load('templates/master', 'vendor/negotiation/detail_negotiation', $this->data);
     }
 
     /**
@@ -147,10 +141,7 @@ class Vendor_negotiation extends CI_Controller
         $this->load->model('M_tender', 'tender');
         $negotiation = $this->negotiation->get_by_id($round->id_negotiation);
         $this->data['tender'] = $this->tender->get_by_id($negotiation->id_tender);
-        // Load the view content
-        $this->data['contents'] = $this->load->view('vendor/negotiation/round_detail', $this->data, TRUE);
-        
-        $this->load->view('templates/vendor_master', $this->data);
+        $this->template->load('templates/master', 'vendor/negotiation/round_detail', $this->data);
     }
 
     /**
@@ -356,10 +347,7 @@ class Vendor_negotiation extends CI_Controller
         $this->data['title'] = 'Response History';
         $this->data['negotiation'] = $this->negotiation->get_by_id($id_negotiation);
         $this->data['history'] = $this->response->get_vendor_history($id_negotiation, $vendor_id);
-        // Load the view content
-        $this->data['contents'] = $this->load->view('vendor/negotiation/response_history', $this->data, TRUE);
-        
-        $this->load->view('templates/vendor_master', $this->data);
+        $this->template->load('templates/master', 'vendor/negotiation/response_history', $this->data);
     }
 
     /**

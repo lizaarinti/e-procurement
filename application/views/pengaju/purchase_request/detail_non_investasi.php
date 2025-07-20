@@ -26,24 +26,9 @@
                     </div>
                 </div>
 
-                <!-- DAFTAR BARANG -->
-                <h5 class="mb-2 mt-4"><i class="fe-package"></i> Daftar Barang</h5>
-                <div class="table-responsive">
-                    <table class="table table-sm table-hover table-striped table-bordered">
-                        <thead class="bg-primary text-white">
-                            <tr>
-                                <th>No</th>
-                                <th>Item</th>
-                                <th>Material</th>
-                                <th>Deskripsi</th>
-                                <th>Qty</th>
-                                <th>Unit</th>
-                                <th>Harga</th>
-                                <th>Mata Uang</th>
-                            </tr>
-                        </thead>
-                        <tbody id="detail_item_list"></tbody>
-                    </table>
+                <!-- DAFTAR BARANG/JASA -->
+                <div id="detail_content_area">
+                    <!-- Content will be dynamically loaded based on jenis_pengadaan -->
                 </div>
 
                 <!-- REKANAN -->

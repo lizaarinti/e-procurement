@@ -32,6 +32,68 @@
 .swal2-content {
     text-align: center !important;
 }
+
+/* Service Phase Styles */
+.deliverables-list {
+    max-height: 120px;
+    overflow-y: auto;
+}
+
+.deliverable-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.deliverable-item i {
+    margin-right: 6px;
+    flex-shrink: 0;
+}
+
+.phase-timeline {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 8px;
+}
+
+.timeline-phase {
+    position: relative;
+}
+
+.timeline-marker {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+
+.timeline-content {
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px solid #dee2e6;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.timeline-phase:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 19px;
+    top: 50px;
+    width: 2px;
+    height: 30px;
+    background: #dee2e6;
+    z-index: 1;
+}
+
+.badge-lg {
+    font-size: 0.875rem;
+    padding: 8px 12px;
+}
 </style>
 
 <!-- Breadcrumb & Page Title -->
@@ -373,6 +435,215 @@
         </div>
     </div>
 </div>
+<?php endif; ?>
+
+<!-- Service Phases (for consultation and construction services) -->
+<?php if (isset($service_phases) && !empty($service_phases)): ?>
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="card-title mb-0">
+                    <i class="fe-layers mr-1"></i> 
+                    <?php if (isset($tender->jenis_pengadaan) && $tender->jenis_pengadaan === 'jasa_konsultasi'): ?>
+                        Fase Layanan Konsultasi
+                    <?php elseif (isset($tender->jenis_pengadaan) && ($tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi')): ?>
+                        Fase Pekerjaan Konstruksi
+                    <?php else: ?>
+                        Fase Layanan
+                    <?php endif; ?>
+                    <span class="badge badge-primary ml-2"><?= count($service_phases) ?> fase</span>
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped">
+                        <thead class="thead-light">
+                            <tr>
+                                <th width="8%">Fase</th>
+                                <th width="20%">Nama Fase</th>
+                                <th width="25%">Deskripsi</th>
+                                <th width="20%">Deliverables</th>
+                                <th width="10%">Durasi</th>
+                                <th width="12%">Biaya</th>
+                                <th width="5%">%</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php
+                            $total_phase_cost = 0;
+                            $total_duration = 0;
+                            foreach ($service_phases as $phase):
+                                $phase_cost = $phase->cost ?? 0;
+                                $total_phase_cost += $phase_cost;
+                                $total_duration += ($phase->duration_days ?? 0);
+                            ?>
+                                <tr>
+                                    <td class="text-center">
+                                        <div class="badge badge-primary badge-lg">
+                                            <?= $phase->phase_order ?>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <strong><?= html_escape($phase->phase_name ?? 'No Phase Name') ?></strong>
+                                    </td>
+                                    <td>
+                                        <?php if (!empty($phase->description)): ?>
+                                            <?= nl2br(html_escape($phase->description)) ?>
+                                        <?php else: ?>
+                                            <span class="text-muted">No Description</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php if (!empty($phase->deliverables)): ?>
+                                            <div class="deliverables-list">
+                                                <?php 
+                                                $deliverables = explode("\n", $phase->deliverables);
+                                                foreach ($deliverables as $deliverable): 
+                                                    $deliverable = trim($deliverable);
+                                                    if (!empty($deliverable)):
+                                                ?>
+                                                    <div class="deliverable-item">
+                                                        <i class="fe-check-circle text-success"></i>
+                                                        <small><?= html_escape($deliverable) ?></small>
+                                                    </div>
+                                                <?php 
+                                                    endif;
+                                                endforeach; 
+                                                ?>
+                                            </div>
+                                        <?php else: ?>
+                                            <span class="text-muted">No Deliverables</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge badge-info">
+                                            <?= number_format($phase->duration_days ?? 0, 0) ?> hari
+                                        </span>
+                                    </td>
+                                    <td class="text-right">
+                                        <?php if ($phase_cost > 0): ?>
+                                            <strong class="text-success">
+                                                Rp <?= number_format($phase_cost, 0, ',', '.') ?>
+                                            </strong>
+                                        <?php else: ?>
+                                            <span class="text-muted">-</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="text-center">
+                                        <?php if (!empty($phase->payment_percentage)): ?>
+                                            <span class="badge badge-warning">
+                                                <?= number_format($phase->payment_percentage, 1) ?>%
+                                            </span>
+                                        <?php else: ?>
+                                            <span class="text-muted">-</span>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                        <tfoot class="thead-light">
+                            <tr>
+                                <td colspan="4" class="text-right"><strong>Total:</strong></td>
+                                <td class="text-center">
+                                    <strong class="text-primary">
+                                        <?= number_format($total_duration, 0) ?> hari
+                                    </strong>
+                                </td>
+                                <td class="text-right">
+                                    <strong class="text-primary h6">
+                                        Rp <?= number_format($total_phase_cost, 0, ',', '.') ?>
+                                    </strong>
+                                </td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <!-- Phase Timeline Visual -->
+                <div class="mt-4">
+                    <h6 class="text-primary mb-3"><i class="fe-clock mr-1"></i> Timeline Pelaksanaan</h6>
+                    <div class="phase-timeline">
+                        <?php 
+                        $cumulative_days = 0;
+                        foreach ($service_phases as $index => $phase): 
+                            $duration = $phase->duration_days ?? 0;
+                            $start_day = $cumulative_days + 1;
+                            $end_day = $cumulative_days + $duration;
+                            $cumulative_days += $duration;
+                        ?>
+                            <div class="timeline-phase mb-3">
+                                <div class="d-flex align-items-center">
+                                    <div class="timeline-marker bg-primary text-white">
+                                        <?= $phase->phase_order ?>
+                                    </div>
+                                    <div class="timeline-content ml-3 flex-grow-1">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="mb-1"><?= html_escape($phase->phase_name) ?></h6>
+                                                <small class="text-muted">
+                                                    Hari <?= $start_day ?> - <?= $end_day ?> 
+                                                    (<?= $duration ?> hari)
+                                                </small>
+                                            </div>
+                                            <div class="text-right">
+                                                <strong class="text-success">
+                                                    Rp <?= number_format($phase->cost ?? 0, 0, ',', '.') ?>
+                                                </strong>
+                                            </div>
+                                        </div>
+                                        <div class="progress mt-2" style="height: 8px;">
+                                            <div class="progress-bar bg-primary" 
+                                                 style="width: <?= $total_duration > 0 ? ($duration / $total_duration * 100) : 0 ?>%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<?php elseif (isset($tender->jenis_pengadaan) && in_array($tender->jenis_pengadaan, ['jasa_konsultasi', 'jasa_konstruksi', 'jasa_kontruksi'])): ?>
+    <!-- No Service Phases Available -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="card-title mb-0">
+                        <i class="fe-layers mr-1"></i> 
+                        <?php if ($tender->jenis_pengadaan === 'jasa_konsultasi'): ?>
+                            Fase Layanan Konsultasi
+                        <?php elseif (in_array($tender->jenis_pengadaan, ['jasa_konstruksi', 'jasa_kontruksi'])): ?>
+                            Fase Pekerjaan Konstruksi
+                        <?php else: ?>
+                            Fase Layanan
+                        <?php endif; ?>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center py-4">
+                        <i class="fe-layers fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">
+                            <?php if ($tender->jenis_pengadaan === 'jasa_konsultasi'): ?>
+                                Belum ada fase layanan konsultasi yang didefinisikan untuk quotation ini
+                            <?php elseif (in_array($tender->jenis_pengadaan, ['jasa_konstruksi', 'jasa_kontruksi'])): ?>
+                                Belum ada fase pekerjaan konstruksi yang didefinisikan untuk quotation ini
+                            <?php else: ?>
+                                Belum ada fase layanan yang didefinisikan untuk quotation ini
+                            <?php endif; ?>
+                        </p>
+                        <small class="text-muted">
+                            Fase layanan biasanya didefinisikan saat membuat quotation untuk memberikan detail timeline dan deliverables
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 <?php endif; ?>
 
 <!-- Quotation Details -->

@@ -993,21 +993,144 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
         $('#detail_jabatan_pemohon').text(data.jabatan_pemohon);
         $('#detail_penyetuju').text(data.penyetuju);
 
-        // Detail item
-        let item_html = '';
-        $.each(data.items, function(i, item) {
-          item_html += `<tr>
-                  <td>${i+1}</td>
-                  <td>${item.item}</td>
-                  <td>${item.material_number}</td>
-                  <td>${item.description}</td>
-                  <td>${item.qty}</td>
-                  <td>${item.unit}</td>
-                  <td>${item.price}</td>
-                  <td>${item.currency}</td>
-              </tr>`;
-        });
-        $('#detail_item_list').html(item_html);
+        // Display content based on jenis_pengadaan
+        let content_html = '';
+        
+        if (data.jenis_pengadaan === 'jasa_konsultasi') {
+          // Content for Jasa Konsultasi
+          let dokumen_konsultasi = '';
+          if (data.dokumen_tor_konsultasi) {
+            dokumen_konsultasi += `<p><strong>TOR (Terms of Reference):</strong> <a href="${data.dokumen_tor_konsultasi}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fe-file-text"></i> Download TOR</a></p>`;
+          }
+          if (data.dokumen_kak_konsultasi) {
+            dokumen_konsultasi += `<p><strong>KAK (Kerangka Acuan Kerja):</strong> <a href="${data.dokumen_kak_konsultasi}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fe-file-text"></i> Download KAK</a></p>`;
+          }
+          if (data.dokumen_pendukung_konsultasi) {
+            dokumen_konsultasi += `<p><strong>Dokumen Pendukung:</strong> <a href="${data.dokumen_pendukung_konsultasi}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fe-file-text"></i> Download</a></p>`;
+          }
+
+          content_html = `
+            <h5 class="mb-2 mt-4"><i class="fe-briefcase"></i> Detail Jasa Konsultasi</h5>
+            <div class="card border-light shadow-sm mb-3">
+              <div class="card-body">
+                <div class="row">
+                  <div class="col-md-6">
+                    <p><strong>Jenis Pengadaan:</strong> <span class="badge badge-info">Jasa Konsultasi</span></p>
+                    <p><strong>Nama Jasa:</strong> ${data.nama_barang || '-'}</p>
+                    <p><strong>Order Text:</strong> ${data.order_text || '-'}</p>
+                  </div>
+                  <div class="col-md-6">
+                    <p><strong>Lokasi:</strong> ${data.location || '-'}</p>
+                    <p><strong>Alamat:</strong> ${data.address || '-'}</p>
+                    <p><strong>Recipient:</strong> ${data.recepient || '-'}</p>
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="col-12">
+                    <p><strong>Deskripsi Jasa:</strong></p>
+                    <div class="border p-2 bg-light">${data.deskripsi || '-'}</div>
+                  </div>
+                </div>
+                ${dokumen_konsultasi ? `
+                <div class="row mt-3">
+                  <div class="col-12">
+                    <h6><i class="fe-file-text"></i> Dokumen Terkait:</h6>
+                    ${dokumen_konsultasi}
+                  </div>
+                </div>` : ''}
+              </div>
+            </div>`;
+            
+        } else if (data.jenis_pengadaan === 'jasa_konstruksi' || data.jenis_pengadaan === 'jasa_kontruksi') {
+          // Content for Jasa Konstruksi
+          let dokumen_konstruksi = '';
+          if (data.dokumen_tor_konstruksi) {
+            dokumen_konstruksi += `<p><strong>TOR Konstruksi:</strong> <a href="${data.dokumen_tor_konstruksi}" target="_blank" class="btn btn-sm btn-outline-warning"><i class="fe-file-text"></i> Download TOR</a></p>`;
+          }
+          if (data.dokumen_gambar_teknis_konstruksi) {
+            dokumen_konstruksi += `<p><strong>Gambar Teknis:</strong> <a href="${data.dokumen_gambar_teknis_konstruksi}" target="_blank" class="btn btn-sm btn-outline-warning"><i class="fe-image"></i> Download Gambar</a></p>`;
+          }
+          if (data.dokumen_rab_konstruksi) {
+            dokumen_konstruksi += `<p><strong>RAB (Rencana Anggaran Biaya):</strong> <a href="${data.dokumen_rab_konstruksi}" target="_blank" class="btn btn-sm btn-outline-warning"><i class="fe-calculator"></i> Download RAB</a></p>`;
+          }
+          if (data.dokumen_pendukung_konstruksi) {
+            dokumen_konstruksi += `<p><strong>Dokumen Pendukung:</strong> <a href="${data.dokumen_pendukung_konstruksi}" target="_blank" class="btn btn-sm btn-outline-warning"><i class="fe-file-text"></i> Download</a></p>`;
+          }
+
+          content_html = `
+            <h5 class="mb-2 mt-4"><i class="fe-tool"></i> Detail Jasa Konstruksi</h5>
+            <div class="card border-light shadow-sm mb-3">
+              <div class="card-body">
+                <div class="row">
+                  <div class="col-md-6">
+                    <p><strong>Jenis Pengadaan:</strong> <span class="badge badge-warning">Jasa Konstruksi</span></p>
+                    <p><strong>Nama Pekerjaan:</strong> ${data.nama_barang || '-'}</p>
+                    <p><strong>Order Text:</strong> ${data.order_text || '-'}</p>
+                  </div>
+                  <div class="col-md-6">
+                    <p><strong>Lokasi Proyek:</strong> ${data.location || '-'}</p>
+                    <p><strong>Alamat:</strong> ${data.address || '-'}</p>
+                    <p><strong>Recipient:</strong> ${data.recepient || '-'}</p>
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="col-12">
+                    <p><strong>Spesifikasi Pekerjaan:</strong></p>
+                    <div class="border p-2 bg-light">${data.deskripsi || '-'}</div>
+                  </div>
+                </div>
+                ${dokumen_konstruksi ? `
+                <div class="row mt-3">
+                  <div class="col-12">
+                    <h6><i class="fe-file-text"></i> Dokumen Teknis:</h6>
+                    ${dokumen_konstruksi}
+                  </div>
+                </div>` : ''}
+              </div>
+            </div>`;
+            
+        } else {
+          // Default content for Barang
+          content_html = `
+            <h5 class="mb-2 mt-4"><i class="fe-package"></i> Daftar Barang</h5>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover table-striped table-bordered">
+                <thead class="bg-primary text-white">
+                  <tr>
+                    <th>No</th>
+                    <th>Item</th>
+                    <th>Material</th>
+                    <th>Deskripsi</th>
+                    <th>Qty</th>
+                    <th>Unit</th>
+                    <th>Harga</th>
+                    <th>Mata Uang</th>
+                  </tr>
+                </thead>
+                <tbody id="detail_item_list"></tbody>
+              </table>
+            </div>`;
+        }
+        
+        $('#detail_content_area').html(content_html);
+        
+        // If it's barang, populate the items table
+        if (!data.jenis_pengadaan || data.jenis_pengadaan === 'barang') {
+          let item_html = '';
+          $.each(data.items, function(i, item) {
+            item_html += `<tr>
+                    <td>${i+1}</td>
+                    <td>${item.item}</td>
+                    <td>${item.material_number}</td>
+                    <td>${item.description}</td>
+                    <td>${item.qty}</td>
+                    <td>${item.unit}</td>
+                    <td>${item.price}</td>
+                    <td>${item.currency}</td>
+                </tr>`;
+          });
+          $('#detail_item_list').html(item_html);
+        }
 
         //
         // Detail rekanan

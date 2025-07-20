@@ -68,6 +68,7 @@ class Purchase_request extends CI_Controller
 
             // --- AWAL PERUBAHAN UNTUK TOMBOL AKSI DAN APPROVAL ---
             $actions = '';
+            $vendor_spk_displayed = false; // Flag to prevent duplicate display
             // Tombol aksi berdasarkan role_id
             // Misalkan role_id 1 = Super Admin, role_id 2 = Admin biasa, role_id 3 = Approver
             if (in_array($this->App->aplikasi()['role_id'], [1, 2, 3])) {
@@ -77,13 +78,18 @@ class Purchase_request extends CI_Controller
 
                 switch ($purchase_request_item->status) {
                     case 'disetujui':
-                        $actions .= sprintf($btnUpdate, 'disabled') . sprintf($btnDelete, 'disabled');
+                        // Allow Update and Delete for all approved records
+                        $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, '');
                         break;
                     case 'ditolak':
                         $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, 'disabled');
                         break;
                     case 'diproses':
                     case 'direview':
+                        $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, '');
+                        break;
+                    default:
+                        // For any other status, allow Update and Delete
                         $actions .= sprintf($btnUpdate, '') . sprintf($btnDelete, '');
                         break;
                 }
@@ -147,8 +153,9 @@ class Purchase_request extends CI_Controller
                     
                     // Jika sudah ada PO (untuk barang), tampilkan status dan tombol lihat PO
                     if ($pr_has_po) {
-                        $actions .= '<span class="badge badge-success">PO Generated</span> ';
-                        $actions .= '<a href="javascript:void(0)" title="Lihat PO: ' . $po_number . '" class="btn-xs btn-info waves-effect waves-light ml-1" onclick="alert(\'PO Number: ' . $po_number . '\')"><i class="fas fa-eye"></i> ' . $po_number . ' </a>';
+                        // Remove PO Generated text display
+                        // $actions .= '<span class="badge badge-success">PO Generated</span> ';
+                        // $actions .= '<a href="javascript:void(0)" title="Lihat PO: ' . $po_number . '" class="btn-xs btn-info waves-effect waves-light ml-1" onclick="alert(\'PO Number: ' . $po_number . '\')"><i class="fas fa-eye"></i> ' . $po_number . ' </a>';
                     } elseif ($has_vendor_spk) {
                         // Jika ada vendor untuk jasa (konsultasi/konstruksi)
                         if (empty($spk_filename)) {
@@ -163,6 +170,7 @@ class Purchase_request extends CI_Controller
                             }
                             $actions .= '<span class="badge badge-secondary">Vendor: ' . htmlspecialchars($vendor_name) . '</span>';
                         }
+                        $vendor_spk_displayed = true; // Mark as displayed
                     } else {
                         // Jika belum ada PO dan belum ada vendor/SPK, tampilkan tombol Pilih Vendor
                         $actions .= '<a href="javascript:void(0)" title="Pilih Vendor" class="btn-xs btn-warning waves-effect waves-light ml-1" onclick="pilih_vendor(' . "'" . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . "'" . ')"><i class="fas fa-user-tie"></i> Pilih Vendor </a>';
@@ -206,60 +214,67 @@ class Purchase_request extends CI_Controller
                             } elseif (!empty($vendor_name)) {
                                 $actions .= '<span class="badge badge-warning">Vendor: ' . htmlspecialchars($vendor_name) . '</span>';
                             }
+                            $vendor_spk_displayed = true; // Mark as displayed
                         }
                     }
                 }
             }
 
-            // TAMBAHAN: Tampilkan info vendor/SPK untuk semua role jika belum ada di actions
-            if (empty($actions) || (strpos($actions, 'Vendor:') === false && strpos($actions, 'SPK') === false)) {
-                if (!empty($purchase_request_item->catatan)) {
-                    $catatan = $purchase_request_item->catatan;
-                    $vendor_name = '';
-                    $spk_filename = '';
-                    $is_service_completed = false;
-                    
-                    // Cek apakah ada vendor yang dipilih
-                    if (preg_match('/Vendor:\s*([^|]+)/', $catatan, $vendor_matches) || 
-                        preg_match('/Vendor dipilih:\s*([^|]+)/', $catatan, $vendor_matches)) {
-                        $vendor_name = trim($vendor_matches[1]);
+            // Show vendor/SPK info if not already displayed
+            if (!$vendor_spk_displayed && !empty($purchase_request_item->catatan)) {
+                $catatan = $purchase_request_item->catatan;
+                $vendor_name = '';
+                $spk_filename = '';
+                $is_service_completed = false;
+                
+                // Cek apakah ada vendor yang dipilih
+                if (preg_match('/Vendor:\s*([^|]+)/', $catatan, $vendor_matches) || 
+                    preg_match('/Vendor dipilih:\s*([^|]+)/', $catatan, $vendor_matches)) {
+                    $vendor_name = trim($vendor_matches[1]);
+                }
+                
+                // Cek apakah ada SPK
+                if (preg_match('/SPK:\s*([^|]+)/', $catatan, $spk_matches)) {
+                    $spk_filename = trim($spk_matches[1]);
+                }
+                
+                // Cek apakah proses pengadaan jasa sudah selesai
+                if (strpos($catatan, 'SELESAI') !== false && strpos($catatan, 'Proses pengadaan jasa selesai') !== false) {
+                    $is_service_completed = true;
+                }
+                
+                // Cek apakah ada PO Generated
+                $has_po = strpos($catatan, 'PO Generated:') !== false;
+                
+                // Always append vendor/SPK info or PO info regardless of existing actions
+                if (!empty($vendor_name) || !empty($spk_filename)) {
+                    // Add separator if there are already actions
+                    if (!empty($actions)) {
+                        $actions .= ' ';
                     }
                     
-                    // Cek apakah ada SPK
-                    if (preg_match('/SPK:\s*([^|]+)/', $catatan, $spk_matches)) {
-                        $spk_filename = trim($spk_matches[1]);
-                    }
-                    
-                    // Cek apakah proses pengadaan jasa sudah selesai
-                    if (strpos($catatan, 'SELESAI') !== false && strpos($catatan, 'Proses pengadaan jasa selesai') !== false) {
-                        $is_service_completed = true;
-                    }
-                    
-                    // Cek apakah ada PO Generated
-                    $has_po = strpos($catatan, 'PO Generated:') !== false;
-                    
-                    // Tampilkan info jika ada vendor atau SPK
-                    if (!empty($vendor_name) || !empty($spk_filename)) {
-                        if ($is_service_completed) {
-                            $actions .= '<span class="badge badge-success">SPK Selesai</span> ';
-                            if (!empty($vendor_name)) {
-                                $actions .= '<span class="badge badge-secondary">Vendor: ' . htmlspecialchars($vendor_name) . '</span>';
-                            }
-                        } elseif (!empty($spk_filename)) {
-                            $actions .= '<span class="badge badge-primary">SPK: ' . htmlspecialchars($spk_filename) . '</span> ';
-                            if (!empty($vendor_name)) {
-                                $actions .= '<span class="badge badge-secondary">Vendor: ' . htmlspecialchars($vendor_name) . '</span>';
-                            }
-                        } elseif (!empty($vendor_name)) {
-                            $actions .= '<span class="badge badge-warning">Vendor: ' . htmlspecialchars($vendor_name) . '</span>';
+                    if ($is_service_completed) {
+                        $actions .= '<span class="badge badge-success">SPK Selesai</span> ';
+                        if (!empty($vendor_name)) {
+                            $actions .= '<span class="badge badge-secondary">Vendor: ' . htmlspecialchars($vendor_name) . '</span>';
                         }
-                    } elseif ($has_po) {
-                        // Jika ada PO tapi belum ditampilkan di atas
-                        preg_match('/PO Generated:\s*([^|]+)/', $catatan, $po_matches);
-                        $po_number = !empty($po_matches[1]) ? trim($po_matches[1]) : 'Unknown';
-                        $actions .= '<span class="badge badge-success">PO Generated</span> ';
-                        $actions .= '<span class="badge badge-info">' . htmlspecialchars($po_number) . '</span>';
+                    } elseif (!empty($spk_filename)) {
+                        $actions .= '<span class="badge badge-primary">SPK: ' . htmlspecialchars($spk_filename) . '</span> ';
+                        if (!empty($vendor_name)) {
+                            $actions .= '<span class="badge badge-secondary">Vendor: ' . htmlspecialchars($vendor_name) . '</span>';
+                        }
+                    } elseif (!empty($vendor_name)) {
+                        $actions .= '<span class="badge badge-warning">Vendor: ' . htmlspecialchars($vendor_name) . '</span>';
                     }
+                } elseif ($has_po) {
+                    // Jika ada PO tapi tidak ada vendor/SPK info, tampilkan PO info
+                    if (!empty($actions)) {
+                        $actions .= ' ';
+                    }
+                    preg_match('/PO Generated:\s*([^|]+)/', $catatan, $po_matches);
+                    $po_number = !empty($po_matches[1]) ? trim($po_matches[1]) : 'Unknown';
+                    $actions .= '<span class="badge badge-success">PO Generated</span> ';
+                    $actions .= '<span class="badge badge-info">' . htmlspecialchars($po_number) . '</span>';
                 }
             }
 
@@ -269,7 +284,31 @@ class Purchase_request extends CI_Controller
             $row[] = '<a href="javascript:void(0)" onclick="show_detail(\'' . encrypt_url($purchase_request_item->id_pengajuan_pembelian_non_investasi) . '\')" title="Detail Purchase Request" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i> Detail </a>';
             // --- AWAL PENAMBAHAN KOLOM STATUS ---
             $status_badge = '';
-            switch (strtolower($purchase_request_item->status)) { // strtolower untuk konsistensi
+            $status_value = !empty($purchase_request_item->status) ? trim($purchase_request_item->status) : 'unknown';
+            
+            // Check if SPK/Service is completed based on catatan
+            $is_spk_completed = false;
+            $has_po_generated = false;
+            
+            if (!empty($purchase_request_item->catatan)) {
+                $catatan = $purchase_request_item->catatan;
+                
+                // Check if SPK is completed (for services)
+                if (strpos($catatan, 'SELESAI') !== false && strpos($catatan, 'Proses pengadaan jasa selesai') !== false) {
+                    $is_spk_completed = true;
+                    $status_value = 'selesai'; // Override status to completed
+                }
+                
+                // Check if PO is generated (for goods)
+                if (strpos($catatan, 'PO Generated:') !== false) {
+                    $has_po_generated = true;
+                    if (strtolower($status_value) == 'disetujui') {
+                        $status_value = 'selesai'; // Override status to completed for PO generated items
+                    }
+                }
+            }
+            
+            switch (strtolower($status_value)) { // strtolower untuk konsistensi
                 case 'diproses':
                     $status_badge = '<span class="badge badge-warning">Diproses</span>';
                     break;
@@ -282,8 +321,16 @@ class Purchase_request extends CI_Controller
                 case 'ditolak':
                     $status_badge = '<span class="badge badge-danger">Ditolak</span>';
                     break;
+                case 'selesai':
+                    $status_badge = '<span class="badge badge-primary">Selesai</span>';
+                    break;
+                case 'unknown':
+                case '':
+                case null:
+                    $status_badge = '<span class="badge badge-secondary">Tidak Diketahui</span>';
+                    break;
                 default:
-                    $status_badge = '<span class="badge badge-secondary">' . ucfirst($purchase_request_item->status) . '</span>';
+                    $status_badge = '<span class="badge badge-secondary">' . ucfirst($status_value) . '</span>';
             }
             $row[] = $status_badge; // Kolom Status baru
             // --- AKHIR PENAMBAHAN KOLOM STATUS ---
@@ -633,6 +680,11 @@ class Purchase_request extends CI_Controller
             // Get rekanan safely
             $rekanan_query = $this->db->get_where('pengajuan_pembelian_non_investasi_rekan', ['id_pengajuan_pembelian_non_investasi' => $id]);
             $data->rekanan = $rekanan_query ? $rekanan_query->result() : [];
+            
+            // Add jenis_pengadaan to response
+            if (!isset($data->jenis_pengadaan)) {
+                $data->jenis_pengadaan = 'barang'; // default
+            }
 
             echo json_encode($data);
             
@@ -2402,6 +2454,9 @@ class Purchase_request extends CI_Controller
                 throw new Exception('Gagal menyimpan data upload SPK dan pemilihan vendor');
             }
 
+            // Send email notification to vendor
+            $this->_send_spk_upload_notification($pr, $vendor, $spk_filename, $notes);
+
             $response = [
                 'status' => true,
                 'message' => 'PROSES SELESAI! SPK berhasil diupload dan dikirim ke vendor ' . 
@@ -2459,5 +2514,100 @@ class Purchase_request extends CI_Controller
         
         // No match found
         return false;
+    }
+
+    /**
+     * Send SPK upload notification email to vendor
+     */
+    private function _send_spk_upload_notification($pr, $vendor, $spk_filename, $notes = '')
+    {
+        try {
+            // Load email library and configuration
+            $this->load->library('email');
+            $this->load->config('email');
+            
+            // Get vendor email - check if vendor has email, if not get from user table
+            $vendor_email = null;
+            
+            // First try to get vendor record to get email
+            $vendor_record = $this->db->get_where('vendor', ['user_id' => $vendor->user_id])->row();
+            if ($vendor_record && !empty($vendor_record->email)) {
+                $vendor_email = $vendor_record->email;
+            } else {
+                // Fallback to user table email
+                $vendor_email = $vendor->email;
+            }
+            
+            if (!$vendor_email) {
+                log_message('error', 'Vendor email not found for SPK notification. User ID: ' . $vendor->user_id);
+                return false;
+            }
+
+            // Get uploader information
+            $uploader_name = $this->session->userdata('name') ?: $this->session->userdata('nama') ?: 'System Administrator';
+
+            // Prepare service type display
+            $service_type_mapping = [
+                'jasa_konsultasi' => 'Jasa Konsultasi',
+                'jasa_konstruksi' => 'Jasa Konstruksi',
+                'jasa_kontruksi' => 'Jasa Konstruksi'
+            ];
+            $service_type_display = $service_type_mapping[$pr->jenis_pengadaan] ?? ucfirst(str_replace('_', ' ', $pr->jenis_pengadaan));
+
+            // Prepare email data
+            $email_data = [
+                'vendor_name' => $vendor_record->company_name ?? $vendor->nama,
+                'pr_number' => $pr->pr_number,
+                'service_type_display' => $service_type_display,
+                'project_description' => $pr->order_text ?? 'Pekerjaan ' . $service_type_display,
+                'upload_date' => date('Y-m-d H:i:s'),
+                'spk_filename' => $spk_filename,
+                'uploaded_by' => $uploader_name,
+                'notes' => $notes,
+                'vendor_portal_url' => base_url('auth/login'),
+                'spk_download_url' => base_url('vendors/download_spk/' . $pr->id_pengajuan_pembelian_non_investasi),
+                'spk_list_url' => base_url('vendors/spk')
+            ];
+
+            // Load email template
+            $email_body = $this->load->view('emails/spk_uploaded', $email_data, true);
+
+            // Configure email
+            $this->email->initialize([
+                'protocol' => $this->config->item('protocol'),
+                'smtp_host' => $this->config->item('smtp_host'),
+                'smtp_user' => $this->config->item('smtp_user'),
+                'smtp_pass' => $this->config->item('smtp_pass'),
+                'smtp_port' => $this->config->item('smtp_port'),
+                'smtp_crypto' => $this->config->item('smtp_crypto'),
+                'mailtype' => $this->config->item('mailtype'),
+                'charset' => $this->config->item('charset'),
+                'newline' => $this->config->item('newline'),
+                'wordwrap' => $this->config->item('wordwrap'),
+                'validate' => $this->config->item('validate')
+            ]);
+
+            // Set email details
+            $this->email->from(
+                $this->config->item('from_email'),
+                $this->config->item('from_name')
+            );
+            $this->email->to($vendor_email);
+            $this->email->subject('🔔 SPK Upload Notification - ' . $pr->pr_number);
+            $this->email->message($email_body);
+
+            // Send email
+            if ($this->email->send()) {
+                log_message('info', 'SPK upload notification sent to vendor: ' . $vendor_email . ' for PR: ' . $pr->pr_number);
+                return true;
+            } else {
+                log_message('error', 'Failed to send SPK upload notification email: ' . $this->email->print_debugger());
+                return false;
+            }
+
+        } catch (Exception $e) {
+            log_message('error', 'Error sending SPK upload notification email: ' . $e->getMessage());
+            return false;
+        }
     }
 }

@@ -302,27 +302,6 @@
                 </div>
             </div>
 
-            <!-- Urgent Action Items -->
-            <?php if (isset($urgent_actions) && !empty($urgent_actions)): ?>
-            <div class="card mb-4">
-                <div class="card-header bg-danger text-white">
-                    <h5 class="card-title mb-0"><i class="fas fa-exclamation-triangle"></i> Urgent Actions Required</h5>
-                </div>
-                <div class="card-body">
-                    <?php foreach ($urgent_actions as $action): ?>
-                        <div class="alert alert-warning d-flex justify-content-between align-items-center">
-                            <div>
-                                <strong><?= $action['count'] ?></strong> <?= $action['title'] ?>
-                                <br><small class="text-muted"><?= $action['description'] ?></small>
-                            </div>
-                            <a href="<?= base_url($action['url']) ?>" class="btn btn-warning btn-sm">
-                                Action <i class="fas fa-arrow-right"></i>
-                            </a>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-            <?php endif; ?>
 
             <!-- Deadline Monitoring -->
             <?php if (isset($deadline_alerts) && !empty($deadline_alerts)): ?>

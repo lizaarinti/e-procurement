@@ -543,23 +543,25 @@ class M_negotiation extends CI_Model
             vq.total_price as original_price,
             (
                 SELECT nr.revised_total_price 
-                FROM tender_negotiation_response nr
-                WHERE nr.id_negotiation = tnp.id_negotiation 
-                AND nr.id_vendor = tnp.id_vendor
+                FROM negotiation_responses nr
+                JOIN negotiation_rounds nrd ON nrd.id_round = nr.id_round
+                WHERE nrd.id_negotiation = tnp.id_negotiation 
+                AND nr.id_participant = tnp.id_participant
                 ORDER BY nr.created_at DESC 
                 LIMIT 1
             ) as final_price,
             (
                 SELECT COUNT(*) 
-                FROM tender_negotiation_response nr2
-                WHERE nr2.id_negotiation = tnp.id_negotiation 
-                AND nr2.id_vendor = tnp.id_vendor
+                FROM negotiation_responses nr2
+                JOIN negotiation_rounds nrd2 ON nrd2.id_round = nr2.id_round
+                WHERE nrd2.id_negotiation = tnp.id_negotiation 
+                AND nr2.id_participant = tnp.id_participant
             ) as total_responses
         ');
-        $this->db->from('tender_negotiation_participant tnp');
+        $this->db->from('negotiation_participants tnp');
         $this->db->join('vendor v', 'v.id_vendor = tnp.id_vendor');
         $this->db->join('vendor_quotation vq', 'vq.id_vendor = tnp.id_vendor AND vq.id_tender = (
-            SELECT id_tender FROM tender_negotiation WHERE id_negotiation = tnp.id_negotiation
+            SELECT id_tender FROM tender_negotiations WHERE id_negotiation = tnp.id_negotiation
         )', 'left');
         $this->db->where('tnp.id_negotiation', $id_negotiation);
         $this->db->where('tnp.participation_status', 'accepted');

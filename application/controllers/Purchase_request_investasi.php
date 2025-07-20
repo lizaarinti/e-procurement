@@ -34,7 +34,7 @@ class Purchase_request_investasi extends CI_Controller
             'Pengaju'  => ['Aksi', 'Status', 'Detail', 'PR Number', 'Jenis Pengadaan', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Jumlah Unit', 'Wilayah Operasi', 'File FSNBD'],
             'CPI'      => ['Aksi', 'Status', 'Detail', 'PR Number', 'Jenis Pengadaan', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Jumlah Unit', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
             'VP'       => ['TTD VP Finance', 'TTD VP Business Development Marketing', 'Detail', 'PR Number', 'Jenis Pengadaan', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Jumlah Unit', 'Wilayah Operasi', 'File FSNBD', 'ID Keekonomian', 'NPV', 'IRR', 'PP', 'PI', 'File FS', 'File PR', 'File Spesifikasi', 'File Tambahan'],
-            'Direktur' => ['Aksi', 'Review', 'Detail', 'PR Number', 'Jenis Pengadaan', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Jumlah Unit', 'Wilayah Operasi', 'File FSNBD'],
+            'Direktur' => ['Aksi', 'TTD FSNBD', 'TTD TOR', 'Detail', 'PR Number', 'Jenis Pengadaan', 'Perusahaan', 'Investasi', 'Klasifikasi', 'Sifat', 'Nilai Investasi', 'Jumlah Unit', 'Wilayah Operasi', 'File FSNBD'],
         ];
 
         if (isset($role_columns[$role])) {
@@ -65,7 +65,8 @@ class Purchase_request_investasi extends CI_Controller
             }
 
             $actions = '';
-            $review  = '';
+            $ttd_fsnbd = '';
+            $ttd_tor = '';
             if (in_array($role, ['Admin', 'Pengaju'])) {
                 $btnUpdate = '<button type="button" class="btn-xs btn-primary" %s onclick="update_investasi(\'' . $id_encrypted . '\')"><i class="fas fa-edit"></i> Update </button>';
                 $btnDelete = '<button type="button" class="btn-xs btn-danger" %s onclick="deletedatainvestasi(\'' . $id_encrypted . '\')"><i class="fas fa-trash"></i> Delete </button>';
@@ -121,13 +122,23 @@ class Purchase_request_investasi extends CI_Controller
                     'id_pengajuan_pembelian_investasi' => $item->id_pengajuan_pembelian_investasi,
                 ])->result();
                 
-                $ttd_direktur_done = false;
+                $ttd_direktur_excel_done = false;
+                $ttd_direktur_pdf_done = false;
                 $ttd_vp_finance_done = false;
                 $ttd_vp_business_done = false;
                 
+                // Check if PDF is signed by looking for signed TOR documents
+                if ($item->jenis_pengadaan === 'jasa_konsultasi' && !empty($item->dokumen_tor_konsultasi_signed)) {
+                    $ttd_direktur_pdf_done = true;
+                } elseif (($item->jenis_pengadaan === 'jasa_konstruksi' || $item->jenis_pengadaan === 'jasa_kontruksi') && !empty($item->dokumen_tor_konstruksi_signed)) {
+                    $ttd_direktur_pdf_done = true;
+                }
+                
+                // Check signature records for Excel (FSNBD) signatures
                 foreach ($dataTtd as $key) {
                     if ($key->sig_by === 'direktur') {
-                        $ttd_direktur_done = true;
+                        // Any direktur signature in this table indicates Excel signature was done
+                        $ttd_direktur_excel_done = true;
                     } elseif ($key->sig_by === 'vp_finance') {
                         $ttd_vp_finance_done = true;
                     } elseif ($key->sig_by === 'vp_business_development_marketing') {
@@ -135,16 +146,22 @@ class Purchase_request_investasi extends CI_Controller
                     }
                 }
 
-                if ($ttd_direktur_done) {
-                    $review = '<button class="btn-xs btn-success" disabled>Sudah di Review</button>';
+                // TTD FSNBD (Excel) button
+                if ($ttd_direktur_excel_done) {
+                    $ttd_fsnbd = '<button class="btn-xs btn-success" disabled>Sudah TTD</button>';
                 } else {
-                    $review = '<a href="javascript:void(0)" onclick="show_signature_form(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\', \'direktur\', \'excel\')" title="Review" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-users"></i>Review</a>';
+                    $ttd_fsnbd = '<a href="javascript:void(0)" onclick="show_signature_form(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\', \'direktur\', \'excel\')" title="TTD FSNBD" class="btn-xs btn-info waves-effect waves-light"><i class="fas fa-file-excel"></i>TTD FSNBD</a>';
                 }
                 
-                // Add TTD PDF button for non-barang procurement types
-                $ttdPdfButton = '';
+                // TTD TOR (PDF) button - only for non-barang procurement types
                 if ($item->jenis_pengadaan !== 'barang') {
-                    $ttdPdfButton = ' <a href="javascript:void(0)" onclick="show_signature_form(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\', \'direktur\', \'pdf\')" title="TTD PDF" class="btn-xs btn-warning waves-effect waves-light"><i class="fas fa-file-pdf"></i>TTD PDF</a>';
+                    if ($ttd_direktur_pdf_done) {
+                        $ttd_tor = '<button class="btn-xs btn-success" disabled>Sudah TTD</button>';
+                    } else {
+                        $ttd_tor = '<a href="javascript:void(0)" onclick="show_signature_form(\'' . encrypt_url($item->id_pengajuan_pembelian_investasi) . '\', \'direktur\', \'pdf\')" title="TTD TOR" class="btn-xs btn-warning waves-effect waves-light"><i class="fas fa-file-pdf"></i>TTD TOR</a>';
+                    }
+                } else {
+                    $ttd_tor = '<span class="text-muted">-</span>'; // Not applicable for 'barang'
                 }
 
                 // Validasi TTD sebelum approve - pastikan semua VP sudah TTD
@@ -185,8 +202,12 @@ class Purchase_request_investasi extends CI_Controller
                 $row[] = $actions;
             }
 
-            if (in_array('Review', $columns)) {
-                $row[] = $review . ($role === 'Direktur' ? $ttdPdfButton : '');
+            if (in_array('TTD FSNBD', $columns)) {
+                $row[] = $ttd_fsnbd;
+            }
+
+            if (in_array('TTD TOR', $columns)) {
+                $row[] = $ttd_tor;
             }
 
             if (in_array('Status', $columns)) {

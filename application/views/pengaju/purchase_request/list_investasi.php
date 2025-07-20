@@ -261,8 +261,8 @@
                         targets: 0,
                         orderable: false
                     }, {
-                        // Center align action columns (Aksi, TTD, Detail, Generate Tender, Review)
-                        targets: [1, 2, 3], 
+                        // Center align action columns (Aksi, TTD FSNBD, TTD TOR, Detail, Generate Tender)
+                        targets: [1, 2, 3, 4], 
                         className: "text-center"
                     }]
                 });

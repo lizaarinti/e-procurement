@@ -318,6 +318,16 @@ class Vendor_quotation extends CI_Controller
             $pr_data = $this->M_tender->get_pr_by_id($quotation->id_pr);
         }
 
+        // Get service phases for consultation and construction services
+        $service_phases = [];
+        if ($tender && in_array($tender->jenis_pengadaan, ['jasa_konsultasi', 'jasa_konstruksi', 'jasa_kontruksi'])) {
+            $this->db->select('*');
+            $this->db->from('vendor_quotation_services');
+            $this->db->where('id_quotation', $id_quotation);
+            $this->db->order_by('phase_order', 'ASC');
+            $service_phases = $this->db->get()->result();
+        }
+
         $this->data['title'] = 'Detail Quotation - ' . ($tender->tender_number ?: 'N/A');
         $this->data['app'] = $this->App->aplikasi();
         $this->data['m'] = 'Quotation';
@@ -327,6 +337,7 @@ class Vendor_quotation extends CI_Controller
         $this->data['quotation'] = $quotation;
         $this->data['quotation_items'] = $quotation_items;
         $this->data['pr_data'] = $pr_data;
+        $this->data['service_phases'] = $service_phases;
 
         $this->template->load('templates/master', 'vendor/quotation/detail_quotation', $this->data);
     }
