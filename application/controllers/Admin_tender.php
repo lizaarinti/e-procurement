@@ -226,11 +226,18 @@ class Admin_tender extends CI_Controller
      */
     public function detail($id_tender)
     {
+        // Validate tender ID
+        if (empty($id_tender) || $id_tender == 0) {
+            $this->session->set_flashdata('error', 'ID Tender tidak valid');
+            redirect('admin_tender');
+        }
+
         // Get basic tender info
         $tender = $this->M_tender->get_by_id($id_tender);
 
         if (!$tender) {
-            show_404();
+            $this->session->set_flashdata('error', 'Tender tidak ditemukan');
+            redirect('admin_tender');
         }
 
         $data['title'] = 'Detail Tender - ' . $tender->tender_number;
@@ -273,6 +280,47 @@ class Admin_tender extends CI_Controller
             $data['tender_documents'] = $this->M_tender->get_tender_documents($id_tender);
         } catch (Exception $e) {
             $data['tender_documents'] = array();
+        }
+
+        // Get PR data for jasa konsultasi/konstruksi details
+        $data['pr_data'] = null;
+        
+        if (!empty($tender->id_pengajuan_pembelian_non_investasi)) {
+            // Load PR Non-Investasi data directly
+            $this->load->model('M_pengajuan_pembelian_non_investasi');
+            $data['pr_data'] = $this->M_pengajuan_pembelian_non_investasi->get_by_id($tender->id_pengajuan_pembelian_non_investasi);
+        } elseif (!empty($tender->id_pengajuan_pembelian_investasi)) {
+            // For PR Investasi, need to check if we have pr_keekonomian first
+            if (isset($data['pr_keekonomian']) && !empty($data['pr_keekonomian']->id_pengajuan_pembelian_non_investasi)) {
+                $this->load->model('M_pengajuan_pembelian_non_investasi');
+                $data['pr_data'] = $this->M_pengajuan_pembelian_non_investasi->get_by_id($data['pr_keekonomian']->id_pengajuan_pembelian_non_investasi);
+            } else {
+                // If we don't have pr_keekonomian yet, we need to get it first
+                $pr_keekonomian = $this->M_tender->get_pr_keekonomian_by_investasi_id($tender->id_pengajuan_pembelian_investasi);
+                if ($pr_keekonomian && !empty($pr_keekonomian->id_pengajuan_pembelian_non_investasi)) {
+                    $this->load->model('M_pengajuan_pembelian_non_investasi');
+                    $data['pr_data'] = $this->M_pengajuan_pembelian_non_investasi->get_by_id($pr_keekonomian->id_pengajuan_pembelian_non_investasi);
+                }
+            }
+            
+            // If still no pr_data, try to get PR Investasi data directly for jasa konsultasi and jasa konstruksi fields
+            if (!$data['pr_data'] && isset($tender->jenis_pengadaan) && 
+                ($tender->jenis_pengadaan === 'jasa_konsultasi' || 
+                 $tender->jenis_pengadaan === 'jasa_konstruksi' || 
+                 $tender->jenis_pengadaan === 'jasa_kontruksi')) {
+                $this->load->model('M_pengajuan_pembelian_investasi');
+                $pr_investasi = $this->M_pengajuan_pembelian_investasi->get_by_id($tender->id_pengajuan_pembelian_investasi);
+                if ($pr_investasi) {
+                    $data['pr_data'] = $pr_investasi;
+                }
+            }
+        }
+
+        // Debug logging
+        log_message('debug', 'Tender detail: tender_id=' . $id_tender . ', jenis_pengadaan=' . ($tender->jenis_pengadaan ?? 'null'));
+        log_message('debug', 'PR data loaded: ' . ($data['pr_data'] ? 'Yes' : 'No'));
+        if ($data['pr_data']) {
+            log_message('debug', 'PR data fields: nama_pekerjaan_konsultasi=' . ($data['pr_data']->nama_pekerjaan_konsultasi ?? 'null'));
         }
 
         // Get keekonomian data if tender from PR Investasi

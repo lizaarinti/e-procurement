@@ -330,7 +330,8 @@ class M_pegawai extends CI_Model
                     'id_pegawai'        => $data->id_pegawai,
                     'nik'               => $data->nik,
                     'nama'              => $data->nama,
-                    'email'              => $data->email,
+                    'email'             => $data->email,
+                    'fungsi'            => $data->fungsi
                 );
             }
         }

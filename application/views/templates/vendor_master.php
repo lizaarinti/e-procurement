@@ -23,24 +23,14 @@
                     </a>
                     <div class="dropdown-menu dropdown-menu-right profile-dropdown">
                         <div class="dropdown-header noti-title">
-                            <h6 class="text-overflow m-0">Selamat Datang Vendor!</h6>
-                        </div>
-
-                        <a href="<?php echo base_url() ?>vendor_tender/profile" class="dropdown-item notify-item">
-                            <i class="fe-user"></i>
-                            <strong><?php 
-                                if (strlen($this->App->aplikasi()['nama']) > 14) {
-                                    echo "******";
+                            <h6 class="text-overflow m-0"><?php 
+                                if (strlen($this->App->aplikasi()['nama']) > 20) {
+                                    echo substr($this->App->aplikasi()['nama'], 0, 20) . "...";
                                 } else {
                                     echo $this->App->aplikasi()['nama'];
                                 } 
-                            ?></strong>
-                        </a>
-
-                        <a href="<?php echo base_url() ?>vendor_tender/profile" class="dropdown-item notify-item">
-                            <i class="fe-settings"></i>
-                            <span>Profile Settings</span>
-                        </a>
+                            ?></h6>
+                        </div>
 
                         <div class="dropdown-divider"></div>
 

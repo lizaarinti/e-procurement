@@ -133,7 +133,7 @@
         </div>
         
         <div class="footer">
-            <p><strong>Bank Tabungan Mandiri</strong><br>
+            <p><strong>Bakti Timah Medika</strong><br>
             Jl. Surya Sumantri No. 61, Bandung<br>
             Telepon: (022) 2789-0000 | Website: www.btm.com</p>
             <p style="font-size: 10px; color: #999;">

@@ -19,6 +19,16 @@ $route['vendor_po/acknowledge/(:num)'] = 'vendor_po/acknowledge/$1';
 $route['vendor_po/update_delivery/(:num)'] = 'vendor_po/update_delivery/$1';
 $route['vendor_po/upload_document/(:num)'] = 'vendor_po/upload_document/$1';
 
+// Vendor SPK routes
+$route['vendor_spk'] = 'vendor/spk';
+$route['vendor/spk'] = 'vendor/spk';
+$route['vendor/download_spk/(:any)'] = 'vendor/download_spk/$1';
+
+// Vendors SPK routes (new structure)
+$route['vendors/spk'] = 'vendor/spk';
+$route['vendors/download_spk/(:any)'] = 'vendor/download_spk/$1';
+$route['vendors/get_all_spk'] = 'vendor/get_all_spk';
+
 // Daftar Vendor routes
 $route['daftar_vendor'] = 'daftar_vendor/index';
 $route['daftar_vendor/ajax_list'] = 'daftar_vendor/ajax_list';

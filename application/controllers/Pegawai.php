@@ -15,7 +15,7 @@ class Pegawai extends CI_Controller
     public function __construct()
     {
         parent::__construct();
-        // is_logged_in();
+        is_logged_in();
         $this->load->library('upload');
         $this->load->model('M_pegawai', 'pegawai');
         $this->load->library('form_validation');

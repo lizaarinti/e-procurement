@@ -1,3 +1,189 @@
+<style>
+/* Signature Animation Styles */
+.signature-processing {
+    position: relative;
+    overflow: hidden;
+}
+
+.signature-processing::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    animation: signature-shimmer 1.5s infinite;
+}
+
+@keyframes signature-shimmer {
+    0% { left: -100%; }
+    100% { left: 100%; }
+}
+
+/* Pen writing animation */
+.pen-animation {
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 20px;
+    position: relative;
+}
+
+.pen-icon {
+    font-size: 30px;
+    color: #007bff;
+    position: absolute;
+    animation: pen-write 2s ease-in-out infinite;
+}
+
+@keyframes pen-write {
+    0%, 100% { 
+        transform: translate(0, 0) rotate(-45deg);
+    }
+    25% { 
+        transform: translate(10px, 10px) rotate(-40deg);
+    }
+    50% { 
+        transform: translate(20px, 5px) rotate(-50deg);
+    }
+    75% { 
+        transform: translate(30px, 15px) rotate(-45deg);
+    }
+}
+
+/* Paper line animation */
+.signature-line {
+    width: 100%;
+    height: 2px;
+    background: #dee2e6;
+    position: relative;
+    overflow: hidden;
+    margin-top: 10px;
+}
+
+.signature-line::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, #007bff, transparent);
+    animation: line-draw 3s ease-in-out infinite;
+}
+
+@keyframes line-draw {
+    0% { left: -100%; }
+    100% { left: 100%; }
+}
+
+/* Success stamp animation */
+.stamp-animation {
+    width: 100px;
+    height: 100px;
+    margin: 20px auto;
+    position: relative;
+    opacity: 0;
+    transform: scale(3) rotate(15deg);
+    animation: stamp-appear 0.5s ease-out forwards;
+}
+
+@keyframes stamp-appear {
+    0% {
+        opacity: 0;
+        transform: scale(3) rotate(15deg);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.2) rotate(-5deg);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+    }
+}
+
+/* Signature complete checkmark */
+.signature-checkmark {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto;
+}
+
+.signature-checkmark circle {
+    stroke-dasharray: 166;
+    stroke-dashoffset: 166;
+    stroke-width: 3;
+    stroke: #28a745;
+    fill: none;
+    animation: circle-draw 0.6s ease-in-out forwards;
+}
+
+.signature-checkmark path {
+    transform-origin: 50% 50%;
+    stroke-dasharray: 48;
+    stroke-dashoffset: 48;
+    stroke-width: 3;
+    stroke: #28a745;
+    fill: none;
+    animation: checkmark-draw 0.3s 0.6s ease-in-out forwards;
+}
+
+@keyframes circle-draw {
+    to { stroke-dashoffset: 0; }
+}
+
+@keyframes checkmark-draw {
+    to { stroke-dashoffset: 0; }
+}
+
+/* Enhanced button animation */
+.btn-signature-submit {
+    transition: all 0.3s ease;
+}
+
+.btn-signature-submit:disabled {
+    animation: button-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes button-pulse {
+    0%, 100% { 
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(0, 123, 255, 0.7);
+    }
+    50% { 
+        transform: scale(1.05);
+        box-shadow: 0 0 0 10px rgba(0, 123, 255, 0);
+    }
+}
+
+/* Additional animations for error and warning states */
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+    20%, 40%, 60%, 80% { transform: translateX(10px); }
+}
+
+@keyframes bounce {
+    0%, 100% { 
+        transform: translateY(0);
+    }
+    50% { 
+        transform: translateY(-20px);
+    }
+}
+
+/* Document animation */
+.document-animation {
+    animation: document-float 3s ease-in-out infinite;
+}
+
+@keyframes document-float {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-10px) rotate(2deg); }
+}
+</style>
+
 <script type="text/javascript">
     var $type;
     var save_method; //for save method string
@@ -74,6 +260,10 @@
                     columnDefs: [{
                         targets: 0,
                         orderable: false
+                    }, {
+                        // Center align action columns (Aksi, TTD FSNBD, TTD TOR, Detail, Generate Tender)
+                        targets: [1, 2, 3, 4], 
+                        className: "text-center"
                     }]
                 });
             }
@@ -193,7 +383,7 @@
                 console.log('PR Number field exists:', $('[name="pr_number"]').length);
                 console.log('Jenis Pengadaan field exists:', $('[name="jenis_pengadaan"]').length);
                 
-                $('[name="pr_number"]').val(data.pr_number);
+                $('[name="pr_number"]').val(data.pr_number).attr('readonly', true); // Keep readonly in edit mode
                 $('[name="jenis_pengadaan"]').val(data.jenis_pengadaan);
                 
                 // Debug: check if values are set
@@ -296,7 +486,47 @@
     function show_keekonomian_modal(id_encrypted) {
         $('[name="id_pengajuan_pembelian_investasi"]').val(id_encrypted);
         $('[name="id_pengajuan_pembelian_investasi_keekonomian"]').val(id_encrypted);
+        
+        // Auto-fill PR Number and Jenis Pengadaan
+        $.ajax({
+            url: base_url + "Purchase_request_investasi/get_pr_data",
+            type: "POST",
+            data: {
+                id_pengajuan_pembelian_investasi: id_encrypted
+            },
+            dataType: "json",
+            success: function(response) {
+                if (response.status) {
+                    // Auto-fill the PR Number field
+                    $('input[name="pr_number"]').val(response.data.pr_number);
+                    
+                    // Auto-fill the Jenis Pengadaan dropdown (display)
+                    $('#jenis_pengadaan_display').val(response.data.jenis_pengadaan);
+                    
+                    // Auto-fill the hidden field for form submission
+                    $('#jenis_pengadaan_hidden').val(response.data.jenis_pengadaan);
+                    
+                    // Hide/show Tambah Data Purchase Request section based on procurement type
+                    if (response.data.jenis_pengadaan === 'barang') {
+                        $('.barang-only-investasi').show();
+                    } else {
+                        $('.barang-only-investasi').hide();
+                    }
+                    
+                    console.log('PR data auto-filled:', response.data);
+                } else {
+                    console.log('Failed to get PR data:', response.message);
+                }
+            },
+            error: function(xhr, status, error) {
+                console.log('Error getting PR data:', error);
+            }
+        });
+
         $('#modal_form_keekonomian').modal('show');
+        
+        // Initialize validation when modal is shown
+        initKeekonomianValidation();
 
         // Destroy existing table jika ada
         if ($.fn.DataTable.isDataTable('#list_pr_investasi')) {
@@ -324,20 +554,97 @@
         });
     }
 
+    // Function untuk validasi real-time modal keekonomian
+    function initKeekonomianValidation() {
+        // Reset validation state saat modal dibuka
+        $('#submit_keekonomian_status').prop('disabled', true);
+        
+        // Array field yang wajib diisi
+        const requiredFields = [
+            { id: 'npv', label: 'NPV' },
+            { id: 'irr', label: 'IRR' },
+            { id: 'pp', label: 'PP' },
+            { id: 'pi', label: 'PI' },
+            { id: 'file_spesifikasi', label: 'File Spesifikasi', type: 'file' },
+            { id: 'file_additional', label: 'File Additional', type: 'file' }
+        ];
+        
+        // Function untuk check validasi
+        function validateKeekonomianForm() {
+            const missingFields = [];
+            let isValid = true;
+            
+            requiredFields.forEach(function(field) {
+                const element = $('#' + field.id);
+                let isEmpty = false;
+                
+                if (field.type === 'file') {
+                    // Untuk file input, check apakah ada file yang dipilih
+                    isEmpty = !element[0].files || element[0].files.length === 0;
+                } else {
+                    // Untuk text input
+                    isEmpty = !element.val() || element.val().trim() === '';
+                }
+                
+                if (isEmpty) {
+                    missingFields.push(field.label);
+                    isValid = false;
+                    element.removeClass('is-valid').addClass('is-invalid');
+                } else {
+                    element.removeClass('is-invalid').addClass('is-valid');
+                }
+            });
+            
+            // Update UI berdasarkan validasi
+            if (isValid) {
+                $('#submit_keekonomian_status').prop('disabled', false);
+            } else {
+                $('#submit_keekonomian_status').prop('disabled', true);
+            }
+            
+            return isValid;
+        }
+        
+        // Event listeners untuk real-time validation
+        requiredFields.forEach(function(field) {
+            const element = $('#' + field.id);
+            
+            if (field.type === 'file') {
+                // File input events
+                element.on('change', function() {
+                    validateKeekonomianForm();
+                    
+                    // Update file label
+                    const fileName = this.files && this.files.length > 0 ? this.files[0].name : 'Choose file...';
+                    $(this).next('.custom-file-label').text(fileName);
+                });
+            } else {
+                // Text input events
+                element.on('input keyup change', function() {
+                    validateKeekonomianForm();
+                });
+            }
+        });
+        
+        // Initial validation check
+        validateKeekonomianForm();
+    }
+
     // PERBAIKAN 3: Tambahkan event handler untuk cleanup saat modal ditutup
     $('#modal_form_keekonomian').on('hidden.bs.modal', function() {
         // Destroy DataTable saat modal ditutup untuk cleanup
         if ($.fn.DataTable.isDataTable('#list_pr_investasi')) {
             $('#list_pr_investasi').DataTable().destroy();
         }
+        
+        // Reset validation state dan cleanup
+        $('#form_keekonomian')[0].reset();
+        $('#form_keekonomian .form-control').removeClass('is-valid is-invalid');
+        $('#submit_keekonomian_status').prop('disabled', true);
+        $('.custom-file-label').text('Choose file...');
+        table_list_investasi = null; // Reset variabel
     });
 
-    $('#modal_form_keekonomian').on('hidden.bs.modal', function() {
-        if ($.fn.DataTable.isDataTable('#list_pr_investasi')) {
-            $('#list_pr_investasi').DataTable().destroy();
-            table_list_investasi = null; // Reset variabel
-        }
-    });
 
     function debug_table_status() {
         console.log('=== DEBUG TABLE STATUS ===');
@@ -428,9 +735,18 @@
         });
     }
 
-    function show_signature_form(id, type) {
+    function show_signature_form(id, type, target = 'excel') {
         $('#id_pengajuan_ttd').val(id);
         $('#signature_type').val(type);
+        $('#signature_target').val(target);
+        
+        // Update modal title based on signature target
+        if (target === 'pdf') {
+            $('#approvalModalLabel').text('Proses Tanda Tangan PDF');
+        } else {
+            $('#approvalModalLabel').text('Proses Tanda Tangan Excel');
+        }
+        
         $('#modal_signature').modal('show');
     }
 
@@ -484,7 +800,17 @@
     function submit_signature_form() {
         const formId = '#form_signature';
         const formData = new FormData($(formId)[0]);
-        $('#submit_signature_form').text('saving...').attr('disabled', true);
+        const signatureType = $('#signature_target').val();
+        const buttonText = signatureType === 'pdf' ? 'Menandatangani PDF...' : 'Menandatangani Excel...';
+        
+        // Add animation classes and disable button
+        $('#submit_signature_form')
+            .html('<i class="fas fa-pen-fancy fa-spin"></i> ' + buttonText)
+            .attr('disabled', true)
+            .addClass('signature-processing btn-signature-submit');
+        
+        // Disable all form inputs
+        $('#modal_signature input, #modal_signature textarea, #modal_signature button').prop('disabled', true);
 
         // cek apakah canvas kosong
         const canvas = document.getElementById('canvasTtd');
@@ -492,6 +818,61 @@
             const canvasImage = canvas.toDataURL();
             formData.append("ttd_canvas", canvasImage);
         }
+
+        // Show processing animation
+        Swal.fire({
+            title: 'Proses Tanda Tangan',
+            html: `
+                <div class="text-center">
+                    <div class="pen-animation">
+                        <i class="fas fa-pen-nib pen-icon"></i>
+                    </div>
+                    <h5 class="mb-3">Sedang memproses tanda tangan digital...</h5>
+                    <div class="signature-line"></div>
+                    <div class="progress mt-3" style="height: 25px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" 
+                             role="progressbar" style="width: 0%;" id="signature-progress">
+                            <span class="progress-text">0%</span>
+                        </div>
+                    </div>
+                    <p class="mt-3 text-muted" id="signature-status">Mempersiapkan dokumen...</p>
+                </div>
+            `,
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showConfirmButton: false,
+            didOpen: () => {
+                // Animate progress with status updates
+                let progress = 0;
+                const statusMessages = [
+                    'Mempersiapkan dokumen...',
+                    'Mengenkripsi tanda tangan...',
+                    'Menerapkan tanda tangan digital...',
+                    'Memverifikasi keaslian...',
+                    'Menyimpan dokumen...'
+                ];
+                let messageIndex = 0;
+                
+                const progressInterval = setInterval(() => {
+                    progress += Math.random() * 20;
+                    if (progress > 90) progress = 90;
+                    
+                    $('#signature-progress').css('width', progress + '%');
+                    $('.progress-text').text(Math.round(progress) + '%');
+                    
+                    // Update status message
+                    if (progress > messageIndex * 20 && messageIndex < statusMessages.length) {
+                        $('#signature-status').fadeOut(200, function() {
+                            $(this).text(statusMessages[messageIndex]).fadeIn(200);
+                        });
+                        messageIndex++;
+                    }
+                }, 800);
+
+                // Store interval ID to clear later
+                Swal.getPopup().progressInterval = progressInterval;
+            }
+        });
 
         $.ajax({
             url: base_url + "Purchase_request_investasi/submit_tanda_tangan",
@@ -502,45 +883,129 @@
             dataType: "JSON",
             timeout: 60000, // Tambahkan timeout 60 detik
             success: function(data) {
-                if (data.status) {
-                    // Reset form
-                    $("#id_pengajuan_ttd").val(null);
-                    $("#signature_type").val(null);
-                    $("#inputTtdTeks").val(null);
-                    $("#previewTeks").text(null);
+                // Clear progress interval
+                if (Swal.getPopup() && Swal.getPopup().progressInterval) {
+                    clearInterval(Swal.getPopup().progressInterval);
+                }
 
-                    // Clear canvas
-                    let canvas = document.getElementById("canvasTtd");
-                    let ctx = canvas.getContext("2d");
-                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                // Complete progress bar
+                $('#signature-progress').css('width', '100%');
+                $('.progress-text').text('100%');
+                $('#signature-status').text('Selesai!');
 
-                    // Reset file input
-                    $("#file_tanda_tangan").val(null);
-                    $("#file_tanda_tangan_name").html('Choose file...');
+                setTimeout(() => {
+                    if (data.status) {
+                        // Reset form
+                        $("#id_pengajuan_ttd").val(null);
+                        $("#signature_type").val(null);
+                        $("#inputTtdTeks").val(null);
+                        $("#previewTeks").text(null);
 
-                    $('#modal_signature').modal('hide');
-                    $('#submit_signature_form').text('Submit').attr('disabled', false);
+                        // Clear canvas
+                        let canvas = document.getElementById("canvasTtd");
+                        let ctx = canvas.getContext("2d");
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Berhasil!',
-                        text: data.message || "Berhasil Tanda Tangan",
-                        showConfirmButton: false,
-                        timer: 2000
-                    }).then(() => {
-                        reload_table();
-                    });
+                        // Reset file input
+                        $("#file_tanda_tangan").val(null);
+                        $("#file_tanda_tangan_name").html('Choose file...');
+
+                        $('#modal_signature').modal('hide');
+                        
+                        // Re-enable form elements
+                        $('#submit_signature_form')
+                            .html('Submit')
+                            .attr('disabled', false)
+                            .removeClass('signature-processing');
+                        $('#modal_signature input, #modal_signature textarea, #modal_signature button').prop('disabled', false);
+
+                        // Enhanced success message with details
+                        let successMessage = data.message || "Berhasil Tanda Tangan";
+                        let detailInfo = '';
+                        
+                        if (data.details) {
+                            if (data.details.tor_required && data.details.tor_signature) {
+                                detailInfo = '<br><small>✅ Excel signature: Berhasil<br>✅ TOR PDF signature: Berhasil</small>';
+                            } else if (data.details.excel_signature && !data.details.tor_required) {
+                                detailInfo = '<br><small>✅ Excel signature: Berhasil</small>';
+                            }
+                        }
+
+                        // Show success animation
+                        Swal.fire({
+                            html: `
+                                <div class="text-center">
+                                    <div class="stamp-animation">
+                                        <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPGNpcmNsZSBjeD0iNTAiIGN5PSI1MCIgcj0iNDUiIHN0cm9rZT0iIzI4YTc0NSIgc3Ryb2tlLXdpZHRoPSI0IiBmaWxsPSJub25lIi8+CiAgPHBhdGggZD0iTTMwIDUwTDQ1IDY1TDcwIDM1IiBzdHJva2U9IiMyOGE3NDUiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHRleHQgeD0iNTAiIHk9Ijg1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiMyOGE3NDUiPkFQUFJPVkVEPC90ZXh0Pgo8L3N2Zz4=" 
+                                            alt="Approved" style="width: 100px; height: 100px;">
+                                    </div>
+                                    <h3 class="mt-3">Tanda Tangan Berhasil!</h3>
+                                    <p class="mb-0">${successMessage}</p>
+                                    ${detailInfo}
+                                </div>
+                            `,
+                            showConfirmButton: true,
+                            confirmButtonText: 'OK',
+                            confirmButtonColor: '#28a745',
+                            timer: 4000,
+                            timerProgressBar: true,
+                            didOpen: () => {
+                                // Add confetti effect
+                                if (typeof confetti === 'function') {
+                                    confetti({
+                                        particleCount: 100,
+                                        spread: 70,
+                                        origin: { y: 0.6 }
+                                    });
+                                }
+                            }
+                        }).then(() => {
+                            reload_table();
+                        });
                 } else {
-                    // Handle error dari server
+                    // Enhanced error handling with details
+                    let errorMessage = data.message || 'Terjadi kesalahan saat menyimpan data.';
+                    let errorDetails = '';
+                    
+                    if (data.details) {
+                        if (data.details.excel_signature === true && data.details.tor_signature === false) {
+                            errorDetails = '<br><small>✅ Excel signature: Berhasil<br>❌ TOR PDF signature: Gagal<br>🔄 Action: Signature dibatalkan</small>';
+                        } else if (data.details.excel_signature === false) {
+                            errorDetails = '<br><small>❌ Excel signature: Gagal</small>';
+                        }
+                    }
+                    
                     Swal.fire({
                         icon: 'error',
                         title: 'Gagal!',
-                        text: data.message || 'Terjadi kesalahan saat menyimpan data.'
+                        html: `
+                            <div class="text-center">
+                                <div style="font-size: 60px; color: #dc3545; margin-bottom: 20px;">
+                                    <i class="fas fa-times-circle" style="animation: shake 0.5s ease-in-out;"></i>
+                                </div>
+                                <p>${errorMessage}</p>
+                                ${errorDetails}
+                            </div>
+                        `,
+                        confirmButtonText: 'Coba Lagi',
+                        confirmButtonColor: '#dc3545'
                     });
-                    $('#submit_signature_form').text('Submit').attr('disabled', false);
+                    
+                    // Re-enable form elements
+                    $('#submit_signature_form')
+                        .html('Submit')
+                        .attr('disabled', false)
+                        .removeClass('signature-processing');
+                    $('#modal_signature input, #modal_signature textarea, #modal_signature button').prop('disabled', false);
                 }
+                }, 1000);
             },
             error: function(xhr, status, error) {
+                // Clear progress interval
+                if (Swal.getPopup() && Swal.getPopup().progressInterval) {
+                    clearInterval(Swal.getPopup().progressInterval);
+                }
+
                 console.log('AJAX Error Details:', {
                     status: xhr.status,
                     statusText: xhr.statusText,
@@ -560,31 +1025,54 @@
                 }
 
                 Swal.fire({
-                    icon: 'warning',
-                    title: 'Peringatan',
-                    text: errorMessage,
+                    html: `
+                        <div class="text-center">
+                            <div style="font-size: 60px; color: #ffc107; margin-bottom: 20px;">
+                                <i class="fas fa-exclamation-triangle" style="animation: bounce 1s infinite;"></i>
+                            </div>
+                            <h4>Koneksi Bermasalah</h4>
+                            <p>${errorMessage}</p>
+                        </div>
+                    `,
                     confirmButtonText: 'OK',
+                    confirmButtonColor: '#ffc107',
                     showCancelButton: true,
-                    cancelButtonText: 'Refresh Halaman'
+                    cancelButtonText: 'Refresh Halaman',
+                    cancelButtonColor: '#6c757d'
                 }).then((result) => {
                     if (!result.isConfirmed) {
                         location.reload();
                     }
                 });
 
-                $('#submit_signature_form').text('Submit').attr('disabled', false);
+                // Re-enable form elements
+                $('#submit_signature_form')
+                    .html('Submit')
+                    .attr('disabled', false)
+                    .removeClass('signature-processing');
+                $('#modal_signature input, #modal_signature textarea, #modal_signature button').prop('disabled', false);
             }
         });
     }
 
+    var isLoadingDetail = false;
+    
     function show_detail_investasi(id_encrypted) {
+        if (isLoadingDetail) {
+            return;
+        }
+        
+        isLoadingDetail = true;
         $('#modal_detail_investasi').modal('show');
-        $.ajax({
-            url: '<?php echo base_url("purchase_request_investasi/get_by_id/") ?>' + id_encrypted,
-            type: 'GET',
-            dataType: 'json',
-            success: function(data) {
-                console.log(data);
+        
+        // Wait a bit for modal to fully load
+        setTimeout(function() {
+            $.ajax({
+                url: '<?php echo base_url("purchase_request_investasi/get_by_id/") ?>' + id_encrypted,
+                type: 'GET',
+                dataType: 'json',
+                cache: false, // Prevent caching
+                success: function(data) {
 
                 $('#detail_pr_numbers').text(data.pr_number);
                 $('#detail_document_date').text(data.document_date);
@@ -651,24 +1139,33 @@
                 $('#non_investasi_jabatan_pemohon').text(data.non_investasi_jabatan_pemohon);
                 $('#non_investasi_jabatan_penyetuju').text(data.non_investasi_jabatan_penyetuju);
 
-                $('#table_non_investasi_items tbody').empty();
-                if (data.items && data.items.length > 0) {
-                    data.items.forEach(function(item) {
-                        $('#table_detail_investasi_items tbody').append(`
-                            <tr>
-                                <td>${item.item || '-'}</td>
-                                <td>${item.material_number || '-'}</td>
-                                <td>${item.description || '-'}</td>
-                                <td>${item.qty || 0}</td>
-                                <td>${item.unit || 0}</td>
-                                <td>${item.price || '-'}</td>
-                                <td>${item.currency || '-'}</td>
-                                <td>${item.note || '-'}</td>
-                            </tr>
-                        `);
-                    });
+                // Handle item table display based on procurement type
+                $('#table_detail_investasi_items tbody').empty();
+                
+                // Only show items table for "barang" procurement type
+                if (data.jenis_pengadaan === 'barang') {
+                    $('#table_detail_investasi_items').closest('table').show(); // Show the table
+                    if (data.items && data.items.length > 0) {
+                        data.items.forEach(function(item) {
+                            $('#table_detail_investasi_items tbody').append(`
+                                <tr>
+                                    <td>${item.item || '-'}</td>
+                                    <td>${item.material_number || '-'}</td>
+                                    <td>${item.description || '-'}</td>
+                                    <td>${item.qty || 0}</td>
+                                    <td>${item.unit || 0}</td>
+                                    <td>${item.price || '-'}</td>
+                                    <td>${item.currency || '-'}</td>
+                                    <td>${item.note || '-'}</td>
+                                </tr>
+                            `);
+                        });
+                    } else {
+                        $('#table_detail_investasi_items tbody').append('<tr><td colspan="8" class="text-center">Tidak ada item</td></tr>');
+                    }
                 } else {
-                    $('#table_detail_investasi_items tbody').append('<tr><td colspan="5" class="text-center">Tidak ada item</td></tr>');
+                    // Hide items table for consulting and construction services
+                    $('#table_detail_investasi_items').closest('table').hide();
                 }
 
                 $('#detail_investasi_rekanan').empty();
@@ -685,11 +1182,190 @@
                         <li class="list-group-item text-muted text-center">Tidak ada rekanan</li>
                     `);
                 }
+
+                // Show procurement type specific details
+                $('#detail_procurement_specific').empty();
+                console.log('Jenis pengadaan:', data.jenis_pengadaan);
+                if (data.jenis_pengadaan === 'jasa_konsultasi') {
+                    var consultationHtml = `
+                            <div class="card border-info">
+                                <div class="card-header bg-info text-white">
+                                    <h6 class="mb-0">Detail Jasa Konsultasi</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <strong>Nama Pekerjaan:</strong><br>
+                                            <span class="text-muted">${data.nama_pekerjaan_konsultasi || '-'}</span>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <strong>Lokasi:</strong><br>
+                                            <span class="text-muted">${data.lokasi_konsultasi || '-'}</span>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-2">
+                                        <div class="col-md-12">
+                                            <strong>Lingkup Pekerjaan:</strong><br>
+                                            <span class="text-muted">${data.lingkup_pekerjaan_konsultasi || '-'}</span>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-2">
+                                        <div class="col-md-6">
+                                            <strong>Estimasi Biaya:</strong><br>
+                                            <span class="text-muted">Rp ${data.estimasi_biaya_konsultasi ? parseInt(data.estimasi_biaya_konsultasi).toLocaleString('id-ID') : '-'}</span>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <strong>Durasi:</strong><br>
+                                            <span class="text-muted">${data.durasi_konsultasi || '-'} ${data.satuan_durasi_konsultasi || 'hari'}</span>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-2">
+                                        <div class="col-md-12">
+                                            <strong>Justifikasi Kebutuhan:</strong><br>
+                                            <span class="text-muted">${data.justifikasi_kebutuhan_konsultasi || '-'}</span>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-2">
+                                        <div class="col-md-6">
+                                            <strong>Dokumen TOR:</strong><br>
+                                            ${data.dokumen_tor_konsultasi ? 
+                                                `<a href="${base_url}uploads/procurement/${data.dokumen_tor_konsultasi}" target="_blank" class="btn btn-sm btn-primary">
+                                                    <i class="fe-download"></i> Download TOR
+                                                </a>` : 
+                                                '<span class="text-muted">Tidak ada file</span>'
+                                            }
+                                            ${data.dokumen_tor_konsultasi_signed ? 
+                                                `<br><span class="badge badge-success mt-1">
+                                                    <i class="fe-check-circle"></i> Dokumen sudah ditandatangani
+                                                </span>
+                                                <br><a href="${base_url}uploads/procurement/${data.dokumen_tor_konsultasi_signed}" target="_blank" class="btn btn-sm btn-success mt-1">
+                                                    <i class="fe-download"></i> Download TOR Signed
+                                                </a>` : 
+                                                (data.dokumen_tor_konsultasi ? '<br><span class="badge badge-warning mt-1"><i class="fe-clock"></i> Belum ditandatangani</span>' : '')
+                                            }
+                                            ${data.tor_signature_date ? 
+                                                `<br><small class="text-muted">Ditandatangani: ${data.tor_signature_date}</small>` : 
+                                                ''
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        $('#detail_procurement_specific').html(consultationHtml);
+                        $('#detail_procurement_specific').show().css({
+                            'display': 'block !important',
+                            'visibility': 'visible',
+                            'opacity': '1',
+                            'position': 'static',
+                            'width': 'auto',
+                            'height': 'auto'
+                        });
+                        
+                        // Also ensure parent elements are visible
+                        $('#detail_procurement_specific').parents().show();
+                        
+                        // Scroll to the element
+                        $('#detail_procurement_specific')[0].scrollIntoView({behavior: 'smooth'});
+                } else if (data.jenis_pengadaan === 'jasa_konstruksi' || data.jenis_pengadaan === 'jasa_kontruksi') {
+                    console.log('Menampilkan detail jasa konstruksi');
+                    console.log('Data konstruksi:', {
+                        nama_pekerjaan: data.nama_pekerjaan_konstruksi,
+                        lokasi: data.lokasi_konstruksi,
+                        dokumen_tor: data.dokumen_tor_konstruksi
+                    });
+                    $('#detail_procurement_specific').html(`
+                        <div class="card border-warning">
+                            <div class="card-header bg-warning text-dark">
+                                <h6 class="mb-0">Detail Jasa Konstruksi</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <strong>Nama Pekerjaan:</strong><br>
+                                        <span class="text-muted">${data.nama_pekerjaan_konstruksi || '-'}</span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <strong>Lokasi:</strong><br>
+                                        <span class="text-muted">${data.lokasi_konstruksi || '-'}</span>
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-md-12">
+                                        <strong>Lingkup Pekerjaan:</strong><br>
+                                        <span class="text-muted">${data.lingkup_pekerjaan_konstruksi || '-'}</span>
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-md-6">
+                                        <strong>Estimasi Biaya:</strong><br>
+                                        <span class="text-muted">Rp ${data.estimasi_biaya_konstruksi ? parseInt(data.estimasi_biaya_konstruksi).toLocaleString('id-ID') : '-'}</span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <strong>Durasi:</strong><br>
+                                        <span class="text-muted">${data.durasi_konstruksi || '-'} ${data.satuan_durasi_konstruksi || 'hari'}</span>
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-md-12">
+                                        <strong>Justifikasi Kebutuhan:</strong><br>
+                                        <span class="text-muted">${data.justifikasi_kebutuhan_konstruksi || '-'}</span>
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-md-6">
+                                        <strong>Dokumen TOR:</strong><br>
+                                        ${data.dokumen_tor_konstruksi ? 
+                                            `<a href="${base_url}uploads/procurement/${data.dokumen_tor_konstruksi}" target="_blank" class="btn btn-sm btn-primary">
+                                                <i class="fe-download"></i> Download TOR
+                                            </a>` : 
+                                            '<span class="text-muted">Tidak ada file</span>'
+                                        }
+                                        ${data.dokumen_tor_konstruksi_signed ? 
+                                            `<br><span class="badge badge-success mt-1">
+                                                <i class="fe-check-circle"></i> Dokumen sudah ditandatangani
+                                            </span>
+                                            <br><a href="${base_url}uploads/procurement/${data.dokumen_tor_konstruksi_signed}" target="_blank" class="btn btn-sm btn-success mt-1">
+                                                <i class="fe-download"></i> Download TOR Signed
+                                            </a>` : 
+                                            (data.dokumen_tor_konstruksi ? '<br><span class="badge badge-warning mt-1"><i class="fe-clock"></i> Belum ditandatangani</span>' : '')
+                                        }
+                                        ${data.construction_tor_signature_date ? 
+                                            `<br><small class="text-muted">Ditandatangani: ${data.construction_tor_signature_date}</small>` : 
+                                            ''
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `);
+                    $('#detail_procurement_specific').show().css({
+                        'display': 'block !important',
+                        'visibility': 'visible',
+                        'opacity': '1',
+                        'position': 'static',
+                        'width': 'auto',
+                        'height': 'auto'
+                    });
+                    
+                    // Also ensure parent elements are visible
+                    $('#detail_procurement_specific').parents().show();
+                    
+                    // Scroll to the element
+                    $('#detail_procurement_specific')[0].scrollIntoView({behavior: 'smooth'});
+                } else {
+                    console.log('Jenis pengadaan tidak dikenali atau kosong:', data.jenis_pengadaan);
+                    $('#detail_procurement_specific').html('<div class="alert alert-info">Tidak ada detail khusus untuk jenis pengadaan ini.</div>');
+                }
+                
+                isLoadingDetail = false;
             },
             error: function(xhr) {
                 alert('Gagal memuat detail: ' + xhr.statusText);
+                isLoadingDetail = false;
             }
         });
+        }, 300); // 300ms delay
     }
 
     function add_pr_investasi() {
@@ -843,6 +1519,11 @@
 
     // Modal confirmation handler
     $(document).ready(function() {
+        // Enable/disable button based on checkbox
+        $('#agreeTerms').change(function() {
+            $('#confirmGenerateTender').prop('disabled', !this.checked);
+        });
+
         $('#confirmGenerateTender').click(function() {
             if (currentPrInvestasiId) {
                 var $button = $(this);
@@ -892,7 +1573,7 @@
                         });
                     },
                     complete: function() {
-                        $button.prop('disabled', false).html('<i class="fa fa-bullhorn"></i> Generate Public Tender');
+                        $button.prop('disabled', false).html('<i class="fa fa-bullhorn "></i> Generate Public Tender');
                         currentPrInvestasiId = null;
                     }
                 });
@@ -902,7 +1583,369 @@
         // Reset modal when closed
         $('#generateTenderModal').on('hidden.bs.modal', function() {
             currentPrInvestasiId = null;
-            $('#confirmGenerateTender').prop('disabled', false).html('<i class="fa fa-bullhorn"></i> Generate Public Tender');
+            $('#confirmGenerateTender').html('<i class="fa fa-bullhorn"></i> Generate Public Tender');
+            $('#agreeTerms').prop('checked', false);
+            $('#confirmGenerateTender').prop('disabled', true);
         });
     });
+
+    // Initialize Select2 for Pegawai dropdowns in Investasi Form
+    function initSelect2PegawaiInvestasi() {
+        // Initialize Select2 for Pemohon Investasi
+        $('.select2-pemohon-investasi').select2({
+            dropdownParent: $('#modal_form_keekonomian'),
+            placeholder: 'Ketik nama atau NIK pegawai...',
+            allowClear: true,
+            minimumInputLength: 0,
+            ajax: {
+                url: base_url + 'Pegawai/get_pegawai_like',
+                type: 'POST',
+                dataType: 'json',
+                delay: 250,
+                data: function(params) {
+                    return {
+                        searchTermPegawai: params.term || ''
+                    };
+                },
+                processResults: function(data) {
+                    console.log('Pegawai API Response (Investasi):', data); // Debug log
+                    if (data && Array.isArray(data)) {
+                        return {
+                            results: data
+                        };
+                    } else {
+                        console.error('Invalid data format from Pegawai API:', data);
+                        return {
+                            results: []
+                        };
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('AJAX Error (Investasi):', status, error, xhr.responseText);
+                },
+                cache: true
+            }
+        });
+
+        // Initialize Select2 for Penyetuju Investasi
+        $('.select2-penyetuju-investasi').select2({
+            dropdownParent: $('#modal_form_keekonomian'),
+            placeholder: 'Ketik nama atau NIK pegawai...',
+            allowClear: true,
+            minimumInputLength: 0,
+            ajax: {
+                url: base_url + 'Pegawai/get_pegawai_like',
+                type: 'POST',
+                dataType: 'json',
+                delay: 250,
+                data: function(params) {
+                    return {
+                        searchTermPegawai: params.term || ''
+                    };
+                },
+                processResults: function(data) {
+                    console.log('Pegawai API Response (Investasi):', data); // Debug log
+                    if (data && Array.isArray(data)) {
+                        return {
+                            results: data
+                        };
+                    } else {
+                        console.error('Invalid data format from Pegawai API:', data);
+                        return {
+                            results: []
+                        };
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('AJAX Error (Investasi):', status, error, xhr.responseText);
+                },
+                cache: true
+            }
+        });
+
+        // Handle Pemohon selection change
+        $('#pemohon_nama_investasi').on('select2:select', function(e) {
+            var selectedData = e.params.data;
+            var nik = selectedData.id;
+            
+            // Get pegawai details to fill jabatan
+            $.ajax({
+                url: base_url + 'Pegawai/get_pegawai',
+                type: 'POST',
+                data: { nik: nik },
+                dataType: 'json',
+                success: function(response) {
+                    if (response && response.fungsi) {
+                        $('#jabatan_pemohon_investasi').val(response.fungsi);
+                    } else {
+                        $('#jabatan_pemohon_investasi').val('');
+                    }
+                },
+                error: function() {
+                    $('#jabatan_pemohon_investasi').val('');
+                }
+            });
+        });
+
+        // Handle Penyetuju selection change
+        $('#penyetuju_nama_investasi').on('select2:select', function(e) {
+            var selectedData = e.params.data;
+            var nik = selectedData.id;
+            
+            // Get pegawai details to fill jabatan
+            $.ajax({
+                url: base_url + 'Pegawai/get_pegawai',
+                type: 'POST',
+                data: { nik: nik },
+                dataType: 'json',
+                success: function(response) {
+                    if (response && response.fungsi) {
+                        $('#jabatan_penyetuju_investasi').val(response.fungsi);
+                    } else {
+                        $('#jabatan_penyetuju_investasi').val('');
+                    }
+                },
+                error: function() {
+                    $('#jabatan_penyetuju_investasi').val('');
+                }
+            });
+        });
+
+        // Clear jabatan when selection is cleared
+        $('#pemohon_nama_investasi').on('select2:clear', function() {
+            $('#jabatan_pemohon_investasi').val('');
+        });
+
+        $('#penyetuju_nama_investasi').on('select2:clear', function() {
+            $('#jabatan_penyetuju_investasi').val('');
+        });
+    }
+
+    // Initialize Select2 when keekonomian modal is shown
+    $('#modal_form_keekonomian').on('shown.bs.modal', function() {
+        initSelect2PegawaiInvestasi();
+    });
+
+    // Destroy Select2 when modal is hidden to prevent memory leaks
+    $('#modal_form_keekonomian').on('hidden.bs.modal', function() {
+        $('.select2-pemohon-investasi').select2('destroy');
+        $('.select2-penyetuju-investasi').select2('destroy');
+    });
+
+    // Handle Jenis Pengadaan change to show/hide specific fields for investment form
+    function handleJenisPengadaanChangeInvestasi() {
+        var jenisPengadaan = $('#jenis_pengadaan1').val();
+        
+        // Hide all procurement-specific fields first
+        $('.procurement-fields-investasi').hide();
+        
+        // Remove required attributes from all procurement fields
+        $('.procurement-fields-investasi input, .procurement-fields-investasi textarea, .procurement-fields-investasi select').each(function() {
+            $(this).removeAttr('required');
+        });
+        
+        // Show and set required attributes based on selected procurement type
+        if (jenisPengadaan === 'barang') {
+            // For Barang, just show the default form (Daftar Barang table)
+            $('.barang-only-investasi').show(); // Show Daftar Barang table
+            // No additional fields needed for Barang in investment form
+            
+        } else if (jenisPengadaan === 'jasa_konsultasi') {
+            $('.jasa-konsultasi-fields-investasi').show();
+            $('.barang-only-investasi').hide(); // Hide Daftar Barang table for consulting
+            // Set required fields for Jasa Konsultasi
+            $('input[name="nama_pekerjaan_konsultasi"]').attr('required', true);
+            $('input[name="lokasi_konsultasi"]').attr('required', true);
+            $('textarea[name="lingkup_pekerjaan_konsultasi"]').attr('required', true);
+            $('input[name="estimasi_biaya_konsultasi"]').attr('required', true);
+            $('input[name="durasi_konsultasi"]').attr('required', true);
+            $('textarea[name="justifikasi_kebutuhan_konsultasi"]').attr('required', true);
+            $('input[name="dokumen_tor_konsultasi"]').attr('required', true);
+            
+        } else if (jenisPengadaan === 'jasa_kontruksi') {
+            $('.jasa-konstruksi-fields-investasi').show();
+            $('.barang-only-investasi').hide(); // Hide Daftar Barang table for construction
+            // Set required fields for Jasa Konstruksi
+            $('input[name="nama_pekerjaan_konstruksi"]').attr('required', true);
+            $('input[name="lokasi_konstruksi"]').attr('required', true);
+            $('textarea[name="lingkup_pekerjaan_konstruksi"]').attr('required', true);
+            $('input[name="estimasi_biaya_konstruksi"]').attr('required', true);
+            $('input[name="durasi_konstruksi"]').attr('required', true);
+            $('textarea[name="justifikasi_kebutuhan_konstruksi"]').attr('required', true);
+            $('input[name="dokumen_teknis_konstruksi"]').attr('required', true);
+        } else {
+            // If no procurement type selected, hide Daftar Barang table
+            $('.barang-only-investasi').hide();
+        }
+    }
+
+    // Bind event handler to jenis_pengadaan dropdown for investment form
+    $(document).on('change', '#jenis_pengadaan1', handleJenisPengadaanChangeInvestasi);
+
+    // Initialize procurement type fields when investment modal is shown
+    $('#modal_form_investasi').on('shown.bs.modal', function() {
+        // Reset and handle initial procurement type selection
+        setTimeout(function() {
+            handleJenisPengadaanChangeInvestasi();
+        }, 100);
+    });
+
+    // Handle custom file input to show selected file name for investment form
+    $(document).on('change', '.custom-file-input', function() {
+        var fileName = $(this).val().split('\\').pop();
+        $(this).next('.custom-file-label').html(fileName);
+    });
+
+    // Handle specific file inputs for investment form
+    $(document).on('change', '#file_fsnbd', function() {
+        var fileName = $(this).val().split('\\').pop();
+        $('#file_fsnbd_name').html(fileName);
+    });
+
+    $(document).on('change', '#file_spesifikasi', function() {
+        var fileName = $(this).val().split('\\').pop();
+        $('#file_spesifikasi_name').html(fileName);
+    });
+
+    $(document).on('change', '#file_additional', function() {
+        var fileName = $(this).val().split('\\').pop();
+        $('#file_additional_name').html(fileName);
+    });
+
+    $(document).on('change', '#file_tanda_tangan', function() {
+        var fileName = $(this).val().split('\\').pop();
+        $('#file_tanda_tangan_name').html(fileName);
+    });
+
+    $(document).on('change', '#dokumen_tor_konsultasi', function() {
+        var fileName = $(this).val().split('\\').pop();
+        $(this).next('.custom-file-label').html(fileName);
+    });
+
+    $(document).on('change', '#dokumen_teknis_konstruksi', function() {
+        var fileName = $(this).val().split('\\').pop();
+        $(this).next('.custom-file-label').html(fileName);
+    });
 </script>
+
+<!-- Enhanced Generate Public Tender Modal with Terms & Conditions -->
+<div class="modal fade" id="generateTenderModal" tabindex="-1" role="dialog" aria-labelledby="generateTenderModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header" style="background: #0D4D8B; color: white;">
+        <h5 class="modal-title text-white" id="generateTenderModalLabel">
+          <i class="fa fa-bullhorn"></i> Generate Public Tender
+        </h5>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <!-- Confirmation Section -->
+        <div class="alert alert-info mb-4">
+          <i class="fa fa-info-circle"></i>
+          <strong>Konfirmasi Generate Public Tender</strong>
+        </div>
+        <p class="mb-3">Apakah Anda yakin ingin generate <strong>Public Tender</strong> dari PR Investasi ini?</p>
+        
+        <!-- Important Information -->
+        <div class="alert alert-warning mb-4">
+          <h6><i class="fa fa-exclamation-triangle"></i> Informasi Penting:</h6>
+          <ul class="mb-0">
+            <li>Public tender akan otomatis dibuat dan dipublikasi</li>
+            <li>Deadline submission: <strong>30 hari</strong> dari sekarang</li>
+            <li>Deadline evaluation: <strong>37 hari</strong> dari sekarang</li>
+            <li>Tender akan langsung tersedia untuk vendor</li>
+            <li class="text-danger"><strong>Vendor wajib menyiapkan: Technical Proposal, Financial Proposal, Company Profile, dan Supporting Documents</strong></li>
+          </ul>
+        </div>
+
+        <!-- Terms and Conditions Section -->
+        <div class="card border-primary">
+          <div class="card-header bg-primary text-white">
+            <h6 class="mb-0 text-white"><i class="fa fa-file-contract"></i> Syarat dan Ketentuan</h6>
+          </div>
+          <div class="card-body" style="max-height: 250px; overflow-y: auto;">
+            <div class="terms-content">
+              <h6 class="text-primary"><i class="fa fa-gavel"></i> 1. Persyaratan Umum</h6>
+              <ul class="small">
+                <li>Tender yang dibuat akan mengikuti regulasi procurement yang berlaku</li>
+                <li>Seluruh vendor yang terdaftar dan terverifikasi dapat mengikuti tender ini</li>
+                <li>Proses evaluasi akan dilakukan secara transparan dan objektif</li>
+              </ul>
+
+              <h6 class="text-primary"><i class="fa fa-clock"></i> 2. Timeline Tender</h6>
+              <ul class="small">
+                <li>Periode submission: 30 hari kalender dari publikasi</li>
+                <li>Periode evaluasi: 7 hari kerja setelah deadline submission</li>
+                <li>Pengumuman pemenang: maksimal 3 hari kerja setelah evaluasi selesai</li>
+                <li>Tidak ada perpanjangan deadline kecuali dalam kondisi force majeure</li>
+              </ul>
+
+              <h6 class="text-primary"><i class="fa fa-users"></i> 3. Kewajiban Vendor</h6>
+              <ul class="small">
+                <li>Menyediakan proposal teknis dan finansial yang lengkap</li>
+                <li>Memenuhi semua persyaratan teknis yang ditetapkan</li>
+                <li>Menyertakan dokumen kualifikasi perusahaan yang valid</li>
+                <li>Tidak melakukan praktik kolusi, korupsi, atau nepotisme</li>
+                <li><strong>Wajib menyertakan dokumen pendukung berikut:</strong>
+                  <ul style="list-style-type: disc; margin-left: 20px;">
+                    <li><em>Technical Proposal</em> - Proposal teknis lengkap dengan metodologi</li>
+                    <li><em>Financial Proposal</em> - Proposal finansial dengan rincian biaya</li>
+                    <li><em>Company Profile</em> - Profil perusahaan terkini</li>
+                    <li><em>Supporting Documents</em> - Dokumen pendukung lainnya (sertifikasi, referensi, dll)</li>
+                  </ul>
+                </li>
+              </ul>
+
+              <h6 class="text-primary"><i class="fa fa-balance-scale"></i> 4. Kriteria Evaluasi</h6>
+              <ul class="small">
+                <li>Proposal teknis: 60% (spesifikasi, metodologi, timeline)</li>
+                <li>Proposal finansial: 25% (harga, value for money)</li>
+                <li>Kualifikasi perusahaan: 15% (pengalaman, referensi, sertifikasi)</li>
+                <li>Evaluasi dilakukan oleh tim ahli yang independen</li>
+              </ul>
+
+              <h6 class="text-primary"><i class="fa fa-shield-alt"></i> 5. Kerahasiaan dan Keamanan</h6>
+              <ul class="small">
+                <li>Seluruh informasi tender bersifat rahasia hingga pengumuman resmi</li>
+                <li>Vendor dilarang berbagi informasi tender dengan pihak ketiga</li>
+                <li>Pelanggaran kerahasiaan dapat mengakibatkan diskualifikasi</li>
+              </ul>
+
+              <h6 class="text-primary"><i class="fa fa-ban"></i> 6. Pembatalan Tender</h6>
+              <ul class="small">
+                <li>Perusahaan berhak membatalkan tender jika diperlukan</li>
+                <li>Pembatalan akan dikomunikasikan kepada semua vendor peserta</li>
+                <li>Tidak ada kompensasi untuk vendor jika tender dibatalkan</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Agreement Checkbox -->
+        <div class="mt-3">
+          <div class="custom-control custom-checkbox">
+            <input type="checkbox" class="custom-control-input" id="agreeTerms">
+            <label class="custom-control-label" for="agreeTerms">
+              <strong>Saya telah membaca dan menyetujui semua syarat dan ketentuan di atas</strong>
+              <span class="text-danger">*</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">
+          <i class="fa fa-times"></i> Batal
+        </button>
+        <button type="button" class="btn btn-success" id="confirmGenerateTender" disabled>
+          <i class="fa fa-bullhorn"></i> Generate Public Tender
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Include Detail Investasi Modal -->
+<?php $this->load->view('pengaju/purchase_request/detail_investasi'); ?>
+

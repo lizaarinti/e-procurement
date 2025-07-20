@@ -25,14 +25,15 @@
     
     <style>
         :root {
-            --primary-color: #3b82f6;
-            --primary-dark: #1e40af;
-            --secondary-color: #64748b;
-            --accent-color: #f59e0b;
-            --success-color: #10b981;
+            --primary-color: #0D4D8B;
+            --primary-dark: #094069;
+            --primary-light: #8FC640;
+            --secondary-color: #2D2926;
+            --accent-color: #8FC640;
+            --success-color: #8FC640;
             --warning-color: #f59e0b;
             --danger-color: #ef4444;
-            --dark-color: #1e293b;
+            --dark-color: #2D2926;
             --light-color: #f8fafc;
             --border-radius: 12px;
             --box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
@@ -81,12 +82,12 @@
 
         .nav-link-modern:hover {
             color: var(--primary-color) !important;
-            background-color: rgba(59, 130, 246, 0.1);
+            background-color: rgba(13, 77, 139, 0.1);
         }
 
         /* Modern Hero Section */
         .hero-modern {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #0D4D8B;
             min-height: 70vh;
             display: flex;
             align-items: center;
@@ -101,7 +102,7 @@
             left: 0;
             right: 0;
             bottom: 0;
-            background: linear-gradient(135deg, rgba(59, 130, 246, 0.8) 0%, rgba(139, 92, 246, 0.8) 100%);
+            background: rgba(13, 77, 139, 0.95);
         }
 
         .hero-content {
@@ -125,19 +126,18 @@
         }
 
         .btn-hero {
-            background: rgba(255, 255, 255, 0.2);
-            border: 2px solid rgba(255, 255, 255, 0.3);
-            color: white;
+            background: var(--primary-light);
+            border: 2px solid var(--primary-light);
+            color: var(--dark-color);
             padding: 0.875rem 2rem;
             border-radius: var(--border-radius);
             font-weight: 600;
-            backdrop-filter: blur(10px);
             transition: all 0.3s ease;
         }
 
         .btn-hero:hover {
-            background: rgba(255, 255, 255, 0.3);
-            border-color: rgba(255, 255, 255, 0.5);
+            background: #7AB534;
+            border-color: #7AB534;
             color: white;
             transform: translateY(-2px);
         }
@@ -177,10 +177,10 @@
             color: white;
         }
 
-        .stat-icon.primary { background: linear-gradient(135deg, #3b82f6, #1e40af); }
-        .stat-icon.warning { background: linear-gradient(135deg, #f59e0b, #d97706); }
-        .stat-icon.success { background: linear-gradient(135deg, #10b981, #059669); }
-        .stat-icon.info { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+        .stat-icon.primary { background: #0D4D8B; }
+        .stat-icon.warning { background: #f59e0b; }
+        .stat-icon.success { background: #8FC640; }
+        .stat-icon.info { background: #2D2926; }
 
         .stat-number {
             font-size: 2.5rem;
@@ -220,7 +220,7 @@
 
         .form-control-modern:focus {
             border-color: var(--primary-color) !important;
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
+            box-shadow: 0 0 0 3px rgba(13, 77, 139, 0.1) !important;
             outline: none !important;
         }
 
@@ -282,11 +282,13 @@
             border-radius: 8px;
             font-weight: 600;
             transition: all 0.3s ease;
+            color: white !important;
         }
 
         .btn-primary-modern:hover {
             background: var(--primary-dark);
             transform: translateY(-1px);
+            color: white !important;
         }
 
         .btn-secondary-modern {
@@ -363,7 +365,7 @@
         }
 
         .table-modern .card-header {
-            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+            background: var(--primary-color);
             border: none;
             padding: 1.5rem 2rem;
         }
@@ -422,15 +424,15 @@
         }
 
         .badge-primary-modern {
-            background: rgba(59, 130, 246, 0.1) !important;
+            background: rgba(13, 77, 139, 0.1) !important;
             color: var(--primary-color) !important;
-            border: 1px solid rgba(59, 130, 246, 0.2) !important;
+            border: 1px solid rgba(13, 77, 139, 0.2) !important;
         }
 
         .badge-success-modern {
-            background: rgba(16, 185, 129, 0.1) !important;
+            background: rgba(143, 198, 64, 0.1) !important;
             color: var(--success-color) !important;
-            border: 1px solid rgba(16, 185, 129, 0.2) !important;
+            border: 1px solid rgba(143, 198, 64, 0.2) !important;
         }
 
         .badge-warning-modern {
@@ -461,20 +463,20 @@
         }
 
         .btn-info-modern {
-            background: rgba(6, 182, 212, 0.1);
-            color: #0891b2;
-            border: 1px solid rgba(6, 182, 212, 0.2);
+            background: rgba(13, 77, 139, 0.1);
+            color: var(--primary-color);
+            border: 1px solid rgba(13, 77, 139, 0.2);
         }
 
         .btn-info-modern:hover {
-            background: #0891b2;
+            background: var(--primary-color);
             color: white;
         }
 
         .btn-success-modern {
-            background: rgba(16, 185, 129, 0.1);
+            background: rgba(143, 198, 64, 0.1);
             color: var(--success-color);
-            border: 1px solid rgba(16, 185, 129, 0.2);
+            border: 1px solid rgba(143, 198, 64, 0.2);
         }
 
         .btn-success-modern:hover {
@@ -521,15 +523,15 @@
         }
 
         .info-icon.primary {
-            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark)) !important;
+            background: var(--primary-color) !important;
         }
 
         .info-icon.success {
-            background: linear-gradient(135deg, var(--success-color), #059669) !important;
+            background: var(--success-color) !important;
         }
 
         .info-icon.info {
-            background: linear-gradient(135deg, #06b6d4, #0891b2) !important;
+            background: var(--secondary-color) !important;
         }
 
         /* Footer */

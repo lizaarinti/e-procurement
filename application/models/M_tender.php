@@ -66,9 +66,41 @@ class M_tender extends CI_Model
      */
     public function get_by_id($id_tender)
     {
-        $this->db->select('tender.*, pr.pr_number, pr.document_date, pr.jenis_pengadaan as pr_jenis_pengadaan, pr.total_pengajuan, pr.order_text, pr.delivery_date, user.nama as created_by_name');
+        $this->db->select('tender.*, 
+                           COALESCE(pr_non.pr_number, pr_inv.pr_number) as pr_number,
+                           COALESCE(pr_non.document_date, NULL) as document_date,
+                           COALESCE(pr_non.jenis_pengadaan, pr_inv.jenis_pengadaan, tender.jenis_pengadaan) as pr_jenis_pengadaan,
+                           COALESCE(pr_non.total_pengajuan, pr_inv.total_pengajuan, pr_inv.nilai_investasi, tender.estimated_budget) as total_pengajuan,
+                           pr_non.order_text,
+                           COALESCE(pr_non.delivery_date, NULL) as delivery_date,
+                           
+                           pr_inv.nama_pekerjaan_konsultasi,
+                           pr_inv.lokasi_konsultasi,
+                           pr_inv.lingkup_pekerjaan_konsultasi,
+                           pr_inv.estimasi_biaya_konsultasi,
+                           pr_inv.durasi_konsultasi,
+                           pr_inv.satuan_durasi_konsultasi,
+                           pr_inv.justifikasi_kebutuhan_konsultasi,
+                           
+                           pr_inv.nama_pekerjaan_konstruksi,
+                           pr_inv.lokasi_konstruksi,
+                           pr_inv.lingkup_pekerjaan_konstruksi,
+                           pr_inv.estimasi_biaya_konstruksi,
+                           pr_inv.durasi_konstruksi,
+                           pr_inv.satuan_durasi_konstruksi,
+                           pr_inv.justifikasi_kebutuhan_konstruksi,
+                           pr_inv.dokumen_pendukung_konstruksi,
+                           pr_inv.dokumen_tor_konstruksi,
+                           pr_inv.dokumen_tor_konstruksi_signed,
+                           pr_inv.construction_tor_signature_date,
+                           
+                           pr_inv.dokumen_pendukung_konsultasi,
+                           pr_inv.dokumen_kak_konsultasi,
+                           
+                           user.nama as created_by_name');
         $this->db->from($this->table);
-        $this->db->join('pengajuan_pembelian_non_investasi pr', 'pr.id_pengajuan_pembelian_non_investasi = tender.id_pengajuan_pembelian_non_investasi', 'left');
+        $this->db->join('pengajuan_pembelian_non_investasi pr_non', 'pr_non.id_pengajuan_pembelian_non_investasi = tender.id_pengajuan_pembelian_non_investasi', 'left');
+        $this->db->join('pengajuan_pembelian_investasi pr_inv', 'pr_inv.id_pengajuan_pembelian_investasi = tender.id_pengajuan_pembelian_investasi', 'left');
         $this->db->join('user', 'user.user_id = tender.created_by', 'left');
         $this->db->where('tender.id_tender', $id_tender);
 
@@ -1727,6 +1759,36 @@ class M_tender extends CI_Model
                            pr_non.penyetuju,
                            pr_non.jabatan_penyetuju,
                            pr_non.address,
+                           
+                           pr_inv.perusahaan as inv_perusahaan,
+                           pr_inv.direktur as inv_direktur,
+                           pr_inv.investasi as inv_investasi,
+                           pr_inv.wilayah_operasi as inv_wilayah_operasi,
+                           pr_inv.unit_bisnis as inv_unit_bisnis,
+                           pr_inv.justifikasi as inv_justifikasi,
+                           pr_inv.nama_pekerjaan_konsultasi as inv_nama_pekerjaan,
+                           pr_inv.lokasi_konsultasi as inv_lokasi,
+                           pr_inv.lingkup_pekerjaan_konsultasi as inv_lingkup_pekerjaan,
+                           pr_inv.durasi_konsultasi as inv_durasi,
+                           pr_inv.satuan_durasi_konsultasi as inv_satuan_durasi,
+                           pr_inv.justifikasi_kebutuhan_konsultasi as inv_justifikasi_kebutuhan,
+                           pr_inv.waktu_pengerjaan as inv_waktu_pengerjaan,
+                           
+                           pr_inv.nama_pekerjaan_konstruksi,
+                           pr_inv.lokasi_konstruksi,
+                           pr_inv.lingkup_pekerjaan_konstruksi,
+                           pr_inv.estimasi_biaya_konstruksi,
+                           pr_inv.durasi_konstruksi,
+                           pr_inv.satuan_durasi_konstruksi,
+                           pr_inv.justifikasi_kebutuhan_konstruksi,
+                           pr_inv.dokumen_pendukung_konstruksi,
+                           pr_inv.dokumen_tor_konstruksi,
+                           pr_inv.dokumen_tor_konstruksi_signed,
+                           pr_inv.construction_tor_signature_date,
+                           
+                           pr_inv.dokumen_pendukung_konsultasi,
+                           pr_inv.dokumen_kak_konsultasi,
+                           
                            user.nama as created_by_name,
                            vq.submission_status as quotation_status,
                            vq.id_quotation,
@@ -1949,10 +2011,37 @@ class M_tender extends CI_Model
                 $this->db->insert($this->table, $data);
                 $insert_id = $this->db->insert_id();
 
+                log_message('debug', 'Tender insert result: insert_id=' . $insert_id . ', tender_number=' . $data['tender_number']);
+
                 if (!$insert_id) {
-                    throw new Exception('Gagal insert data: ' . $this->db->error()['message']);
+                    $db_error = $this->db->error();
+                    $last_query = $this->db->last_query();
+                    log_message('error', 'Tender insert failed: ' . print_r($db_error, true));
+                    log_message('error', 'Last query: ' . $last_query);
+                    
+                    // More detailed error message
+                    $error_msg = 'Gagal insert data tender';
+                    if (!empty($db_error['message'])) {
+                        $error_msg .= ': ' . $db_error['message'];
+                    } else {
+                        $error_msg .= ': Auto-increment mungkin bermasalah atau constraint violation';
+                    }
+                    
+                    throw new Exception($error_msg);
                 }
 
+                // Additional validation - check if tender was actually created
+                $this->db->select('id_tender');
+                $this->db->from($this->table);
+                $this->db->where('id_tender', $insert_id);
+                $verify_result = $this->db->get();
+                
+                if ($verify_result->num_rows() === 0) {
+                    log_message('error', 'Tender insert verification failed: ID ' . $insert_id . ' not found in database');
+                    throw new Exception('Tender berhasil di-insert tapi tidak ditemukan di database');
+                }
+
+                log_message('debug', 'Tender insert successful and verified: ID=' . $insert_id);
                 return $insert_id;
             } catch (Exception $e) {
                 log_message('error', 'Safe insert error (attempt ' . ($retry_count + 1) . '): ' . $e->getMessage());

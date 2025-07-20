@@ -17,7 +17,8 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="pr_number1">PR Number</label>
-                                    <input type="text" name="pr_number" id="pr_number1" class="form-control" placeholder="Masukkan PR Number" required>
+                                    <input type="text" name="pr_number" id="pr_number1" class="form-control" placeholder="Loading..." readonly>
+                                    <small class="text-muted">PR Number akan digenerate otomatis</small>
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -194,6 +195,140 @@
                                 </div>
                             </div>
 
+                            <!-- Field Groups untuk Jenis Pengadaan -->
+
+                            <!-- Fields khusus untuk Jasa Konsultasi -->
+                            <div class="col-md-12 procurement-fields-investasi jasa-konsultasi-fields-investasi" style="display: none;">
+                                <hr>
+                                <h5 class="text-primary">Informasi Khusus Jasa Konsultasi</h5>
+                            </div>
+                            <div class="col-md-12 procurement-fields-investasi jasa-konsultasi-fields-investasi" style="display: none;">
+                                <div class="form-group">
+                                    <label>Nama Pekerjaan <span class="text-danger">*</span></label>
+                                    <input type="text" name="nama_pekerjaan_konsultasi" class="form-control" placeholder="Masukkan nama pekerjaan konsultasi">
+                                </div>
+                            </div>
+                            <div class="col-md-12 procurement-fields-investasi jasa-konsultasi-fields-investasi" style="display: none;">
+                                <div class="form-group">
+                                    <label>Lokasi <span class="text-danger">*</span></label>
+                                    <input type="text" name="lokasi_konsultasi" class="form-control" placeholder="Lokasi pelaksanaan pekerjaan konsultasi">
+                                </div>
+                            </div>
+                            <div class="col-md-12 procurement-fields-investasi jasa-konsultasi-fields-investasi" style="display: none;">
+                                <div class="form-group">
+                                    <label>Lingkup Pekerjaan <span class="text-danger">*</span></label>
+                                    <textarea name="lingkup_pekerjaan_konsultasi" class="form-control" rows="4" placeholder="Jelaskan detail lingkup pekerjaan konsultasi"></textarea>
+                                </div>
+                            </div>
+                            <div class="col-md-6 procurement-fields-investasi jasa-konsultasi-fields-investasi" style="display: none;">
+                                <div class="form-group">
+                                    <label>Estimasi Biaya (RAB) <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text">Rp</span>
+                                        </div>
+                                        <input type="number" name="estimasi_biaya_konsultasi" class="form-control" placeholder="0">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 procurement-fields-investasi jasa-konsultasi-fields-investasi" style="display: none;">
+                                <div class="form-group">
+                                    <label>Durasi Pekerjaan <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <input type="number" name="durasi_konsultasi" class="form-control" placeholder="Durasi">
+                                        <div class="input-group-append">
+                                            <select name="satuan_durasi_konsultasi" class="form-control">
+                                                <option value="hari">Hari</option>
+                                                <option value="minggu">Minggu</option>
+                                                <option value="bulan">Bulan</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-12 procurement-fields-investasi jasa-konsultasi-fields-investasi" style="display: none;">
+                                <div class="form-group">
+                                    <label>Justifikasi Kebutuhan <span class="text-danger">*</span></label>
+                                    <textarea name="justifikasi_kebutuhan_konsultasi" class="form-control" rows="4" placeholder="Jelaskan justifikasi mengapa pekerjaan konsultasi ini dibutuhkan"></textarea>
+                                </div>
+                            </div>
+                            <div class="col-md-6 procurement-fields-investasi jasa-konsultasi-fields-investasi" style="display: none;">
+                                <div class="form-group">
+                                    <label>Dokumen TOR <span class="text-danger">*</span></label>
+                                    <div class='custom-file'>
+                                        <input type="file" class="custom-file-input" id="dokumen_tor_konsultasi" name="dokumen_tor_konsultasi" accept=".pdf,.doc,.docx,.xls,.xlsx">
+                                        <label class="custom-file-label" for="dokumen_tor_konsultasi">Pilih file TOR...</label>
+                                    </div>
+                                    <small class="text-muted">Format file: PDF, DOC, DOCX, XLS, XLSX</small>
+                                </div>
+                            </div>
+
+                            <!-- Fields khusus untuk Jasa Konstruksi -->
+                            <div class="col-md-12 procurement-fields-investasi jasa-konstruksi-fields-investasi" style="display: none;">
+                                <hr>
+                                <h5 class="text-primary">Informasi Khusus Jasa Konstruksi</h5>
+                            </div>
+                            <div class="col-md-12 procurement-fields-investasi jasa-konstruksi-fields-investasi" style="display: none;">
+                                <div class="form-group">
+                                    <label>Nama Pekerjaan <span class="text-danger">*</span></label>
+                                    <input type="text" name="nama_pekerjaan_konstruksi" class="form-control" placeholder="Masukkan nama pekerjaan konstruksi">
+                                </div>
+                            </div>
+                            <div class="col-md-12 procurement-fields-investasi jasa-konstruksi-fields-investasi" style="display: none;">
+                                <div class="form-group">
+                                    <label>Lokasi <span class="text-danger">*</span></label>
+                                    <input type="text" name="lokasi_konstruksi" class="form-control" placeholder="Lokasi pelaksanaan pekerjaan konstruksi">
+                                </div>
+                            </div>
+                            <div class="col-md-12 procurement-fields-investasi jasa-konstruksi-fields-investasi" style="display: none;">
+                                <div class="form-group">
+                                    <label>Lingkup Pekerjaan <span class="text-danger">*</span></label>
+                                    <textarea name="lingkup_pekerjaan_konstruksi" class="form-control" rows="4" placeholder="Jelaskan detail lingkup pekerjaan konstruksi"></textarea>
+                                </div>
+                            </div>
+                            <div class="col-md-6 procurement-fields-investasi jasa-konstruksi-fields-investasi" style="display: none;">
+                                <div class="form-group">
+                                    <label>Estimasi Biaya (RAB) <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text">Rp</span>
+                                        </div>
+                                        <input type="number" name="estimasi_biaya_konstruksi" class="form-control" placeholder="0">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 procurement-fields-investasi jasa-konstruksi-fields-investasi" style="display: none;">
+                                <div class="form-group">
+                                    <label>Durasi Pekerjaan <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <input type="number" name="durasi_konstruksi" class="form-control" placeholder="Durasi">
+                                        <div class="input-group-append">
+                                            <select name="satuan_durasi_konstruksi" class="form-control">
+                                                <option value="hari">Hari</option>
+                                                <option value="minggu">Minggu</option>
+                                                <option value="bulan">Bulan</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-12 procurement-fields-investasi jasa-konstruksi-fields-investasi" style="display: none;">
+                                <div class="form-group">
+                                    <label>Justifikasi Kebutuhan <span class="text-danger">*</span></label>
+                                    <textarea name="justifikasi_kebutuhan_konstruksi" class="form-control" rows="4" placeholder="Jelaskan justifikasi mengapa pekerjaan konstruksi ini dibutuhkan"></textarea>
+                                </div>
+                            </div>
+                            <div class="col-md-6 procurement-fields-investasi jasa-konstruksi-fields-investasi" style="display: none;">
+                                <div class="form-group">
+                                    <label>Dokumen TOR <span class="text-danger">*</span></label>
+                                    <div class='custom-file'>
+                                        <input type="file" class="custom-file-input" id="dokumen_tor_konstruksi" name="dokumen_tor_konstruksi" accept=".pdf,.doc,.docx,.xls,.xlsx">
+                                        <label class="custom-file-label" for="dokumen_tor_konstruksi">Pilih file TOR...</label>
+                                    </div>
+                                    <small class="text-muted">Format file: PDF, DOC, DOCX, XLS, XLSX</small>
+                                </div>
+                            </div>
+
                             <div class="col-md-12 file_fsnbd">
                                 <div class="form-group">
                                     <label for="file_fsnbd">Upload Fili FS NBD<span class="text-danger">*</span></label>
@@ -238,6 +373,30 @@
     </div>
 </div> -->
 
+
+<!-- CSS untuk validasi keekonomian -->
+<style>
+.form-control.is-invalid {
+    border-color: #dc3545;
+}
+
+.form-control.is-valid {
+    border-color: #28a745;
+}
+
+.custom-file-input.is-invalid ~ .custom-file-label {
+    border-color: #dc3545;
+}
+
+.custom-file-input.is-valid ~ .custom-file-label {
+    border-color: #28a745;
+}
+
+#submit_keekonomian_status:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+</style>
 
 <div class="modal fade bs-example-modal-xl" id="modal_form_keekonomian" tabindex="-1" role="dialog" aria-labelledby="modalKeekonomian" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
@@ -315,18 +474,19 @@
                                             <div class="col-md-12">
                                                 <div class="form-group">
                                                     <label>PR Number</label>
-                                                    <input type="text" name="pr_number" class="form-control" placeholder="PR Number">
+                                                    <input type="text" name="pr_number" class="form-control" placeholder="PR Number" readonly style="background-color: #f8f9fa; cursor: not-allowed;">
                                                 </div>
                                             </div>
                                             <div class="col-md-12">
                                                 <div class="form-group">
                                                     <label>Jenis Pengadaan</label>
-                                                    <select class="form-control" id="jenis_pengadaan" name="jenis_pengadaan">
+                                                    <select class="form-control" id="jenis_pengadaan_display" disabled style="background-color: #f8f9fa; cursor: not-allowed;">
                                                         <option default>--- Pilih ---</option>
                                                         <option value="barang">Barang</option>
                                                         <option value="jasa_konsultasi">Jasa Konsultasi</option>
                                                         <option value="jasa_kontruksi">Jasa Konstruksi</option>
                                                     </select>
+                                                    <input type="hidden" name="jenis_pengadaan" id="jenis_pengadaan_hidden">
                                                 </div>
                                             </div>
 
@@ -347,14 +507,14 @@
                                             <div class="col-md-12">
                                                 <div class="form-group">
                                                     <label>Recepient</label>
-                                                    <input type="text" name="recepient" class="form-control" placeholder="Contoh: Pengadaan Sewa Laptop untuk PT. BTM">
+                                                    <input type="text" name="recepient" class="form-control" value="PT Bakti Timah Medika" readonly style="background-color: #f8f9fa; cursor: not-allowed;">
                                                 </div>
                                             </div>
 
                                             <div class="col-md-12">
                                                 <div class="form-group">
                                                     <label>Requisitioner</label>
-                                                    <input type="text" name="requisitioner" class="form-control" placeholder="">
+                                                    <input type="text" name="requisitioner" class="form-control" value="PT Bakti Timah Medika" readonly style="background-color: #f8f9fa; cursor: not-allowed;">
                                                 </div>
                                             </div>
 
@@ -406,14 +566,16 @@
                                             <div class="col-md-6">
                                                 <div class="form-group">
                                                     <label>Pemohon (Nama / NIK)</label>
-                                                    <input type="text" name="pemohon_nama" class="form-control" placeholder="Contoh: Eggy Febriano / 123456 ">
+                                                    <select name="pemohon_nama" id="pemohon_nama_investasi" class="form-control select2-pemohon-investasi" style="width: 100%;" required>
+                                                        <option value="">-- Pilih Pemohon --</option>
+                                                    </select>
                                                 </div>
                                             </div>
 
                                             <div class="col-md-6">
                                                 <div class="form-group">
                                                     <label>Pemohon (Jabatan)</label>
-                                                    <input type="text" name="jabatan_pemohon" class="form-control" placeholder="Contoh: Mgr IT">
+                                                    <input type="text" name="jabatan_pemohon" id="jabatan_pemohon_investasi" class="form-control" placeholder="Jabatan akan terisi otomatis" readonly style="background-color: #f8f9fa;">
                                                 </div>
                                             </div>
 
@@ -421,20 +583,22 @@
                                             <div class="col-md-6">
                                                 <div class="form-group">
                                                     <label>Penyetuju (Nama / NIK)</label>
-                                                    <input type="text" name="penyetuju_nama" class="form-control" placeholder="Contoh: Tommy Firmansyah / 654321 ">
+                                                    <select name="penyetuju_nama" id="penyetuju_nama_investasi" class="form-control select2-penyetuju-investasi" style="width: 100%;" required>
+                                                        <option value="">-- Pilih Penyetuju --</option>
+                                                    </select>
                                                 </div>
                                             </div>
 
                                             <div class="col-md-6">
                                                 <div class="form-group">
                                                     <label>Penyetuju (Jabatan)</label>
-                                                    <input type="text" name="jabatan_penyetuju" class="form-control" placeholder="Contoh: Mgr IT">
+                                                    <input type="text" name="jabatan_penyetuju" id="jabatan_penyetuju_investasi" class="form-control" placeholder="Jabatan akan terisi otomatis" readonly style="background-color: #f8f9fa;">
                                                 </div>
                                             </div>
 
 
-                                            <div class="col-md-12 mb-2">
-                                                <label>Daftar Barang / Jasa</label>
+                                            <div class="col-md-12 mb-2 barang-only-investasi" id="daftar_barang_section_investasi">
+                                                <label>Daftar Barang</label>
                                                 <div class="table-responsive">
                                                     <table class="table table-bordered" id="tabel_items_investasi" style="min-width:900px;">
                                                         <thead class="thead-light">
@@ -488,9 +652,9 @@
                         <div class="col-sm-12">
                             <div class="card card-border">
                                 <div class="card-header text-right border-primary pb-0">
-                                    <button type="button"data-toggle="collapse"onclick="add_pr_investasi()"class="btn btn-sm btn-primary"><i class="fe-plus"> </i> Tambah</button>
+                                    <button type="button" data-toggle="collapse" onclick="add_pr_investasi()" class="btn btn-sm btn-primary barang-only-investasi"><i class="fe-plus"> </i> Tambah</button>
                                 </div>
-                                <div class="card-body table-responsive">
+                                <div class="card-body table-responsive barang-only-investasi">
                                     <table class="table table-striped table-bordered dt-responsive nowrap" id="list_pr_investasi">
                                         <thead>
                                             <tr>
@@ -524,11 +688,12 @@
                 </div>
             </div>
             <div class="modal-footer">
-
-                <button type="button" id="submit_keekonomian_status" id="submit_keekonomian_status" class="btn btn-info waves-effect waves-light" onclick="submit_keekonomian_status()">
+                <button type="button" id="submit_keekonomian_status" class="btn btn-info" onclick="submit_keekonomian_status()" disabled>
                     Submit
                 </button>
-                <button type="button" class="btn btn-secondary waves-effect waves-light" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    Batal
+                </button>
             </div>
         </div>
     </div>
@@ -547,6 +712,7 @@
                 <form action="#" method="POST" class="form-horizontal" id="form_signature">
                     <input type="hidden" id="id_pengajuan_ttd" name="id_pengajuan_ttd">
                     <input type="hidden" name="signature_type" id="signature_type" >
+                    <input type="hidden" name="signature_target" id="signature_target" value="excel">
                     <div class="card-body">
                         <ul class="nav nav-tabs nav-bordered nav-justified" role="tablist">
                             <li class="nav-item">

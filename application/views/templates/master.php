@@ -153,9 +153,9 @@
                            
                            
                             <a href="<?php echo base_url() ?>profile" class="dropdown-item notify-item">
-                                <i class="fe-user"></i><strong>  <?php if (strlen($this->App->aplikasi()['nama'])>14) 
+                                <i class="fe-user"></i><strong>  <?php if (strlen($this->App->aplikasi()['nama']) > 20) 
                                 {
-                                   echo "******"; // code...
+                                   echo substr($this->App->aplikasi()['nama'], 0, 18) . "..."; // Show first 18 chars + ...
                                 } else {
                                     echo  $this->App->aplikasi()['nama'];
                                 } ?></strong>

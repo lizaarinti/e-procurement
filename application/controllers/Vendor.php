@@ -8,6 +8,7 @@ class Vendor extends CI_Controller
         parent::__construct();
         $this->load->model('M_vendor');
         $this->load->model('M_tender');
+        $this->load->model('M_App');
         $this->load->library('form_validation');
         $this->load->library('upload');
         $this->load->helper('url');
@@ -525,7 +526,17 @@ class Vendor extends CI_Controller
                         throw new Exception('Failed to insert user: ' . $this->db->last_query());
                     }
 
-                    // STEP 3: Create vendor profile
+                    // STEP 3: Handle file uploads
+                    $uploaded_files = array();
+                    try {
+                        $uploaded_files = $this->_handle_document_uploads($user_id);
+                        log_message('info', 'File upload results: ' . json_encode($uploaded_files));
+                    } catch (Exception $e) {
+                        log_message('error', 'File upload failed: ' . $e->getMessage());
+                        // Continue registration even if file upload fails
+                    }
+                    
+                    // STEP 4: Create vendor profile
                     $business_categories = $this->input->post('business_category');
                     $vendor_data = array(
                         'user_id' => $user_id,
@@ -540,14 +551,31 @@ class Vendor extends CI_Controller
                         'business_category' => implode(',', $business_categories),
                         'company_size' => $this->input->post('company_size'),
                         'experience_years' => $this->input->post('experience_years') ?: 0,
-                        'registration_status' => 'pending'
+                        'registration_status' => 'pending',
+                        'siup_file' => $uploaded_files['siup_file'] ?? null,
+                        'npwp_file' => $uploaded_files['npwp_file'] ?? null,
+                        'akta_file' => $uploaded_files['akta_file'] ?? null,
+                        'portfolio_file' => $uploaded_files['portfolio_file'] ?? null
                     );
 
                     log_message('info', 'Inserting vendor data: ' . json_encode($vendor_data));
                     $vendor_id = $this->M_vendor->insert($vendor_data);
 
                     if (!$vendor_id) {
-                        throw new Exception('Failed to insert vendor: ' . $this->db->last_query());
+                        $db_error = $this->db->error();
+                        $last_query = $this->db->last_query();
+                        log_message('error', 'Vendor insert failed: ' . print_r($db_error, true));
+                        log_message('error', 'Last query: ' . $last_query);
+                        
+                        // More detailed error message
+                        $error_msg = 'Failed to insert vendor';
+                        if (!empty($db_error['message'])) {
+                            $error_msg .= ': ' . $db_error['message'];
+                        } else {
+                            $error_msg .= ': Database constraint violation or auto-increment issue';
+                        }
+                        
+                        throw new Exception($error_msg);
                     }
 
                     $this->db->trans_complete();
@@ -652,6 +680,628 @@ class Vendor extends CI_Controller
         $this->db->limit(5); // Limit untuk recent won tenders
 
         return $this->db->get()->result();
+    }
+
+    /**
+     * Handle document uploads during vendor registration
+     */
+    private function _handle_document_uploads($user_id)
+    {
+        $uploaded_files = array();
+        $upload_path = './uploads/vendor_documents/';
+        
+        // Create upload directory if it doesn't exist
+        if (!is_dir($upload_path)) {
+            if (!mkdir($upload_path, 0755, true)) {
+                log_message('error', 'Failed to create upload directory: ' . $upload_path);
+                throw new Exception('Failed to create upload directory');
+            }
+        }
+
+        // File upload configuration
+        $config = array(
+            'upload_path' => $upload_path,
+            'allowed_types' => 'pdf|doc|docx|jpg|jpeg|png',
+            'max_size' => 5120, // 5MB
+            'encrypt_name' => FALSE, // We'll handle naming manually
+            'remove_spaces' => TRUE,
+            'overwrite' => FALSE
+        );
+
+        $this->upload->initialize($config);
+
+        // Files to process
+        $files_to_upload = array(
+            'siup_file' => 'SIUP/NIB',
+            'npwp_file' => 'NPWP', 
+            'akta_file' => 'Akta Pendirian',
+            'portfolio_file' => 'Portfolio'
+        );
+
+        foreach ($files_to_upload as $field_name => $description) {
+            log_message('info', 'Checking file upload for: ' . $field_name);
+            
+            if (!empty($_FILES[$field_name]['name'])) {
+                log_message('info', 'File found for ' . $field_name . ': ' . $_FILES[$field_name]['name']);
+                
+                // Generate unique filename
+                $file_info = pathinfo($_FILES[$field_name]['name']);
+                $new_filename = $user_id . '_' . $field_name . '_' . time() . '.' . $file_info['extension'];
+                $config['file_name'] = $new_filename;
+                $this->upload->initialize($config);
+
+                if ($this->upload->do_upload($field_name)) {
+                    $upload_data = $this->upload->data();
+                    $uploaded_files[$field_name] = $upload_data['file_name'];
+                    
+                    log_message('info', 'File uploaded successfully: ' . $description . ' -> ' . $upload_data['file_name']);
+                } else {
+                    $error = $this->upload->display_errors('', '');
+                    log_message('error', 'File upload failed for ' . $description . ': ' . $error);
+                    
+                    // Don't throw exception, just log the error and continue
+                    // This allows registration to continue even if some files fail
+                }
+            } else {
+                log_message('info', 'No file uploaded for: ' . $field_name);
+            }
+        }
+
+        return $uploaded_files;
+    }
+
+    /**
+     * Display SPK (Surat Perintah Kerja) list for vendor
+     */
+    public function spk()
+    {
+        // Check if user is logged in as vendor
+        if ($this->session->userdata('role_id') != 5) {
+            redirect('auth/login');
+        }
+
+        $user_id = $this->session->userdata('user_id');
+        
+        if (!$user_id) {
+            redirect('auth/login');
+        }
+
+        // Get vendor information
+        $vendor = $this->db->get_where('vendor', ['user_id' => $user_id])->row();
+        
+        if (!$vendor) {
+            show_error('Vendor data not found', 404);
+        }
+
+        // Debug mode to check data availability
+        $debug = $this->input->get('debug') == '1';
+        
+        if ($debug) {
+            echo "<h3>Debug Mode - SPK Data Check</h3>";
+            echo "<p><strong>User ID:</strong> " . $user_id . "</p>";
+            echo "<p><strong>Vendor Company:</strong> " . ($vendor->company_name ?? 'N/A') . "</p>";
+            echo "<p><strong>Vendor Name:</strong> " . ($vendor->nama ?? 'N/A') . "</p>";
+            echo "<hr>";
+        }
+
+        // Get SPK data from PR where this vendor is selected
+        $this->db->select('
+            pr.id_pengajuan_pembelian_non_investasi,
+            pr.pr_number,
+            pr.jenis_pengadaan,
+            pr.order_text as project_title,
+            pr.catatan,
+            pr.document_date,
+            pr.delivery_date,
+            pr.status,
+            pr.pemohon,
+            "spk" as document_type
+        ');
+        
+        $this->db->select('"Admin Procurement" as jabatan_pemohon', FALSE);
+        $this->db->select('"BTM Office" as location', FALSE);
+        $this->db->select('"Jl. Gatot Subroto, Jakarta" as address', FALSE);
+        
+        $this->db->from('pengajuan_pembelian_non_investasi pr');
+        
+        // Only for service procurements that have been completed with SPK
+        $this->db->where_in('pr.jenis_pengadaan', ['jasa_konsultasi', 'jasa_konstruksi', 'jasa_kontruksi']);
+        // Check for both 'selesai' status OR catatan contains 'SELESAI'
+        $this->db->group_start();
+        $this->db->where('pr.status', 'selesai');
+        $this->db->or_like('pr.catatan', 'SELESAI');
+        $this->db->group_end();
+        
+        // Check if vendor is selected in the catatan field
+        $vendor_company = $vendor->company_name ?? '';
+        $vendor_user = $user_id;
+        
+        // Build search conditions for vendor - more flexible matching
+        $this->db->group_start();
+        
+        // Search by user ID
+        $this->db->like('pr.catatan', 'Vendor: ' . $vendor_user);
+        
+        // Search by company name if available
+        if (!empty($vendor_company)) {
+            $this->db->or_like('pr.catatan', 'Vendor: ' . $vendor_company);
+            // Also search without "Vendor: " prefix
+            $this->db->or_like('pr.catatan', $vendor_company);
+        }
+        
+        // Search by vendor name if available
+        if (!empty($vendor->nama)) {
+            $this->db->or_like('pr.catatan', 'Vendor: ' . $vendor->nama);
+            // Also search without "Vendor: " prefix
+            $this->db->or_like('pr.catatan', $vendor->nama);
+        }
+        
+        // Search by email if available
+        if (!empty($vendor->email)) {
+            $this->db->or_like('pr.catatan', $vendor->email);
+        }
+        
+        $this->db->group_end();
+        
+        // Must have SPK in catatan
+        $this->db->like('pr.catatan', 'SPK:');
+        
+        $this->db->order_by('pr.document_date', 'DESC');
+        
+        if ($debug) {
+            // Show the SQL query for debugging
+            $sql = $this->db->get_compiled_select();
+            echo "<h4>SQL Query:</h4>";
+            echo "<pre>" . $sql . "</pre>";
+            $this->db->reset_query();
+            
+            // Re-run the query
+            $this->db->select('
+                pr.id_pengajuan_pembelian_non_investasi,
+                pr.pr_number,
+                pr.jenis_pengadaan,
+                pr.order_text as project_title,
+                pr.catatan,
+                pr.document_date,
+                pr.delivery_date,
+                pr.status,
+                pr.pemohon
+            ');
+            
+            $this->db->select('"Admin Procurement" as jabatan_pemohon', FALSE);
+            $this->db->select('"BTM Office" as location', FALSE);
+            $this->db->select('"Jl. Gatot Subroto, Jakarta" as address', FALSE);
+            
+            $this->db->from('pengajuan_pembelian_non_investasi pr');
+            $this->db->where_in('pr.jenis_pengadaan', ['jasa_konsultasi', 'jasa_konstruksi', 'jasa_kontruksi']);
+            // Check for both 'selesai' status OR catatan contains 'SELESAI'
+            $this->db->group_start();
+            $this->db->where('pr.status', 'selesai');
+            $this->db->or_like('pr.catatan', 'SELESAI');
+            $this->db->group_end();
+            
+            $this->db->group_start();
+            $this->db->like('pr.catatan', 'Vendor: ' . $vendor_user);
+            if (!empty($vendor_company)) {
+                $this->db->or_like('pr.catatan', 'Vendor: ' . $vendor_company);
+                $this->db->or_like('pr.catatan', $vendor_company);
+            }
+            if (!empty($vendor->nama)) {
+                $this->db->or_like('pr.catatan', 'Vendor: ' . $vendor->nama);
+                $this->db->or_like('pr.catatan', $vendor->nama);
+            }
+            if (!empty($vendor->email)) {
+                $this->db->or_like('pr.catatan', $vendor->email);
+            }
+            $this->db->group_end();
+            
+            $this->db->like('pr.catatan', 'SPK:');
+            $this->db->order_by('pr.document_date', 'DESC');
+            
+            // Also check for any completed service PRs to understand data
+            $test_query = $this->db->get_compiled_select();
+            $this->db->reset_query();
+            
+            $this->db->select('COUNT(*) as total');
+            $this->db->from('pengajuan_pembelian_non_investasi');
+            $this->db->where_in('jenis_pengadaan', ['jasa_konsultasi', 'jasa_konstruksi', 'jasa_kontruksi']);
+            $this->db->group_start();
+            $this->db->where('status', 'selesai');
+            $this->db->or_like('catatan', 'SELESAI');
+            $this->db->group_end();
+            $total_completed = $this->db->get()->row()->total;
+            
+            echo "<h4>Total Completed Service PRs: " . $total_completed . "</h4>";
+            
+            // Show some examples
+            if ($total_completed > 0) {
+                $this->db->select('pr_number, jenis_pengadaan, status, catatan');
+                $this->db->from('pengajuan_pembelian_non_investasi');
+                $this->db->where_in('jenis_pengadaan', ['jasa_konsultasi', 'jasa_konstruksi', 'jasa_kontruksi']);
+                $this->db->group_start();
+                $this->db->where('status', 'selesai');
+                $this->db->or_like('catatan', 'SELESAI');
+                $this->db->group_end();
+                $this->db->limit(3);
+                $examples = $this->db->get()->result();
+                
+                echo "<h4>Example Completed PRs:</h4>";
+                echo "<table border='1' style='border-collapse: collapse; margin-bottom: 20px;'>";
+                echo "<tr><th>PR Number</th><th>Type</th><th>Status</th><th>Catatan</th></tr>";
+                foreach ($examples as $ex) {
+                    echo "<tr>";
+                    echo "<td>" . $ex->pr_number . "</td>";
+                    echo "<td>" . $ex->jenis_pengadaan . "</td>";
+                    echo "<td>" . $ex->status . "</td>";
+                    echo "<td style='max-width: 400px; word-wrap: break-word;'>" . htmlspecialchars($ex->catatan) . "</td>";
+                    echo "</tr>";
+                }
+                echo "</table>";
+            }
+            
+            // Re-run main query
+            $this->db->reset_query();
+            $this->db->select('
+                pr.id_pengajuan_pembelian_non_investasi,
+                pr.pr_number,
+                pr.jenis_pengadaan,
+                pr.order_text as project_title,
+                pr.catatan,
+                pr.document_date,
+                pr.delivery_date,
+                pr.status,
+                pr.pemohon
+            ');
+            
+            $this->db->select('"Admin Procurement" as jabatan_pemohon', FALSE);
+            $this->db->select('"BTM Office" as location', FALSE);
+            $this->db->select('"Jl. Gatot Subroto, Jakarta" as address', FALSE);
+            
+            $this->db->from('pengajuan_pembelian_non_investasi pr');
+            $this->db->where_in('pr.jenis_pengadaan', ['jasa_konsultasi', 'jasa_konstruksi', 'jasa_kontruksi']);
+            // Check for both 'selesai' status OR catatan contains 'SELESAI'
+            $this->db->group_start();
+            $this->db->where('pr.status', 'selesai');
+            $this->db->or_like('pr.catatan', 'SELESAI');
+            $this->db->group_end();
+            $this->db->group_start();
+            $this->db->like('pr.catatan', 'Vendor: ' . $vendor_user);
+            if (!empty($vendor_company)) {
+                $this->db->or_like('pr.catatan', 'Vendor: ' . $vendor_company);
+                $this->db->or_like('pr.catatan', $vendor_company);
+            }
+            if (!empty($vendor->nama)) {
+                $this->db->or_like('pr.catatan', 'Vendor: ' . $vendor->nama);
+                $this->db->or_like('pr.catatan', $vendor->nama);
+            }
+            if (!empty($vendor->email)) {
+                $this->db->or_like('pr.catatan', $vendor->email);
+            }
+            $this->db->group_end();
+            $this->db->like('pr.catatan', 'SPK:');
+            $this->db->order_by('pr.document_date', 'DESC');
+        }
+        
+        $spk_list = $this->db->get()->result();
+        
+        // Also get Work Orders from vendor_quotation (these are also SPK documents)
+        $this->db->reset_query();
+        $this->db->select('
+            vq.id_quotation,
+            CONCAT("WO-", vq.id_quotation) as pr_number,
+            t.jenis_pengadaan,
+            t.title as project_title,
+            CONCAT("Work Order untuk tender: ", t.title, " | File: ", vq.work_order_file) as catatan,
+            vq.work_order_uploaded_at as document_date,
+            DATE_ADD(vq.work_order_uploaded_at, INTERVAL 30 DAY) as delivery_date,
+            "work_order" as status,
+            t.created_by as pemohon,
+            vq.work_order_file as spk_filename,
+            "work_order" as document_type
+        ');
+        
+        $this->db->select('"Admin Procurement" as jabatan_pemohon', FALSE);
+        $this->db->select('"BTM Office" as location', FALSE);
+        $this->db->select('"Jl. Gatot Subroto, Jakarta" as address', FALSE);
+        
+        $this->db->from('vendor_quotation vq');
+        $this->db->join('tender t', 't.id_tender = vq.id_tender', 'left');
+        $this->db->join('vendor v', 'v.id_vendor = vq.id_vendor', 'left');
+        
+        // Only for this vendor and where work order has been uploaded
+        $this->db->where('vq.id_vendor', $vendor->id_vendor);
+        $this->db->where('vq.work_order_file IS NOT NULL');
+        $this->db->where('vq.work_order_uploaded_at IS NOT NULL');
+        
+        $this->db->order_by('vq.work_order_uploaded_at', 'DESC');
+        
+        $work_orders = $this->db->get()->result();
+        
+        // Merge SPK and Work Orders
+        $combined_list = array_merge($spk_list, $work_orders);
+        
+        // Sort by date descending
+        usort($combined_list, function($a, $b) {
+            return strtotime($b->document_date) - strtotime($a->document_date);
+        });
+        
+        $spk_list = $combined_list;
+        
+        if ($debug) {
+            echo "<h4>Combined SPK + Work Order Results Found: " . count($spk_list) . "</h4>";
+            echo "<h5>Original SPK: " . (count($spk_list) - count($work_orders)) . ", Work Orders: " . count($work_orders) . "</h5>";
+            if (!empty($spk_list)) {
+                echo "<pre>";
+                print_r($spk_list);
+                echo "</pre>";
+            }
+            echo "<hr>";
+            echo "<p><a href='" . base_url('vendor/spk') . "'>View Normal Page</a></p>";
+            exit;
+        }
+
+        // Format the data to match the view expectations and extract SPK filename
+        foreach ($spk_list as $spk) {
+            $spk->recepient = $vendor->company_name ?? $vendor->nama ?? $user_id;
+            
+            // Handle different types
+            if (isset($spk->spk_filename) && !empty($spk->spk_filename)) {
+                // This is already a work order with filename
+                // No need to extract from catatan
+            } else {
+                // Extract SPK filename from catatan (traditional SPK)
+                if (preg_match('/SPK:\s*([^\s|]+)/i', $spk->catatan, $matches)) {
+                    $spk->spk_filename = trim($matches[1]);
+                } else {
+                    $spk->spk_filename = 'SPK_' . $spk->pr_number . '.pdf';
+                }
+            }
+            
+            // Clean up notes for display (only for traditional SPK)
+            if (!isset($spk->document_type) || $spk->document_type !== 'work_order') {
+                $spk->catatan = preg_replace('/SELESAI - Vendor:.*?\|/', '', $spk->catatan);
+                $spk->catatan = preg_replace('/\| SPK:.*?\|/', '', $spk->catatan);
+                $spk->catatan = trim($spk->catatan) ?: 'SPK untuk ' . $spk->project_title;
+            }
+        }
+
+        $data = [
+            'title' => 'SPK - Surat Perintah Kerja',
+            'm' => 'Vendor',
+            'ml' => 'SPK',
+            'spk_list' => $spk_list,
+            'app' => $this->M_App->aplikasi()
+        ];
+
+        $this->template->load('templates/master', 'vendor/spk/list_spk', $data);
+    }
+
+    /**
+     * Get all SPK data for debug
+     */
+    public function get_all_spk()
+    {
+        // Check if user is logged in as vendor
+        if ($this->session->userdata('role_id') != 5) {
+            redirect('auth/login');
+        }
+
+        // Get all PRs with SPK regardless of vendor
+        $this->db->select('
+            pr.id_pengajuan_pembelian_non_investasi,
+            pr.pr_number,
+            pr.jenis_pengadaan,
+            pr.order_text as project_title,
+            pr.catatan,
+            pr.document_date,
+            pr.delivery_date,
+            pr.status,
+            pr.pemohon
+        ');
+        
+        $this->db->from('pengajuan_pembelian_non_investasi pr');
+        
+        // Only for service procurements that have SPK
+        $this->db->where_in('pr.jenis_pengadaan', ['jasa_konsultasi', 'jasa_konstruksi', 'jasa_kontruksi']);
+        $this->db->like('pr.catatan', 'SPK:');
+        
+        $this->db->order_by('pr.document_date', 'DESC');
+        
+        $all_spk = $this->db->get()->result();
+        
+        echo "<h3>All SPK Data in System</h3>";
+        echo "<p>Total SPK found: " . count($all_spk) . "</p>";
+        
+        if (!empty($all_spk)) {
+            echo "<table border='1' style='border-collapse: collapse; width: 100%;'>";
+            echo "<tr><th>PR Number</th><th>Type</th><th>Status</th><th>Date</th><th>Catatan</th></tr>";
+            
+            foreach ($all_spk as $spk) {
+                echo "<tr>";
+                echo "<td>" . $spk->pr_number . "</td>";
+                echo "<td>" . $spk->jenis_pengadaan . "</td>";
+                echo "<td>" . $spk->status . "</td>";
+                echo "<td>" . date('Y-m-d', strtotime($spk->document_date)) . "</td>";
+                echo "<td style='max-width: 500px; word-wrap: break-word;'>" . htmlspecialchars($spk->catatan) . "</td>";
+                echo "</tr>";
+            }
+            
+            echo "</table>";
+        }
+        
+        // Get current vendor info
+        $user_id = $this->session->userdata('user_id');
+        $vendor = $this->db->get_where('vendor', ['user_id' => $user_id])->row();
+        
+        echo "<hr>";
+        echo "<h3>Current Vendor Info</h3>";
+        echo "<p><strong>User ID:</strong> " . $user_id . "</p>";
+        echo "<p><strong>Company Name:</strong> " . ($vendor->company_name ?? 'N/A') . "</p>";
+        echo "<p><strong>Vendor Name:</strong> " . ($vendor->nama ?? 'N/A') . "</p>";
+        
+        echo "<hr>";
+        echo "<p><a href='" . base_url('vendor/spk') . "'>Back to SPK Page</a></p>";
+    }
+
+    /**
+     * Temporary debug method to check SPK data
+     */
+    public function check_spk_data()
+    {
+        // Check if user is logged in as vendor
+        if ($this->session->userdata('role_id') != 5) {
+            echo "Not logged in as vendor";
+            return;
+        }
+
+        $user_id = $this->session->userdata('user_id');
+        $vendor = $this->db->get_where('vendor', ['user_id' => $user_id])->row();
+        
+        echo "<h3>Debug SPK Data</h3>";
+        echo "<p><strong>Current User ID:</strong> " . $user_id . "</p>";
+        echo "<p><strong>Vendor Company:</strong> " . ($vendor->company_name ?? 'N/A') . "</p>";
+        
+        // Check for completed service PRs
+        $this->db->select('id_pengajuan_pembelian_non_investasi, pr_number, jenis_pengadaan, status, catatan');
+        $this->db->from('pengajuan_pembelian_non_investasi');
+        $this->db->where_in('jenis_pengadaan', ['jasa_konsultasi', 'jasa_konstruksi', 'jasa_kontruksi']);
+        $this->db->where('status', 'selesai');
+        $this->db->limit(5);
+        $completed_prs = $this->db->get()->result();
+        
+        echo "<h4>Completed Service PRs (Jasa):</h4>";
+        if (empty($completed_prs)) {
+            echo "<p style='color: red;'>❌ No completed service PRs found</p>";
+        } else {
+            echo "<p style='color: green;'>✅ Found " . count($completed_prs) . " completed service PRs</p>";
+            echo "<table border='1' style='border-collapse: collapse;'>";
+            echo "<tr><th>PR ID</th><th>PR Number</th><th>Type</th><th>Catatan</th></tr>";
+            foreach ($completed_prs as $pr) {
+                echo "<tr>";
+                echo "<td>" . $pr->id_pengajuan_pembelian_non_investasi . "</td>";
+                echo "<td>" . $pr->pr_number . "</td>";
+                echo "<td>" . $pr->jenis_pengadaan . "</td>";
+                echo "<td style='max-width: 300px; word-wrap: break-word;'>" . htmlspecialchars($pr->catatan) . "</td>";
+                echo "</tr>";
+            }
+            echo "</table>";
+        }
+        
+        // Check for PRs with SPK
+        $this->db->reset_query();
+        $this->db->select('id_pengajuan_pembelian_non_investasi, pr_number, catatan');
+        $this->db->from('pengajuan_pembelian_non_investasi');
+        $this->db->where('catatan LIKE', '%SPK:%');
+        $this->db->limit(5);
+        $spk_prs = $this->db->get()->result();
+        
+        echo "<h4>PRs with SPK mentioned:</h4>";
+        if (empty($spk_prs)) {
+            echo "<p style='color: red;'>❌ No PRs with SPK found</p>";
+        } else {
+            echo "<p style='color: green;'>✅ Found " . count($spk_prs) . " PRs with SPK</p>";
+            echo "<table border='1' style='border-collapse: collapse;'>";
+            echo "<tr><th>PR ID</th><th>PR Number</th><th>Catatan</th></tr>";
+            foreach ($spk_prs as $pr) {
+                echo "<tr>";
+                echo "<td>" . $pr->id_pengajuan_pembelian_non_investasi . "</td>";
+                echo "<td>" . $pr->pr_number . "</td>";
+                echo "<td style='max-width: 400px; word-wrap: break-word;'>" . htmlspecialchars($pr->catatan) . "</td>";
+                echo "</tr>";
+            }
+            echo "</table>";
+        }
+        
+        // Check what patterns we should look for
+        echo "<h4>Vendor Name Patterns to Search:</h4>";
+        echo "<ul>";
+        echo "<li>Vendor: " . $user_id . "</li>";
+        if ($vendor && $vendor->company_name) {
+            echo "<li>Vendor: " . $vendor->company_name . "</li>";
+        }
+        echo "</ul>";
+    }
+
+
+    /**
+     * Download SPK file for vendor
+     */
+    public function download_spk($pr_id)
+    {
+        // Check if user is logged in as vendor
+        if ($this->session->userdata('role_id') != 5) {
+            show_error('Unauthorized access', 403);
+        }
+
+        $user_id = $this->session->userdata('user_id');
+
+        // Get vendor information for access verification
+        $vendor = $this->db->get_where('vendor', ['user_id' => $user_id])->row();
+        
+        if (!$vendor) {
+            show_error('Vendor data not found', 404);
+        }
+
+        // Check if this is a Work Order (starts with WO-)
+        if (strpos($pr_id, 'WO-') === 0) {
+            // This is a Work Order download
+            $quotation_id = str_replace('WO-', '', $pr_id);
+            
+            // Get quotation data and verify vendor access
+            $quotation = $this->db->get_where('vendor_quotation', [
+                'id_quotation' => $quotation_id,
+                'id_vendor' => $vendor->id_vendor
+            ])->row();
+            
+            if (!$quotation || empty($quotation->work_order_file)) {
+                show_error('Work Order not found or access denied', 404);
+            }
+            
+            $file_path = FCPATH . 'uploads/work_orders/' . $quotation->work_order_file;
+            $download_name = 'Work_Order_' . $quotation_id . '_' . $quotation->work_order_file;
+            
+        } else {
+            // Traditional SPK download
+            // Get PR data and check if vendor is the selected one
+            $pr = $this->db->get_where('pengajuan_pembelian_non_investasi', 
+                ['id_pengajuan_pembelian_non_investasi' => $pr_id])->row();
+
+            if (!$pr) {
+                show_error('Purchase Request not found', 404);
+            }
+
+            // Check if this vendor is selected in the PR notes and has SPK
+            $catatan = $pr->catatan;
+            $vendor_pattern = '/Vendor:\s*' . preg_quote($vendor->company_name ?? $user_id, '/') . '/i';
+            $spk_pattern = '/SPK:\s*([^\s|]+)/i';
+            
+            // Also check alternative vendor name patterns
+            $vendor_user_pattern = '/Vendor:\s*' . preg_quote($user_id, '/') . '/i';
+            
+            $vendor_found = preg_match($vendor_pattern, $catatan) || preg_match($vendor_user_pattern, $catatan);
+            $spk_matches = [];
+            $spk_found = preg_match($spk_pattern, $catatan, $spk_matches);
+
+            if (!$vendor_found || !$spk_found) {
+                show_error('SPK not found or access denied for this vendor', 404);
+            }
+
+            $spk_filename = trim($spk_matches[1]);
+            $file_path = FCPATH . 'uploads/spk/' . $spk_filename;
+            
+            // Generate download filename
+            $pr_number = $pr->pr_number ?: $pr_id;
+            $download_name = 'SPK_' . $pr_number . '_' . $spk_filename;
+        }
+
+        // Check file exists
+        if (!file_exists($file_path)) {
+            show_error('File not found on server: ' . basename($file_path), 404);
+        }
+
+        // Download file
+        $this->load->helper('download');
+        force_download($download_name, file_get_contents($file_path));
     }
 
 }

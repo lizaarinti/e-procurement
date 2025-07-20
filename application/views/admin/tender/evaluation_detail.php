@@ -153,7 +153,15 @@
                     </div>
                 </div>
                 <h6 class="text-info">Technical Score</h6>
-                <p class="text-muted small">Specifications & Quality</p>
+                <p class="text-muted small"><?php 
+                    if ($tender->jenis_pengadaan === 'jasa_konsultasi') {
+                        echo 'Methodology & Solution';
+                    } elseif ($tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi') {
+                        echo 'Construction & Design';
+                    } else {
+                        echo 'Specifications & Quality';
+                    }
+                ?></p>
             </div>
         </div>
     </div>
@@ -182,8 +190,24 @@
                         <small class="text-muted">/ 100</small>
                     </div>
                 </div>
-                <h6 class="text-warning">Vendor Score</h6>
-                <p class="text-muted small">Experience & Profile</p>
+                <h6 class="text-warning"><?php 
+                    if ($tender->jenis_pengadaan === 'jasa_konsultasi') {
+                        echo 'Team Score';
+                    } elseif ($tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi') {
+                        echo 'Company Score';
+                    } else {
+                        echo 'Vendor Score';
+                    }
+                ?></h6>
+                <p class="text-muted small"><?php 
+                    if ($tender->jenis_pengadaan === 'jasa_konsultasi') {
+                        echo 'Team & Expertise';
+                    } elseif ($tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi') {
+                        echo 'Capability & Resources';
+                    } else {
+                        echo 'Experience & Profile';
+                    }
+                ?></p>
             </div>
         </div>
     </div>
@@ -204,13 +228,90 @@
     </div>
 </div>
 
+<?php if ($tender->jenis_pengadaan === 'jasa_konsultasi' && !empty($consultation_phases)): ?>
+<!-- Consultation Phases -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h6 class="card-title mb-0">
+                    <i class="fe-layers mr-1"></i> Consultation Service Phases
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="thead-light">
+                            <tr>
+                                <th width="5%">No</th>
+                                <th width="25%">Phase Name</th>
+                                <th width="35%">Deliverables</th>
+                                <th width="10%">Duration</th>
+                                <th width="15%">Cost</th>
+                                <th width="10%">Payment %</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php $total_cost = 0; $total_duration = 0; ?>
+                            <?php foreach ($consultation_phases as $index => $phase): ?>
+                                <?php 
+                                    $total_cost += $phase->cost;
+                                    $total_duration += $phase->duration_days;
+                                ?>
+                                <tr>
+                                    <td class="text-center"><?= $index + 1 ?></td>
+                                    <td>
+                                        <strong><?= html_escape($phase->phase_name) ?></strong>
+                                        <?php if (!empty($phase->description)): ?>
+                                            <br><small class="text-muted"><?= html_escape($phase->description) ?></small>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <div class="deliverable-content">
+                                            <?= nl2br(html_escape($phase->deliverables)) ?>
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge badge-info"><?= $phase->duration_days ?> days</span>
+                                    </td>
+                                    <td class="text-right">
+                                        <strong>Rp <?= number_format($phase->cost, 0, ',', '.') ?></strong>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge badge-success"><?= $phase->payment_percentage ?>%</span>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                        <tfoot class="thead-light">
+                            <tr>
+                                <th colspan="3" class="text-right">Total:</th>
+                                <th class="text-center">
+                                    <span class="badge badge-primary"><?= $total_duration ?> days</span>
+                                </th>
+                                <th class="text-right">
+                                    <strong>Rp <?= number_format($total_cost, 0, ',', '.') ?></strong>
+                                </th>
+                                <th class="text-center">
+                                    <span class="badge badge-info"><?= array_sum(array_column($consultation_phases, 'payment_percentage')) ?>%</span>
+                                </th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 <!-- Detailed Breakdown -->
 <div class="row">
     <div class="col-md-4">
         <div class="card">
             <div class="card-header bg-info text-white">
                 <h6 class="card-title mb-0">
-                    <i class="fe-settings mr-1"></i> Technical Assessment (45%)
+                    <i class="fe-settings mr-1"></i> Technical Assessment (<?= $criteria['technical']['weight'] ?>%)
                 </h6>
             </div>
             <div class="card-body">
@@ -234,7 +335,7 @@
         <div class="card">
             <div class="card-header bg-success text-white">
                 <h6 class="card-title mb-0">
-                    <i class="fe-dollar-sign mr-1"></i> Financial Assessment (35%)
+                    <i class="fe-dollar-sign mr-1"></i> Financial Assessment (<?= $criteria['financial']['weight'] ?>%)
                 </h6>
             </div>
             <div class="card-body">
@@ -258,11 +359,28 @@
         <div class="card">
             <div class="card-header bg-warning text-white">
                 <h6 class="card-title mb-0">
-                    <i class="fe-users mr-1"></i> Vendor Assessment (20%)
+                    <i class="fe-users mr-1"></i> <?php 
+                        if ($tender->jenis_pengadaan === 'jasa_konsultasi') {
+                            echo 'Team Assessment (' . $criteria['team_expertise']['weight'] . '%)';
+                        } elseif ($tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi') {
+                            echo 'Company Assessment (' . $criteria['company_capability']['weight'] . '%)';
+                        } else {
+                            echo 'Vendor Assessment (' . $criteria['vendor']['weight'] . '%)';
+                        }
+                    ?>
                 </h6>
             </div>
             <div class="card-body">
-                <?php foreach ($criteria['vendor']['criteria'] as $key => $criterion): ?>
+                <?php 
+                    if ($tender->jenis_pengadaan === 'jasa_konsultasi') {
+                        $vendor_criteria = $criteria['team_expertise']['criteria'];
+                    } elseif ($tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi') {
+                        $vendor_criteria = $criteria['company_capability']['criteria'];
+                    } else {
+                        $vendor_criteria = $criteria['vendor']['criteria'];
+                    }
+                    foreach ($vendor_criteria as $key => $criterion): 
+                ?>
                     <div class="mb-3">
                         <div class="d-flex justify-content-between mb-1">
                             <small class="font-weight-bold"><?= $criterion['name'] ?></small>
@@ -339,7 +457,15 @@
         <div class="card">
             <div class="card-header bg-secondary text-white">
                 <h5 class="card-title mb-0">
-                    <i class="fe-file mr-1"></i> Supporting Documents
+                    <i class="fe-file mr-1"></i> <?php 
+                        if ($tender->jenis_pengadaan === 'jasa_konsultasi') {
+                            echo 'Dokumen Pendukung Konsultasi';
+                        } elseif ($tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi') {
+                            echo 'Dokumen Pendukung Konstruksi';
+                        } else {
+                            echo 'Supporting Documents';
+                        }
+                    ?>
                 </h5>
             </div>
             <div class="card-body">
@@ -349,7 +475,15 @@
                             <div class="col-md-3">
                                 <div class="text-center p-3 border rounded mb-3">
                                     <i class="fe-file-text fa-2x text-info mb-2"></i>
-                                    <h6>Technical Proposal</h6>
+                                    <h6><?php 
+                                        if ($tender->jenis_pengadaan === 'jasa_konsultasi') {
+                                            echo 'Proposal Teknis & Metodologi';
+                                        } elseif ($tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi') {
+                                            echo 'Dokumen Teknis & Desain';
+                                        } else {
+                                            echo 'Technical Proposal';
+                                        }
+                                    ?></h6>
                                     <a href="<?= base_url('uploads/quotations/' . $quotation->technical_proposal) ?>"
                                         class="btn btn-info btn-sm" target="_blank">
                                         <i class="fe-download"></i> Download
@@ -362,7 +496,15 @@
                             <div class="col-md-3">
                                 <div class="text-center p-3 border rounded mb-3">
                                     <i class="fe-dollar-sign fa-2x text-success mb-2"></i>
-                                    <h6>Financial Proposal</h6>
+                                    <h6><?php 
+                                        if ($tender->jenis_pengadaan === 'jasa_konsultasi') {
+                                            echo 'Proposal Keuangan & RAB';
+                                        } elseif ($tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi') {
+                                            echo 'RAB & Rincian Biaya';
+                                        } else {
+                                            echo 'Financial Proposal';
+                                        }
+                                    ?></h6>
                                     <a href="<?= base_url('uploads/quotations/' . $quotation->financial_proposal) ?>"
                                         class="btn btn-success btn-sm" target="_blank">
                                         <i class="fe-download"></i> Download
@@ -388,7 +530,15 @@
                             <div class="col-md-3">
                                 <div class="text-center p-3 border rounded mb-3">
                                     <i class="fe-paperclip fa-2x text-secondary mb-2"></i>
-                                    <h6>Supporting Documents</h6>
+                                    <h6><?php 
+                                        if ($tender->jenis_pengadaan === 'jasa_konsultasi') {
+                                            echo 'Dokumen Pendukung Konsultasi';
+                                        } elseif ($tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi') {
+                                            echo 'Dokumen Pendukung Konstruksi';
+                                        } else {
+                                            echo 'Supporting Documents';
+                                        }
+                                    ?></h6>
                                     <a href="<?= base_url('uploads/quotations/' . $quotation->supporting_docs) ?>"
                                         class="btn btn-secondary btn-sm" target="_blank">
                                         <i class="fe-download"></i> Download

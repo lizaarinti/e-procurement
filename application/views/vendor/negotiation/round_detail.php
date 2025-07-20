@@ -146,30 +146,100 @@
                                         <?php endif; ?>
                                     </div>
                                 </div>
-                                <div class="col-md-4">
-                                    <div class="form-group">
-                                        <label>Delivery Days</label>
-                                        <input type="number" class="form-control" name="delivery_days" 
-                                               value="<?= $vendor_response->delivery_days ?? ($_GET['delivery_days'] ?? ($original_quotation->delivery_days ?? '')) ?>">
-                                        <?php if ($original_quotation): ?>
-                                            <small class="text-muted">
-                                                Original: <?= $original_quotation->delivery_days ?> days
-                                            </small>
-                                        <?php endif; ?>
+                                <?php if (isset($tender) && ($tender->jenis_pengadaan === 'jasa_konsultasi' || $tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi')): ?>
+                                    <!-- Fields for Jasa Konsultasi/Konstruksi -->
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <label><?= ($tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi') ? 'Durasi Konstruksi' : 'Durasi Konsultasi' ?></label>
+                                            <input type="number" class="form-control" name="estimated_duration" 
+                                                   value="<?= $vendor_response->estimated_duration ?? ($_GET['estimated_duration'] ?? ($original_quotation->estimated_duration ?? '')) ?>">
+                                            <?php if ($original_quotation): ?>
+                                                <small class="text-muted">
+                                                    Original: <?= $original_quotation->estimated_duration ?? '-' ?> 
+                                                    <?= $original_quotation->duration_unit ?? 'days' ?>
+                                                </small>
+                                            <?php endif; ?>
+                                        </div>
                                     </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="form-group">
-                                        <label>Warranty (Months)</label>
-                                        <input type="number" class="form-control" name="warranty_months" 
-                                               value="<?= $vendor_response->warranty_months ?? ($_GET['warranty_months'] ?? ($original_quotation->warranty_months ?? '')) ?>">
-                                        <?php if ($original_quotation): ?>
-                                            <small class="text-muted">
-                                                Original: <?= $original_quotation->warranty_months ?> months
-                                            </small>
-                                        <?php endif; ?>
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <label>Unit Durasi</label>
+                                            <select class="form-control" name="duration_unit">
+                                                <option value="days" <?= ($vendor_response->duration_unit ?? $original_quotation->duration_unit ?? '') === 'days' ? 'selected' : '' ?>>Hari</option>
+                                                <option value="weeks" <?= ($vendor_response->duration_unit ?? $original_quotation->duration_unit ?? '') === 'weeks' ? 'selected' : '' ?>>Minggu</option>
+                                                <option value="months" <?= ($vendor_response->duration_unit ?? $original_quotation->duration_unit ?? '') === 'months' ? 'selected' : '' ?>>Bulan</option>
+                                            </select>
+                                        </div>
                                     </div>
-                                </div>
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <label>Ukuran Tim</label>
+                                            <input type="number" class="form-control" name="team_size" 
+                                                   value="<?= $vendor_response->team_size ?? ($_GET['team_size'] ?? ($original_quotation->team_size ?? '')) ?>">
+                                            <?php if ($original_quotation): ?>
+                                                <small class="text-muted">
+                                                    Original: <?= $original_quotation->team_size ?? '-' ?> orang
+                                                </small>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                <?php else: ?>
+                                    <!-- Fields for Barang/Jasa -->
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <label>Delivery Days</label>
+                                            <input type="number" class="form-control" name="delivery_days" 
+                                                   value="<?= $vendor_response->delivery_days ?? ($_GET['delivery_days'] ?? ($original_quotation->delivery_days ?? '')) ?>">
+                                            <?php if ($original_quotation): ?>
+                                                <small class="text-muted">
+                                                    Original: <?= $original_quotation->delivery_days ?> days
+                                                </small>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <label>Warranty (Months)</label>
+                                            <input type="number" class="form-control" name="warranty_months" 
+                                                   value="<?= $vendor_response->warranty_months ?? ($_GET['warranty_months'] ?? ($original_quotation->warranty_months ?? '')) ?>">
+                                            <?php if ($original_quotation): ?>
+                                                <small class="text-muted">
+                                                    Original: <?= $original_quotation->warranty_months ?> months
+                                                </small>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
+                                
+                                <!-- Old consultation fields section - keeping for reference but commented out
+                                <?php if (false): ?>
+                                    <!-- Fields for Konsultasi -->
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <label>Work Duration (Months)</label>
+                                            <input type="number" class="form-control" name="work_duration_months" 
+                                                   value="<?= $vendor_response->work_duration_months ?? ($_GET['work_duration_months'] ?? ($original_quotation->work_duration_months ?? '')) ?>">
+                                            <?php if ($original_quotation && isset($original_quotation->work_duration_months)): ?>
+                                                <small class="text-muted">
+                                                    Original: <?= $original_quotation->work_duration_months ?> months
+                                                </small>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="form-group">
+                                            <label>Team Size (Persons)</label>
+                                            <input type="number" class="form-control" name="team_size" 
+                                                   value="<?= $vendor_response->team_size ?? ($_GET['team_size'] ?? ($original_quotation->team_size ?? '')) ?>">
+                                            <?php if ($original_quotation && isset($original_quotation->team_size)): ?>
+                                                <small class="text-muted">
+                                                    Original: <?= $original_quotation->team_size ?> persons
+                                                </small>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
+                                End of old consultation fields section -->
                             </div>
 
                             <div class="form-group">

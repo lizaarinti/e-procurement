@@ -21,14 +21,15 @@
     
     <style>
         :root {
-            --primary-color: #3b82f6;
-            --primary-dark: #1e40af;
-            --secondary-color: #64748b;
-            --accent-color: #f59e0b;
-            --success-color: #10b981;
+            --primary-color: #0D4D8B;
+            --primary-dark: #094069;
+            --primary-light: #8FC640;
+            --secondary-color: #2D2926;
+            --accent-color: #8FC640;
+            --success-color: #8FC640;
             --warning-color: #f59e0b;
             --danger-color: #ef4444;
-            --dark-color: #1e293b;
+            --dark-color: #2D2926;
             --light-color: #f8fafc;
             --border-radius: 12px;
             --box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
@@ -77,12 +78,12 @@
 
         .nav-link-modern:hover {
             color: var(--primary-color) !important;
-            background-color: rgba(59, 130, 246, 0.1);
+            background-color: rgba(13, 77, 139, 0.1);
         }
 
         /* Modern Hero Section */
         .detail-hero {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #0D4D8B;
             padding: 3rem 0;
             position: relative;
             overflow: hidden;
@@ -182,7 +183,7 @@
 
         /* Countdown Timer */
         .countdown-card {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #0D4D8B;
             border-radius: var(--border-radius);
             overflow: hidden;
             box-shadow: var(--box-shadow-lg);
@@ -218,7 +219,7 @@
             background: white;
             border-radius: 8px;
             transition: all 0.3s ease;
-            border: 1px solid rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(13, 77, 139, 0.1);
             position: relative;
             overflow: hidden;
         }
@@ -230,12 +231,12 @@
             left: 0;
             right: 0;
             height: 3px;
-            background: linear-gradient(90deg, var(--primary-color), var(--primary-dark));
+            background: var(--primary-color);
         }
 
         .countdown-item:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.15);
+            box-shadow: 0 8px 25px rgba(13, 77, 139, 0.15);
             border-color: var(--primary-color);
         }
 
@@ -275,16 +276,16 @@
 
         /* Status Classes */
         .countdown-warning {
-            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            background: #f59e0b;
         }
 
         .countdown-danger {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            background: #ef4444;
             animation: pulse-urgent 2s infinite;
         }
 
         .countdown-expired {
-            background: linear-gradient(135deg, #6b7280 0%, #374151 100%);
+            background: #6b7280;
         }
 
         @keyframes pulse-urgent {
@@ -307,15 +308,15 @@
         }
 
         .badge-primary-modern {
-            background: rgba(59, 130, 246, 0.1);
+            background: rgba(13, 77, 139, 0.1);
             color: var(--primary-color);
-            border: 1px solid rgba(59, 130, 246, 0.2);
+            border: 1px solid rgba(13, 77, 139, 0.2);
         }
 
         .badge-success-modern {
-            background: rgba(16, 185, 129, 0.1);
+            background: rgba(143, 198, 64, 0.1);
             color: var(--success-color);
-            border: 1px solid rgba(16, 185, 129, 0.2);
+            border: 1px solid rgba(143, 198, 64, 0.2);
         }
 
         .badge-warning-modern {
@@ -359,7 +360,7 @@
         }
 
         .btn-success-modern:hover {
-            background: #059669;
+            background: #7AB534;
             transform: translateY(-1px);
             color: white;
         }
@@ -373,7 +374,7 @@
         .btn-outline-modern:hover {
             border-color: var(--primary-color);
             color: var(--primary-color);
-            background: rgba(59, 130, 246, 0.05);
+            background: rgba(13, 77, 139, 0.05);
         }
 
         /* Document Items */
@@ -388,7 +389,7 @@
 
         .document-item:hover {
             border-color: var(--primary-color);
-            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);
+            box-shadow: 0 4px 12px rgba(13, 77, 139, 0.1);
         }
 
         .document-icon {
@@ -423,7 +424,7 @@
 
         .info-label {
             font-size: 0.875rem !important;
-            color: #64748b !important;
+            color: var(--secondary-color) !important;
             font-weight: 600 !important;
             margin-bottom: 0.75rem !important;
             text-transform: uppercase !important;

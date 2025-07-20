@@ -144,8 +144,29 @@ if (!empty($tender->id_pengajuan_pembelian_non_investasi)) {
                             <tr>
                                 <td class="fw-bold">Jenis Pengadaan:</td>
                                 <td>
-                                    <span class="badge badge-outline-primary">
-                                        <?= html_escape($tender->jenis_pengadaan ?? 'Tidak ditentukan') ?>
+                                    <?php 
+                                    $jenis_pengadaan = $tender->jenis_pengadaan ?? 'Tidak ditentukan';
+                                    $badge_class = 'badge-outline-primary';
+                                    $icon = 'fa-box';
+                                    
+                                    if ($jenis_pengadaan === 'jasa_konsultasi') {
+                                        $badge_class = 'badge-outline-success';
+                                        $icon = 'fa-users';
+                                        $display_text = 'Jasa Konsultasi';
+                                    } elseif ($jenis_pengadaan === 'jasa_konstruksi' || $jenis_pengadaan === 'jasa_kontruksi') {
+                                        $badge_class = 'badge-outline-warning';
+                                        $icon = 'fa-tools';
+                                        $display_text = 'Jasa Konstruksi';
+                                    } elseif ($jenis_pengadaan === 'barang') {
+                                        $badge_class = 'badge-outline-primary';
+                                        $icon = 'fa-box';
+                                        $display_text = 'Barang';
+                                    } else {
+                                        $display_text = ucfirst(str_replace('_', ' ', $jenis_pengadaan));
+                                    }
+                                    ?>
+                                    <span class="badge <?= $badge_class ?>">
+                                        <i class="fas <?= $icon ?>"></i> <?= html_escape($display_text) ?>
                                     </span>
                                 </td>
                             </tr>
@@ -474,6 +495,193 @@ if (!empty($tender->id_pengajuan_pembelian_non_investasi)) {
         </div>
     </div>
 </div>
+
+<!-- Jasa Konsultasi / Konstruksi Specific Details -->
+<?php if (isset($tender->jenis_pengadaan) && ($tender->jenis_pengadaan === 'jasa_konsultasi' || $tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi')): ?>
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title">
+                        <?php if ($tender->jenis_pengadaan === 'jasa_konsultasi'): ?>
+                            <i class="fas fa-users text-success"></i> Detail Jasa Konsultasi
+                        <?php else: ?>
+                            <i class="fas fa-tools text-warning"></i> Detail Jasa Konstruksi
+                        <?php endif; ?>
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <?php if ($tender->jenis_pengadaan === 'jasa_konsultasi'): ?>
+                        <!-- Jasa Konsultasi Details -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="text-primary">Informasi Pekerjaan</h6>
+                                <table class="table table-borderless table-sm">
+                                    <?php if (!empty($pr_data->nama_pekerjaan_konsultasi)): ?>
+                                        <tr>
+                                            <td class="fw-bold" width="150">Nama Pekerjaan:</td>
+                                            <td><?= html_escape($pr_data->nama_pekerjaan_konsultasi) ?></td>
+                                        </tr>
+                                    <?php endif; ?>
+                                    <?php if (!empty($pr_data->lokasi_konsultasi)): ?>
+                                        <tr>
+                                            <td class="fw-bold">Lokasi:</td>
+                                            <td><?= html_escape($pr_data->lokasi_konsultasi) ?></td>
+                                        </tr>
+                                    <?php endif; ?>
+                                    <?php if (!empty($pr_data->durasi_konsultasi)): ?>
+                                        <tr>
+                                            <td class="fw-bold">Durasi:</td>
+                                            <td>
+                                                <?= html_escape($pr_data->durasi_konsultasi) ?> 
+                                                <?= html_escape($pr_data->satuan_durasi_konsultasi ?? 'hari') ?>
+                                            </td>
+                                        </tr>
+                                    <?php endif; ?>
+                                    <?php if (!empty($pr_data->estimasi_biaya_konsultasi)): ?>
+                                        <tr>
+                                            <td class="fw-bold">Estimasi Biaya:</td>
+                                            <td class="text-success fw-bold">
+                                                Rp <?= number_format($pr_data->estimasi_biaya_konsultasi, 0, ',', '.') ?>
+                                            </td>
+                                        </tr>
+                                    <?php endif; ?>
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="text-primary">Dokumen Terkait</h6>
+                                <table class="table table-borderless table-sm">
+                                    <?php if (!empty($pr_data->dokumen_tor_konsultasi)): ?>
+                                        <tr>
+                                            <td class="fw-bold" width="150">Dokumen TOR:</td>
+                                            <td>
+                                                <a href="<?= base_url('uploads/procurement/' . $pr_data->dokumen_tor_konsultasi) ?>" 
+                                                   target="_blank" class="btn btn-sm btn-outline-primary">
+                                                    <i class="fas fa-file-pdf"></i> Download TOR
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    <?php endif; ?>
+                                </table>
+                            </div>
+                        </div>
+                        <?php if (!empty($pr_data->lingkup_pekerjaan_konsultasi)): ?>
+                            <div class="row mt-3">
+                                <div class="col-12">
+                                    <h6 class="text-primary">Lingkup Pekerjaan</h6>
+                                    <div class="border rounded p-3 bg-light">
+                                        <?= nl2br(html_escape($pr_data->lingkup_pekerjaan_konsultasi)) ?>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                        <?php if (!empty($pr_data->justifikasi_kebutuhan_konsultasi)): ?>
+                            <div class="row mt-3">
+                                <div class="col-12">
+                                    <h6 class="text-primary">Justifikasi Kebutuhan</h6>
+                                    <div class="border rounded p-3 bg-light">
+                                        <?= nl2br(html_escape($pr_data->justifikasi_kebutuhan_konsultasi)) ?>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <!-- Jasa Konstruksi Details -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="text-primary">Informasi Pekerjaan</h6>
+                                <table class="table table-borderless table-sm">
+                                    <?php if (!empty($pr_data->nama_pekerjaan_konstruksi)): ?>
+                                        <tr>
+                                            <td class="fw-bold" width="150">Nama Pekerjaan:</td>
+                                            <td><?= html_escape($pr_data->nama_pekerjaan_konstruksi) ?></td>
+                                        </tr>
+                                    <?php endif; ?>
+                                    <?php if (!empty($pr_data->lokasi_konstruksi)): ?>
+                                        <tr>
+                                            <td class="fw-bold">Lokasi:</td>
+                                            <td><?= html_escape($pr_data->lokasi_konstruksi) ?></td>
+                                        </tr>
+                                    <?php endif; ?>
+                                    <?php if (!empty($pr_data->durasi_konstruksi)): ?>
+                                        <tr>
+                                            <td class="fw-bold">Durasi:</td>
+                                            <td>
+                                                <?= html_escape($pr_data->durasi_konstruksi) ?> 
+                                                <?= html_escape($pr_data->satuan_durasi_konstruksi ?? 'hari') ?>
+                                            </td>
+                                        </tr>
+                                    <?php endif; ?>
+                                    <?php if (!empty($pr_data->estimasi_biaya_konstruksi)): ?>
+                                        <tr>
+                                            <td class="fw-bold">Estimasi Biaya:</td>
+                                            <td class="text-success fw-bold">
+                                                Rp <?= number_format($pr_data->estimasi_biaya_konstruksi, 0, ',', '.') ?>
+                                            </td>
+                                        </tr>
+                                    <?php endif; ?>
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="text-primary">Dokumen Terkait</h6>
+                                <table class="table table-borderless table-sm">
+                                    <?php if (!empty($pr_data->dokumen_tor_konstruksi)): ?>
+                                        <tr>
+                                            <td class="fw-bold" width="150">Dokumen TOR:</td>
+                                            <td>
+                                                <a href="<?= base_url('uploads/procurement/' . $pr_data->dokumen_tor_konstruksi) ?>" 
+                                                   target="_blank" class="btn btn-sm btn-outline-primary">
+                                                    <i class="fas fa-file-pdf"></i> Download TOR
+                                                </a>
+                                                <?php if (!empty($pr_data->dokumen_tor_konstruksi_signed)): ?>
+                                                    <span class="badge badge-success ml-2">
+                                                        <i class="fas fa-check-circle"></i> Dokumen sudah ditandatangani
+                                                    </span>
+                                                    <br>
+                                                    <a href="<?= base_url('uploads/procurement/' . $pr_data->dokumen_tor_konstruksi_signed) ?>" 
+                                                       target="_blank" class="btn btn-sm btn-outline-success mt-1">
+                                                        <i class="fas fa-file-pdf"></i> Download TOR Signed
+                                                    </a>
+                                                    <?php if (!empty($pr_data->construction_tor_signature_date)): ?>
+                                                        <br><small class="text-muted">Ditandatangani: <?= date('d/m/Y H:i', strtotime($pr_data->construction_tor_signature_date)) ?></small>
+                                                    <?php endif; ?>
+                                                <?php else: ?>
+                                                    <span class="badge badge-warning ml-2">
+                                                        <i class="fas fa-clock"></i> Belum ditandatangani
+                                                    </span>
+                                                <?php endif; ?>
+                                            </td>
+                                        </tr>
+                                    <?php endif; ?>
+                                </table>
+                            </div>
+                        </div>
+                        <?php if (!empty($pr_data->lingkup_pekerjaan_konstruksi)): ?>
+                            <div class="row mt-3">
+                                <div class="col-12">
+                                    <h6 class="text-primary">Lingkup Pekerjaan</h6>
+                                    <div class="border rounded p-3 bg-light">
+                                        <?= nl2br(html_escape($pr_data->lingkup_pekerjaan_konstruksi)) ?>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                        <?php if (!empty($pr_data->justifikasi_kebutuhan_konstruksi)): ?>
+                            <div class="row mt-3">
+                                <div class="col-12">
+                                    <h6 class="text-primary">Justifikasi Kebutuhan</h6>
+                                    <div class="border rounded p-3 bg-light">
+                                        <?= nl2br(html_escape($pr_data->justifikasi_kebutuhan_konstruksi)) ?>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
 
 <!-- Tender Items/Materials -->
 <div class="row">

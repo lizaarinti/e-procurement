@@ -39,10 +39,7 @@ class Vendor_negotiation extends CI_Controller
         $this->data['negotiations'] = $this->negotiation->get_vendor_negotiations($vendor_id);
         $this->data['recent_messages'] = $this->message->get_recent_messages('vendor', $vendor_id, 5);
         $this->data['statistics'] = $this->get_vendor_stats($vendor_id);
-        // Load the view content
-        $this->data['contents'] = $this->load->view('vendor/negotiation/list_negotiation', $this->data, TRUE);
-        
-        $this->load->view('templates/vendor_master', $this->data);
+        $this->template->load('templates/master', 'vendor/negotiation/list_negotiation', $this->data);
     }
 
     /**
@@ -68,10 +65,7 @@ class Vendor_negotiation extends CI_Controller
         $this->data['rounds'] = $this->get_vendor_rounds($id_negotiation, $vendor_id);
         $this->data['messages'] = $this->message->get_negotiation_messages($id_negotiation, 'vendor', $vendor_id);
         $this->data['unread_count'] = $this->message->get_unread_count('vendor', $vendor_id, $id_negotiation);
-        // Load the view content
-        $this->data['contents'] = $this->load->view('vendor/negotiation/detail_negotiation', $this->data, TRUE);
-        
-        $this->load->view('templates/vendor_master', $this->data);
+        $this->template->load('templates/master', 'vendor/negotiation/detail_negotiation', $this->data);
     }
 
     /**
@@ -141,10 +135,13 @@ class Vendor_negotiation extends CI_Controller
         $this->data['vendor_response'] = $this->response->get_vendor_response_by_vendor($id_round, $vendor_id);
         $this->data['original_quotation'] = $this->get_vendor_original_quotation($round->id_negotiation, $vendor_id);
         $this->data['messages'] = $this->message->get_round_messages($id_round, 'vendor', $vendor_id);
-        // Load the view content
-        $this->data['contents'] = $this->load->view('vendor/negotiation/round_detail', $this->data, TRUE);
         
-        $this->load->view('templates/vendor_master', $this->data);
+        // Get tender information to determine type
+        $this->load->model('M_negotiation', 'negotiation');
+        $this->load->model('M_tender', 'tender');
+        $negotiation = $this->negotiation->get_by_id($round->id_negotiation);
+        $this->data['tender'] = $this->tender->get_by_id($negotiation->id_tender);
+        $this->template->load('templates/master', 'vendor/negotiation/round_detail', $this->data);
     }
 
     /**
@@ -350,10 +347,7 @@ class Vendor_negotiation extends CI_Controller
         $this->data['title'] = 'Response History';
         $this->data['negotiation'] = $this->negotiation->get_by_id($id_negotiation);
         $this->data['history'] = $this->response->get_vendor_history($id_negotiation, $vendor_id);
-        // Load the view content
-        $this->data['contents'] = $this->load->view('vendor/negotiation/response_history', $this->data, TRUE);
-        
-        $this->load->view('templates/vendor_master', $this->data);
+        $this->template->load('templates/master', 'vendor/negotiation/response_history', $this->data);
     }
 
     /**
@@ -764,7 +758,7 @@ class Vendor_negotiation extends CI_Controller
                 'subject' => $subject,
                 'message' => $message_content,
                 'negotiation_url' => base_url('tender_negotiation/detail/' . $id_negotiation),
-                'company_name' => 'Bank Tabungan Mandiri',
+                'company_name' => 'Bakti Timah Medika',
                 'current_year' => date('Y')
             ];
             
@@ -856,7 +850,7 @@ class Vendor_negotiation extends CI_Controller
                 'round_title' => $round->title,
                 'negotiation_url' => base_url('tender_negotiation/round_detail/' . $id_round),
                 'vendor_detail_url' => base_url('tender_negotiation/detail/' . $id_negotiation),
-                'company_name' => 'Bank Tabungan Mandiri',
+                'company_name' => 'Bakti Timah Medika',
                 'current_year' => date('Y')
             ];
             

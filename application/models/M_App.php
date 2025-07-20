@@ -211,10 +211,10 @@ class M_App extends CI_Model
      */
     private function _get_internal_login_data($id_application, $role_id, $id_pegawai)
     {
-        // JIKA ID_PEGAWAI NULL
+        // JIKA ID_PEGAWAI NULL - return fallback immediately
         if (!$id_pegawai) {
             log_message('error', 'INTERNAL DEBUG - id_pegawai is null for role: ' . $role_id);
-            return null;
+            return $this->_get_internal_fallback($role_id, $this->session->userdata('user_id'), $this->session->userdata('email'), $id_pegawai);
         }
 
         // COBA QUERY STEP BY STEP UNTUK DEBUGGING
@@ -240,6 +240,12 @@ class M_App extends CI_Model
             ->row_array();
 
         log_message('info', 'INTERNAL DEBUG - Pegawai data: ' . json_encode($pegawai_check));
+        
+        // 2.1. If pegawai doesn't exist, use fallback immediately
+        if (!$pegawai_check) {
+            log_message('info', 'INTERNAL DEBUG - Pegawai not found for id_pegawai: ' . $id_pegawai . ', using fallback');
+            return $this->_get_internal_fallback($role_id, $this->session->userdata('user_id'), $this->session->userdata('email'), $id_pegawai);
+        }
 
         // 3. Query FULL dengan minimal JOIN untuk reduce error
         $this->db->select('

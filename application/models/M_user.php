@@ -117,6 +117,28 @@ class M_user extends CI_Model
             $this->db->from($this->table);
         }
 
+        // Column-specific search functionality
+        if($this->input->post('search_email')) {
+            $this->db->like('user.email', $this->input->post('search_email'));
+        }
+        if($this->input->post('search_nik')) {
+            $this->db->like('pegawai.nik', $this->input->post('search_nik'));
+        }
+        if($this->input->post('search_nama')) {
+            $this->db->like('pegawai.nama', $this->input->post('search_nama'));
+        }
+        if($this->input->post('search_role')) {
+            $this->db->like('_user_role.role', $this->input->post('search_role'));
+        }
+        if($this->input->post('search_penempatan')) {
+            $this->db->group_start();
+            $this->db->like('unit_usaha.nm_unit_usaha', $this->input->post('search_penempatan'));
+            $this->db->or_like('unit_kerja_sub.nm_unit_kerja_sub', $this->input->post('search_penempatan'));
+            $this->db->or_like('unit_level.nm_unit_level', $this->input->post('search_penempatan'));
+            $this->db->group_end();
+        }
+
+        // Global search functionality
         $i = 0;
         foreach ($this->column_search as $item) // loop column 
         {

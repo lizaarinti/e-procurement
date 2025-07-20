@@ -104,6 +104,17 @@
                                             <th>Penempatan</th>
                                             <th>Created</th>
                                         </tr>
+                                        <tr class="search-row">
+                                            <th></th>
+                                            <th></th>
+                                            <th><input type="text" class="form-control form-control-sm column-search" placeholder="Search Email" data-column="2"></th>
+                                            <th><input type="text" class="form-control form-control-sm column-search" placeholder="Search NIK" data-column="3"></th>
+                                            <th><input type="text" class="form-control form-control-sm column-search" placeholder="Search Nama" data-column="4"></th>
+                                            <th><input type="text" class="form-control form-control-sm column-search" placeholder="Search Role" data-column="5"></th>
+                                            <th></th>
+                                            <th><input type="text" class="form-control form-control-sm column-search" placeholder="Search Penempatan" data-column="7"></th>
+                                            <th></th>
+                                        </tr>
                                     </thead>
                                     <tbody>
                                     </tbody>
@@ -268,6 +279,25 @@
 
                 <?php $this->load->view('templates/includes/footer') ?>
 
+                <style>
+                .search-row th {
+                    padding: 8px 4px !important;
+                    background-color: #f8f9fa;
+                    border-bottom: 2px solid #dee2e6;
+                }
+                .column-search {
+                    border: 1px solid #ced4da;
+                    border-radius: 4px;
+                    padding: 4px 8px;
+                    font-size: 12px;
+                    width: 100%;
+                }
+                .column-search:focus {
+                    border-color: #007bff;
+                    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+                }
+                </style>
+
                 <script type="text/javascript">
 
         var save_method; //for save method string
@@ -291,6 +321,13 @@
                         data.filter_unit_kerja_sub = $('#filter_unit_kerja_sub').val();
                         data.filter_unit = $('#filter_unit').val();
                         data.filter_role = $('#filter_role').val();
+                        
+                        // Add column search parameters
+                        data.search_email = $('.column-search[data-column="2"]').val();
+                        data.search_nik = $('.column-search[data-column="3"]').val();
+                        data.search_nama = $('.column-search[data-column="4"]').val();
+                        data.search_role = $('.column-search[data-column="5"]').val();
+                        data.search_penempatan = $('.column-search[data-column="7"]').val();
                     }
                 },
 
@@ -307,6 +344,16 @@
                     ],
 
                 });
+
+            // Add column search functionality
+            $('.column-search').on('keyup change', function() {
+                var delay = 500; // 500ms delay
+                clearTimeout(this.searchTimeout);
+                
+                this.searchTimeout = setTimeout(function() {
+                    table.ajax.reload();
+                }.bind(this), delay);
+            });
 
             $('#btn-filter').click(function() { 
                 table.ajax.reload(); 
@@ -326,6 +373,7 @@
             $('#reset').click(function() { 
                 $('#filter_unit').val('').trigger('change');
                 $('#filter_role').val('').trigger('change');
+                $('.column-search').val(''); // Clear all column search inputs
                 table.ajax.reload();  
             });
 

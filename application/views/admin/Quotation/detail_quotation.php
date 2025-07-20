@@ -74,6 +74,11 @@ function get_score_badge($score)
                             <span class="badge badge-success badge-lg ml-2">
                                 <i class="fe-award"></i> PEMENANG
                             </span>
+                            <?php if (isset($tender_info) && ($tender_info->jenis_pengadaan === 'jasa_konsultasi' || $tender_info->jenis_pengadaan === 'jasa_konstruksi' || $tender_info->jenis_pengadaan === 'jasa_kontruksi') && !empty($quotation->work_order_file)): ?>
+                                <span class="badge badge-info badge-lg ml-2">
+                                    <i class="fa fa-file-text"></i> WORK ORDER SENT
+                                </span>
+                            <?php endif; ?>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -89,16 +94,28 @@ function get_score_badge($score)
                             </a>
 
 
-                            <?php if (!empty($quotation->technical_score) && !empty($quotation->financial_score) && !($quotation->is_winner ?? false)): ?>
-                                <button type="button" class="btn btn-success" onclick="setWinner(<?= $quotation->id_quotation ?>)">
-                                    <i class="fa fa-award"></i> Tetapkan Pemenang
-                                </button>
-                            <?php endif; ?>
+                            <?php // Tetapkan Pemenang button removed as requested ?>
 
                             <?php if ($quotation->is_winner ?? false): ?>
-                                <button type="button" class="btn btn-warning" onclick="createPOFromQuotation(<?= $quotation->id_quotation ?>)">
-                                    <i class="fa fa-shopping-cart"></i> Create PO
-                                </button>
+                                <?php if (isset($tender_info) && ($tender_info->jenis_pengadaan === 'jasa_konsultasi' || $tender_info->jenis_pengadaan === 'jasa_konstruksi' || $tender_info->jenis_pengadaan === 'jasa_kontruksi')): ?>
+                                    <?php if (!empty($quotation->work_order_file)): ?>
+                                        <a href="<?= base_url('uploads/work_orders/' . $quotation->work_order_file) ?>" 
+                                           target="_blank" class="btn btn-success">
+                                            <i class="fa fa-file-text"></i> View Work Order
+                                        </a>
+                                        <button type="button" class="btn btn-info" onclick="uploadWorkOrder(<?= $quotation->id_quotation ?>)">
+                                            <i class="fa fa-upload"></i> Update Work Order
+                                        </button>
+                                    <?php else: ?>
+                                        <button type="button" class="btn btn-info" onclick="uploadWorkOrder(<?= $quotation->id_quotation ?>)">
+                                            <i class="fa fa-file-text"></i> Upload Work Order
+                                        </button>
+                                    <?php endif; ?>
+                                <?php else: ?>
+                                    <button type="button" class="btn btn-warning" onclick="createPOFromQuotation(<?= $quotation->id_quotation ?>)">
+                                        <i class="fa fa-shopping-cart"></i> Create PO
+                                    </button>
+                                <?php endif; ?>
                             <?php endif; ?>
 
                             <button type="button" class="btn btn-info" onclick="printQuotation()">
@@ -189,10 +206,14 @@ function get_score_badge($score)
                                 <tr>
                                     <td class="fw-bold" width="150">No. Tender:</td>
                                     <td>
-                                        <a href="<?= base_url('admin_tender/detail/' . ($tender_info->id_tender ?? '')) ?>"
-                                            class="text-primary">
-                                            <?= html_escape($tender_info->tender_number ?? 'N/A') ?>
-                                        </a>
+                                        <?php if (!empty($tender_info->id_tender)): ?>
+                                            <a href="<?= base_url('admin_tender/detail/' . $tender_info->id_tender) ?>"
+                                                class="text-primary">
+                                                <?= html_escape($tender_info->tender_number ?? 'N/A') ?>
+                                            </a>
+                                        <?php else: ?>
+                                            <span class="text-muted"><?= html_escape($tender_info->tender_number ?? 'N/A') ?></span>
+                                        <?php endif; ?>
                                     </td>
                                 </tr>
                                 <tr>
@@ -351,13 +372,233 @@ function get_score_badge($score)
     </div>
 <?php endif; ?>
 
+<!-- Service Phases (for consultation and construction services) -->
+<?php if (isset($service_phases) && !empty($service_phases)): ?>
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title">
+                        <i class="fa fa-tasks"></i> 
+                        <?php if (isset($tender_info) && $tender_info->jenis_pengadaan === 'jasa_konsultasi'): ?>
+                            Fase Layanan Konsultasi
+                        <?php elseif (isset($tender_info) && ($tender_info->jenis_pengadaan === 'jasa_konstruksi' || $tender_info->jenis_pengadaan === 'jasa_kontruksi')): ?>
+                            Fase Pekerjaan Konstruksi
+                        <?php else: ?>
+                            Fase Layanan
+                        <?php endif; ?>
+                    </h4>
+                    <div class="card-header-action">
+                        <span class="badge badge-primary">
+                            Total: <?= count($service_phases) ?> fase
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th width="8%">Fase</th>
+                                    <th width="20%">Nama Fase</th>
+                                    <th width="25%">Deskripsi</th>
+                                    <th width="20%">Deliverables</th>
+                                    <th width="10%">Durasi</th>
+                                    <th width="12%">Biaya</th>
+                                    <th width="5%">%</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php
+                                $total_phase_cost = 0;
+                                $total_duration = 0;
+                                foreach ($service_phases as $phase):
+                                    $phase_cost = $phase->cost ?? 0;
+                                    $total_phase_cost += $phase_cost;
+                                    $total_duration += ($phase->duration_days ?? 0);
+                                ?>
+                                    <tr>
+                                        <td class="text-center">
+                                            <div class="badge badge-primary badge-lg">
+                                                <?= $phase->phase_order ?>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <strong><?= html_escape($phase->phase_name ?? 'No Phase Name') ?></strong>
+                                        </td>
+                                        <td>
+                                            <?php if (!empty($phase->description)): ?>
+                                                <?= nl2br(html_escape($phase->description)) ?>
+                                            <?php else: ?>
+                                                <span class="text-muted">No Description</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <?php if (!empty($phase->deliverables)): ?>
+                                                <div class="deliverables-list">
+                                                    <?php 
+                                                    $deliverables = explode("\n", $phase->deliverables);
+                                                    foreach ($deliverables as $deliverable): 
+                                                        $deliverable = trim($deliverable);
+                                                        if (!empty($deliverable)):
+                                                    ?>
+                                                        <div class="deliverable-item">
+                                                            <i class="fa fa-check-circle text-success"></i>
+                                                            <small><?= html_escape($deliverable) ?></small>
+                                                        </div>
+                                                    <?php 
+                                                        endif;
+                                                    endforeach; 
+                                                    ?>
+                                                </div>
+                                            <?php else: ?>
+                                                <span class="text-muted">No Deliverables</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge badge-info">
+                                                <?= number_format($phase->duration_days ?? 0, 0) ?> hari
+                                            </span>
+                                        </td>
+                                        <td class="text-right">
+                                            <?php if ($phase_cost > 0): ?>
+                                                <strong class="text-success">
+                                                    Rp <?= number_format($phase_cost, 0, ',', '.') ?>
+                                                </strong>
+                                            <?php else: ?>
+                                                <span class="text-muted">-</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="text-center">
+                                            <?php if (!empty($phase->payment_percentage)): ?>
+                                                <span class="badge badge-warning">
+                                                    <?= number_format($phase->payment_percentage, 1) ?>%
+                                                </span>
+                                            <?php else: ?>
+                                                <span class="text-muted">-</span>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                            <tfoot class="thead-light">
+                                <tr>
+                                    <td colspan="4" class="text-right"><strong>Total:</strong></td>
+                                    <td class="text-center">
+                                        <strong class="text-primary">
+                                            <?= number_format($total_duration, 0) ?> hari
+                                        </strong>
+                                    </td>
+                                    <td class="text-right">
+                                        <strong class="text-primary h5">
+                                            Rp <?= number_format($total_phase_cost, 0, ',', '.') ?>
+                                        </strong>
+                                    </td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <!-- Phase Timeline Visual -->
+                    <div class="mt-4">
+                        <h6 class="text-primary mb-3">Timeline Pelaksanaan</h6>
+                        <div class="phase-timeline">
+                            <?php 
+                            $cumulative_days = 0;
+                            foreach ($service_phases as $index => $phase): 
+                                $duration = $phase->duration_days ?? 0;
+                                $start_day = $cumulative_days + 1;
+                                $end_day = $cumulative_days + $duration;
+                                $cumulative_days += $duration;
+                            ?>
+                                <div class="timeline-phase mb-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="timeline-marker bg-primary text-white">
+                                            <?= $phase->phase_order ?>
+                                        </div>
+                                        <div class="timeline-content ml-3 flex-grow-1">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 class="mb-1"><?= html_escape($phase->phase_name) ?></h6>
+                                                    <small class="text-muted">
+                                                        Hari <?= $start_day ?> - <?= $end_day ?> 
+                                                        (<?= $duration ?> hari)
+                                                    </small>
+                                                </div>
+                                                <div class="text-right">
+                                                    <strong class="text-success">
+                                                        Rp <?= number_format($phase->cost ?? 0, 0, ',', '.') ?>
+                                                    </strong>
+                                                </div>
+                                            </div>
+                                            <div class="progress mt-2" style="height: 8px;">
+                                                <div class="progress-bar bg-primary" 
+                                                     style="width: <?= $total_duration > 0 ? ($duration / $total_duration * 100) : 0 ?>%"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+<?php elseif (isset($tender_info) && in_array($tender_info->jenis_pengadaan, ['jasa_konsultasi', 'jasa_konstruksi', 'jasa_kontruksi'])): ?>
+    <!-- No Service Phases Available -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title">
+                        <i class="fa fa-tasks"></i> 
+                        <?php if ($tender_info->jenis_pengadaan === 'jasa_konsultasi'): ?>
+                            Fase Layanan Konsultasi
+                        <?php elseif (in_array($tender_info->jenis_pengadaan, ['jasa_konstruksi', 'jasa_kontruksi'])): ?>
+                            Fase Pekerjaan Konstruksi
+                        <?php else: ?>
+                            Fase Layanan
+                        <?php endif; ?>
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="text-center py-4">
+                        <i class="fa fa-tasks fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">
+                            <?php if ($tender_info->jenis_pengadaan === 'jasa_konsultasi'): ?>
+                                Belum ada fase layanan konsultasi yang didefinisikan untuk quotation ini
+                            <?php elseif (in_array($tender_info->jenis_pengadaan, ['jasa_konstruksi', 'jasa_kontruksi'])): ?>
+                                Belum ada fase pekerjaan konstruksi yang didefinisikan untuk quotation ini
+                            <?php else: ?>
+                                Belum ada fase layanan yang didefinisikan untuk quotation ini
+                            <?php endif; ?>
+                        </p>
+                        <small class="text-muted">
+                            Fase layanan biasanya didefinisikan saat vendor membuat quotation untuk memberikan detail timeline dan deliverables
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
+
 <!-- Quotation Items -->
 <?php if (isset($quotation_items) && !empty($quotation_items)): ?>
     <div class="row">
         <div class="col-12">
             <div class="card">
                 <div class="card-header">
-                    <h4 class="card-title">Detail Item Penawaran</h4>
+                    <h4 class="card-title">
+                        <i class="fa fa-list"></i>
+                        <?php if (isset($tender_info) && ($tender_info->jenis_pengadaan === 'jasa_konsultasi' || $tender_info->jenis_pengadaan === 'jasa_konstruksi' || $tender_info->jenis_pengadaan === 'jasa_kontruksi')): ?>
+                            Detail Item Layanan
+                        <?php else: ?>
+                            Detail Item Penawaran Barang
+                        <?php endif; ?>
+                    </h4>
                     <div class="card-header-action">
                         <span class="badge badge-info">
                             Total: <?= count($quotation_items) ?> item
@@ -471,14 +712,42 @@ function get_score_badge($score)
                     <?php if (!empty($quotation->technical_proposal)): ?>
                         <div class="col-md-6 mb-3">
                             <div class="border rounded p-3">
-                                <h6 class="text-primary"><i class="fa fa-file-text-o"></i> Technical Proposal</h6>
-                                <div class="d-flex align-items-center">
-                                    <i class="fa fa-file-pdf-o fa-2x text-danger mr-3"></i>
-                                    <div>
-                                        <strong><?= html_escape($quotation->technical_proposal) ?></strong><br>
-                                        <small class="text-muted">Technical specification document</small>
+                                <?php if (isset($tender_info) && ($tender_info->jenis_pengadaan === 'jasa_konsultasi' || $tender_info->jenis_pengadaan === 'jasa_konstruksi' || $tender_info->jenis_pengadaan === 'jasa_kontruksi')): ?>
+                                    <h6 class="text-primary"><i class="fa fa-file-text-o"></i> Proposal Teknis Konsultasi</h6>
+                                    <div class="d-flex align-items-center">
+                                        <i class="fa fa-file-pdf-o fa-2x text-danger mr-3"></i>
+                                        <div>
+                                            <strong><?= html_escape($quotation->technical_proposal) ?></strong><br>
+                                            <small class="text-muted">Metodologi, pendekatan, dan rencana kerja konsultasi</small>
+                                        </div>
                                     </div>
-                                </div>
+                                <?php elseif (isset($tender_info) && ($tender_info->jenis_pengadaan === 'jasa_konstruksi' || $tender_info->jenis_pengadaan === 'jasa_kontruksi')): ?>
+                                    <h6 class="text-primary"><i class="fa fa-file-text-o"></i> Proposal Teknis Konstruksi</h6>
+                                    <div class="d-flex align-items-center">
+                                        <i class="fa fa-file-pdf-o fa-2x text-danger mr-3"></i>
+                                        <div>
+                                            <strong><?= html_escape($quotation->technical_proposal) ?></strong><br>
+                                            <small class="text-muted">Metode pelaksanaan, spesifikasi teknis, dan rencana konstruksi</small>
+                                        </div>
+                                    </div>
+                                <?php else: ?>
+                                    <h6 class="text-primary"><i class="fa fa-file-text-o"></i> <?php 
+                                        if (isset($tender_info) && ($tender_info->jenis_pengadaan === 'jasa_konsultasi')) {
+                                            echo 'Proposal Teknis & Metodologi';
+                                        } elseif (isset($tender_info) && ($tender_info->jenis_pengadaan === 'jasa_konstruksi' || $tender_info->jenis_pengadaan === 'jasa_kontruksi')) {
+                                            echo 'Dokumen Teknis & Desain';
+                                        } else {
+                                            echo 'Technical Proposal';
+                                        }
+                                    ?></h6>
+                                    <div class="d-flex align-items-center">
+                                        <i class="fa fa-file-pdf-o fa-2x text-danger mr-3"></i>
+                                        <div>
+                                            <strong><?= html_escape($quotation->technical_proposal) ?></strong><br>
+                                            <small class="text-muted">Technical specification document</small>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
                                 <div class="mt-2">
                                     <a href="<?= base_url('uploads/quotations/' . $quotation->technical_proposal) ?>"
                                         target="_blank" class="btn btn-sm btn-primary">
@@ -497,14 +766,42 @@ function get_score_badge($score)
                     <?php if (!empty($quotation->financial_proposal)): ?>
                         <div class="col-md-6 mb-3">
                             <div class="border rounded p-3">
-                                <h6 class="text-success"><i class="fa fa-calculator"></i> Financial Proposal</h6>
-                                <div class="d-flex align-items-center">
-                                    <i class="fa fa-file-excel-o fa-2x text-success mr-3"></i>
-                                    <div>
-                                        <strong><?= html_escape($quotation->financial_proposal) ?></strong><br>
-                                        <small class="text-muted">Price breakdown and costing</small>
+                                <?php if (isset($tender_info) && ($tender_info->jenis_pengadaan === 'jasa_konsultasi' || $tender_info->jenis_pengadaan === 'jasa_konstruksi' || $tender_info->jenis_pengadaan === 'jasa_kontruksi')): ?>
+                                    <h6 class="text-success"><i class="fa fa-calculator"></i> Proposal Biaya Konsultasi</h6>
+                                    <div class="d-flex align-items-center">
+                                        <i class="fa fa-file-excel-o fa-2x text-success mr-3"></i>
+                                        <div>
+                                            <strong><?= html_escape($quotation->financial_proposal) ?></strong><br>
+                                            <small class="text-muted">Rincian biaya konsultasi, fee ahli, dan breakdown honor</small>
+                                        </div>
                                     </div>
-                                </div>
+                                <?php elseif (isset($tender_info) && ($tender_info->jenis_pengadaan === 'jasa_konstruksi' || $tender_info->jenis_pengadaan === 'jasa_kontruksi')): ?>
+                                    <h6 class="text-success"><i class="fa fa-calculator"></i> Proposal Biaya Konstruksi</h6>
+                                    <div class="d-flex align-items-center">
+                                        <i class="fa fa-file-excel-o fa-2x text-success mr-3"></i>
+                                        <div>
+                                            <strong><?= html_escape($quotation->financial_proposal) ?></strong><br>
+                                            <small class="text-muted">RAB (Rencana Anggaran Biaya), analisa harga satuan, dan breakdown biaya</small>
+                                        </div>
+                                    </div>
+                                <?php else: ?>
+                                    <h6 class="text-success"><i class="fa fa-calculator"></i> <?php 
+                                        if (isset($tender_info) && ($tender_info->jenis_pengadaan === 'jasa_konsultasi')) {
+                                            echo 'Proposal Keuangan & RAB';
+                                        } elseif (isset($tender_info) && ($tender_info->jenis_pengadaan === 'jasa_konstruksi' || $tender_info->jenis_pengadaan === 'jasa_kontruksi')) {
+                                            echo 'RAB & Rincian Biaya';
+                                        } else {
+                                            echo 'Financial Proposal';
+                                        }
+                                    ?></h6>
+                                    <div class="d-flex align-items-center">
+                                        <i class="fa fa-file-excel-o fa-2x text-success mr-3"></i>
+                                        <div>
+                                            <strong><?= html_escape($quotation->financial_proposal) ?></strong><br>
+                                            <small class="text-muted">Price breakdown and costing</small>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
                                 <div class="mt-2">
                                     <a href="<?= base_url('uploads/quotations/' . $quotation->financial_proposal) ?>"
                                         target="_blank" class="btn btn-sm btn-primary">
@@ -549,14 +846,42 @@ function get_score_badge($score)
                     <?php if (!empty($quotation->supporting_docs)): ?>
                         <div class="col-md-6 mb-3">
                             <div class="border rounded p-3">
-                                <h6 class="text-warning"><i class="fa fa-files-o"></i> Supporting Documents</h6>
-                                <div class="d-flex align-items-center">
-                                    <i class="fa fa-file-archive-o fa-2x text-warning mr-3"></i>
-                                    <div>
-                                        <strong><?= html_escape($quotation->supporting_docs) ?></strong><br>
-                                        <small class="text-muted">Additional supporting files</small>
+                                <?php if (isset($tender_info) && ($tender_info->jenis_pengadaan === 'jasa_konsultasi' || $tender_info->jenis_pengadaan === 'jasa_konstruksi' || $tender_info->jenis_pengadaan === 'jasa_kontruksi')): ?>
+                                    <h6 class="text-warning"><i class="fa fa-files-o"></i> Dokumen Pendukung Konsultasi</h6>
+                                    <div class="d-flex align-items-center">
+                                        <i class="fa fa-file-archive-o fa-2x text-warning mr-3"></i>
+                                        <div>
+                                            <strong><?= html_escape($quotation->supporting_docs) ?></strong><br>
+                                            <small class="text-muted">Sertifikat ahli, portofolio proyek, dan dokumen pendukung lainnya</small>
+                                        </div>
                                     </div>
-                                </div>
+                                <?php elseif (isset($tender_info) && ($tender_info->jenis_pengadaan === 'jasa_konstruksi' || $tender_info->jenis_pengadaan === 'jasa_kontruksi')): ?>
+                                    <h6 class="text-warning"><i class="fa fa-files-o"></i> Dokumen Pendukung Konstruksi</h6>
+                                    <div class="d-flex align-items-center">
+                                        <i class="fa fa-file-archive-o fa-2x text-warning mr-3"></i>
+                                        <div>
+                                            <strong><?= html_escape($quotation->supporting_docs) ?></strong><br>
+                                            <small class="text-muted">SIO, SIUJK, sertifikat K3, gambar kerja, dan dokumen pendukung lainnya</small>
+                                        </div>
+                                    </div>
+                                <?php else: ?>
+                                    <h6 class="text-warning"><i class="fa fa-files-o"></i> <?php 
+                                        if (isset($tender_info) && ($tender_info->jenis_pengadaan === 'jasa_konsultasi')) {
+                                            echo 'Dokumen Pendukung Konsultasi';
+                                        } elseif (isset($tender_info) && ($tender_info->jenis_pengadaan === 'jasa_konstruksi' || $tender_info->jenis_pengadaan === 'jasa_kontruksi')) {
+                                            echo 'Dokumen Pendukung Konstruksi';
+                                        } else {
+                                            echo 'Supporting Documents';
+                                        }
+                                    ?></h6>
+                                    <div class="d-flex align-items-center">
+                                        <i class="fa fa-file-archive-o fa-2x text-warning mr-3"></i>
+                                        <div>
+                                            <strong><?= html_escape($quotation->supporting_docs) ?></strong><br>
+                                            <small class="text-muted">Additional supporting files</small>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
                                 <div class="mt-2">
                                     <a href="<?= base_url('uploads/quotations/' . $quotation->supporting_docs) ?>"
                                         target="_blank" class="btn btn-sm btn-primary">
@@ -570,12 +895,49 @@ function get_score_badge($score)
                             </div>
                         </div>
                     <?php endif; ?>
+
+                    <!-- Work Order Document (for consultation and construction services) -->
+                    <?php if (isset($tender_info) && ($tender_info->jenis_pengadaan === 'jasa_konsultasi' || $tender_info->jenis_pengadaan === 'jasa_konstruksi' || $tender_info->jenis_pengadaan === 'jasa_kontruksi') && !empty($quotation->work_order_file)): ?>
+                        <div class="col-md-6 mb-3">
+                            <div class="border rounded p-3 border-info">
+                                <h6 class="text-info"><i class="fa fa-file-text"></i> Work Order / Surat Perintah Kerja</h6>
+                                <div class="d-flex align-items-center">
+                                    <i class="fa fa-file-pdf-o fa-2x text-danger mr-3"></i>
+                                    <div>
+                                        <strong><?= html_escape($quotation->work_order_file) ?></strong><br>
+                                        <small class="text-muted">
+                                            Uploaded on <?= date('d/m/Y H:i', strtotime($quotation->work_order_uploaded_at)) ?>
+                                            <?php if (!empty($quotation->work_order_notes)): ?>
+                                                <br><em><?= html_escape($quotation->work_order_notes) ?></em>
+                                            <?php endif; ?>
+                                        </small>
+                                    </div>
+                                </div>
+                                <div class="mt-2">
+                                    <a href="<?= base_url('uploads/work_orders/' . $quotation->work_order_file) ?>"
+                                        target="_blank" class="btn btn-sm btn-primary">
+                                        <i class="fa fa-download"></i> Download
+                                    </a>
+                                    <a href="<?= base_url('uploads/work_orders/' . $quotation->work_order_file) ?>"
+                                        target="_blank" class="btn btn-sm btn-info">
+                                        <i class="fa fa-eye"></i> View
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </div>
 
-                <?php if (empty($quotation->technical_proposal) && empty($quotation->financial_proposal) && empty($quotation->company_profile) && empty($quotation->supporting_docs)): ?>
+                <?php if (empty($quotation->technical_proposal) && empty($quotation->financial_proposal) && empty($quotation->company_profile) && empty($quotation->supporting_docs) && empty($quotation->work_order_file)): ?>
                     <div class="text-center py-4">
                         <i class="fa fa-file-o fa-3x text-muted mb-3"></i>
-                        <p class="text-muted">Tidak ada dokumen pendukung yang diupload</p>
+                        <p class="text-muted">
+                            <?php if (isset($tender_info) && ($tender_info->jenis_pengadaan === 'jasa_konsultasi' || $tender_info->jenis_pengadaan === 'jasa_konstruksi' || $tender_info->jenis_pengadaan === 'jasa_kontruksi')): ?>
+                                Tidak ada dokumen pendukung layanan yang diupload
+                            <?php else: ?>
+                                Tidak ada dokumen pendukung yang diupload
+                            <?php endif; ?>
+                        </p>
                     </div>
                 <?php endif; ?>
             </div>
@@ -707,50 +1069,42 @@ function get_score_badge($score)
                 <h4 class="card-title">Log Aktivitas</h4>
             </div>
             <div class="card-body">
-                <div class="timeline">
-                    <div class="timeline-item">
-                        <div class="timeline-marker bg-primary"></div>
-                        <div class="timeline-content">
-                            <h6 class="timeline-title">Quotation Dibuat</h6>
-                            <p class="timeline-text">
-                                Quotation dibuat oleh <?= html_escape($quotation->company_name ?? 'Vendor') ?>
-                            </p>
-                            <span class="timeline-date"><?= format_date($quotation->created_at) ?></span>
+                <div class="activity-log">
+                    <div class="activity-item">
+                        <div class="activity-content">
+                            <strong>Quotation Dibuat</strong><br>
+                            Quotation dibuat oleh <?= html_escape($quotation->company_name ?? 'Vendor') ?><br>
+                            <small class="text-muted"><?= format_date($quotation->created_at) ?></small>
                         </div>
                     </div>
 
                     <?php if (!empty($quotation->submitted_at)): ?>
-                        <div class="timeline-item">
-                            <div class="timeline-marker bg-success"></div>
-                            <div class="timeline-content">
-                                <h6 class="timeline-title">Quotation Disubmit</h6>
-                                <p class="timeline-text">Quotation telah disubmit untuk evaluasi</p>
-                                <span class="timeline-date"><?= format_date($quotation->submitted_at) ?></span>
+                        <div class="activity-item">
+                            <div class="activity-content">
+                                <strong>Quotation Disubmit</strong><br>
+                                Quotation telah disubmit untuk evaluasi<br>
+                                <small class="text-muted"><?= format_date($quotation->submitted_at) ?></small>
                             </div>
                         </div>
                     <?php endif; ?>
 
                     <?php if (!empty($quotation->technical_score) || !empty($quotation->financial_score)): ?>
-                        <div class="timeline-item">
-                            <div class="timeline-marker bg-warning"></div>
-                            <div class="timeline-content">
-                                <h6 class="timeline-title">Evaluasi Selesai</h6>
-                                <p class="timeline-text">
-                                    Quotation telah dievaluasi dengan skor teknis: <?= $quotation->technical_score ?? 0 ?>
-                                    dan skor finansial: <?= $quotation->financial_score ?? 0 ?>
-                                </p>
-                                <span class="timeline-date"><?= format_date($quotation->updated_at) ?></span>
+                        <div class="activity-item">
+                            <div class="activity-content">
+                                <strong>Evaluasi Selesai</strong><br>
+                                Quotation telah dievaluasi dengan skor teknis: <?= $quotation->technical_score ?? 0 ?>
+                                dan skor finansial: <?= $quotation->financial_score ?? 0 ?><br>
+                                <small class="text-muted"><?= format_date($quotation->updated_at) ?></small>
                             </div>
                         </div>
                     <?php endif; ?>
 
                     <?php if ($quotation->is_winner ?? false): ?>
-                        <div class="timeline-item">
-                            <div class="timeline-marker bg-success"></div>
-                            <div class="timeline-content">
-                                <h6 class="timeline-title">Ditetapkan Sebagai Pemenang</h6>
-                                <p class="timeline-text">Quotation ini telah ditetapkan sebagai pemenang tender</p>
-                                <span class="timeline-date"><?= format_date($quotation->updated_at) ?></span>
+                        <div class="activity-item">
+                            <div class="activity-content">
+                                <strong>Ditetapkan Sebagai Pemenang</strong><br>
+                                Quotation ini telah ditetapkan sebagai pemenang tender<br>
+                                <small class="text-muted"><?= format_date($quotation->updated_at) ?></small>
                             </div>
                         </div>
                     <?php endif; ?>
@@ -829,29 +1183,7 @@ function get_score_badge($score)
         $('#modal_evaluation').modal('show');
     }
 
-    function setWinner(id) {
-        if (confirm('Apakah Anda yakin ingin menetapkan quotation ini sebagai pemenang?')) {
-            $.ajax({
-                url: '<?= base_url("quotation/set_winner") ?>',
-                type: 'POST',
-                data: {
-                    id_quotation: id
-                },
-                dataType: 'json',
-                success: function(response) {
-                    if (response.status === 'success') {
-                        alert('Quotation berhasil ditetapkan sebagai pemenang');
-                        location.reload();
-                    } else {
-                        alert('Error: ' + response.message);
-                    }
-                },
-                error: function() {
-                    alert('Terjadi kesalahan saat menetapkan pemenang');
-                }
-            });
-        }
-    }
+    // setWinner function removed as requested
 
     function printQuotation() {
         window.print();
@@ -961,6 +1293,126 @@ function get_score_badge($score)
             }
         });
     });
+
+    // Upload Work Order function for consultation and construction services
+    function uploadWorkOrder(quotationId) {
+        console.log('uploadWorkOrder called with ID:', quotationId);
+        
+        // Check if SweetAlert2 is available
+        if (typeof Swal === 'undefined') {
+            alert('SweetAlert2 library not loaded');
+            return;
+        }
+        
+        // Create modal for work order upload
+        Swal.fire({
+            title: 'Upload Work Order',
+            html: `
+                <div class="form-group text-left">
+                    <label for="work_order_file">Pilih file Surat Perintah Kerja (PDF):</label>
+                    <input type="file" id="work_order_file" name="work_order_file" 
+                           accept=".pdf" class="form-control" required>
+                    <small class="text-muted">File harus dalam format PDF, maksimal 5MB</small>
+                </div>
+                <div class="form-group text-left mt-3">
+                    <label for="work_order_notes">Catatan (opsional):</label>
+                    <textarea id="work_order_notes" name="work_order_notes" 
+                              class="form-control" rows="3" 
+                              placeholder="Masukkan catatan tambahan..."></textarea>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonColor: '#17a2b8',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: '<i class="fa fa-upload"></i> Upload',
+            cancelButtonText: '<i class="fa fa-times"></i> Batal',
+            preConfirm: () => {
+                const fileInput = document.getElementById('work_order_file');
+                const notesInput = document.getElementById('work_order_notes');
+                
+                if (!fileInput.files[0]) {
+                    Swal.showValidationMessage('Silakan pilih file PDF terlebih dahulu');
+                    return false;
+                }
+                
+                const file = fileInput.files[0];
+                if (file.type !== 'application/pdf') {
+                    Swal.showValidationMessage('File harus dalam format PDF');
+                    return false;
+                }
+                
+                if (file.size > 5 * 1024 * 1024) { // 5MB
+                    Swal.showValidationMessage('Ukuran file tidak boleh lebih dari 5MB');
+                    return false;
+                }
+                
+                return {
+                    file: file,
+                    notes: notesInput.value
+                };
+            }
+        }).then((result) => {
+            console.log('SweetAlert result:', result);
+            if (result.isConfirmed || result.value) {
+                console.log('User confirmed, starting upload...');
+                // Show loading
+                Swal.fire({
+                    title: 'Uploading Work Order...',
+                    text: 'Mohon tunggu sebentar',
+                    icon: 'info',
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+
+                // Create FormData for file upload
+                const formData = new FormData();
+                formData.append('id_quotation', quotationId);
+                formData.append('work_order_file', result.value.file);
+                formData.append('notes', result.value.notes);
+
+                $.ajax({
+                    url: '<?= base_url("quotation/upload_work_order") ?>',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    dataType: 'json',
+                    success: function(response) {
+                        console.log('Upload Work Order Response:', response);
+                        if (response.status === 'success') {
+                            Swal.fire({
+                                title: 'Berhasil!',
+                                text: response.message,
+                                icon: 'success',
+                                confirmButtonColor: '#28a745'
+                            }).then(() => {
+                                location.reload();
+                            });
+                        } else {
+                            Swal.fire({
+                                title: 'Error!',
+                                text: response.message || 'Terjadi kesalahan saat upload work order',
+                                icon: 'error',
+                                confirmButtonColor: '#dc3545'
+                            });
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Upload error:', error);
+                        Swal.fire({
+                            title: 'Error!',
+                            text: 'Terjadi kesalahan saat upload work order: ' + error,
+                            icon: 'error',
+                            confirmButtonColor: '#dc3545'
+                        });
+                    }
+                });
+            }
+        });
+    }
 </script>
 
 <!-- CSS untuk timeline dan styling tambahan -->
@@ -981,53 +1433,21 @@ function get_score_badge($score)
         }
     }
 
-    .timeline {
-        position: relative;
-        padding-left: 30px;
+    .activity-log {
+        padding: 0;
     }
 
-    .timeline::before {
-        content: '';
-        position: absolute;
-        left: 15px;
-        top: 0;
-        bottom: 0;
-        width: 2px;
-        background: #dee2e6;
+    .activity-item {
+        padding: 15px 0;
+        border-bottom: 1px solid #eee;
     }
 
-    .timeline-item {
-        position: relative;
-        margin-bottom: 20px;
+    .activity-item:last-child {
+        border-bottom: none;
     }
 
-    .timeline-marker {
-        position: absolute;
-        left: -23px;
-        top: 5px;
-        width: 16px;
-        height: 16px;
-        border-radius: 50%;
-        border: 2px solid #fff;
-    }
-
-    .timeline-content {
-        padding-left: 10px;
-    }
-
-    .timeline-title {
-        margin-bottom: 5px;
-        font-weight: 600;
-    }
-
-    .timeline-text {
-        margin-bottom: 5px;
-        color: #6c757d;
-    }
-
-    .timeline-date {
-        font-size: 0.875rem;
-        color: #adb5bd;
+    .activity-content {
+        line-height: 1.6;
     }
 
     .badge-outline-secondary {
@@ -1064,5 +1484,67 @@ function get_score_badge($score)
     .border.rounded {
         border: 1px solid #dee2e6 !important;
         border-radius: 0.375rem !important;
+    }
+
+    /* Service Phase Styles */
+    .deliverables-list {
+        max-height: 120px;
+        overflow-y: auto;
+    }
+
+    .deliverable-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 4px;
+    }
+
+    .deliverable-item i {
+        margin-right: 6px;
+        flex-shrink: 0;
+    }
+
+    .phase-timeline {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 8px;
+    }
+
+    .timeline-phase {
+        position: relative;
+    }
+
+    .timeline-marker {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        flex-shrink: 0;
+    }
+
+    .timeline-content {
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        border: 1px solid #dee2e6;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .timeline-phase:not(:last-child)::after {
+        content: '';
+        position: absolute;
+        left: 19px;
+        top: 50px;
+        width: 2px;
+        height: 30px;
+        background: #dee2e6;
+        z-index: 1;
+    }
+
+    .badge-lg {
+        font-size: 0.875rem;
+        padding: 8px 12px;
     }
 </style>

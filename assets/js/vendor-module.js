@@ -309,7 +309,7 @@ function loadVendorDocuments(vendorId) {
                         html += 'Upload: ' + (doc.created_at ? new Date(doc.created_at).toLocaleDateString('id-ID') : '-');
                         html += '</p>';
                         html += '<div class="file-actions">';
-                        html += '<a href="' + config.baseUrl + config.endpoints.download_doc + doc.id_document + '" ';
+                        html += '<a href="' + config.baseUrl + 'daftar_vendor/download_document/' + doc.id_document + '" ';
                         html += 'class="btn btn-sm btn-outline-primary" target="_blank">';
                         html += '<i class="fas fa-download"></i> Download';
                         html += '</a>';
