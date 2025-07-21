@@ -90,13 +90,13 @@
                     <tr class="<?= $i == 0 ? 'rank-1' : ($i == 1 ? 'rank-2' : ($i == 2 ? 'rank-3' : '')) ?>">
                         <td><?= $i + 1 ?></td>
                         <td>
-                            <?= $result['vendor_name'] ?>
+                            <?= $result->vendor_name ?? $result->company_name ?>
                             <?php if($i == 0): ?>
                             <span class="winner-badge">PEMENANG</span>
                             <?php endif; ?>
                         </td>
-                        <td>Rp <?= number_format($result['final_price'], 0, ',', '.') ?></td>
-                        <td><?= $result['status'] ?></td>
+                        <td>Rp <?= number_format($result->final_price ?? 0, 0, ',', '.') ?></td>
+                        <td><?= $result->status ?? 'Active' ?></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>

@@ -535,10 +535,24 @@ class M_negotiation extends CI_Model
      */
     public function get_final_results($id_negotiation)
     {
+        // First get the tender ID to avoid subquery in JOIN
+        $this->db->select('id_tender');
+        $this->db->from('tender_negotiations');
+        $this->db->where('id_negotiation', $id_negotiation);
+        $tender_query = $this->db->get();
+        $tender_result = $tender_query->row();
+        
+        if (!$tender_result) {
+            return [];
+        }
+        
+        $id_tender = $tender_result->id_tender;
+        
+        // Now build the main query without subquery in JOIN
         $this->db->select('
             tnp.*,
             v.company_name,
-            v.vendor_name,
+            v.company_name as vendor_name,
             v.email,
             vq.total_price as original_price,
             (
@@ -560,9 +574,7 @@ class M_negotiation extends CI_Model
         ');
         $this->db->from('negotiation_participants tnp');
         $this->db->join('vendor v', 'v.id_vendor = tnp.id_vendor');
-        $this->db->join('vendor_quotation vq', 'vq.id_vendor = tnp.id_vendor AND vq.id_tender = (
-            SELECT id_tender FROM tender_negotiations WHERE id_negotiation = tnp.id_negotiation
-        )', 'left');
+        $this->db->join('vendor_quotation vq', 'vq.id_vendor = tnp.id_vendor AND vq.id_tender = ' . (int)$id_tender, 'left');
         $this->db->where('tnp.id_negotiation', $id_negotiation);
         $this->db->where('tnp.participation_status', 'accepted');
         $this->db->order_by('final_price', 'ASC');

@@ -2089,7 +2089,7 @@ class Tender_negotiation extends CI_Controller
                 'tender_title' => $tender->title,
                 'negotiation_number' => $negotiation->id_negotiation,
                 'total_rounds' => $negotiation->current_round,
-                'completion_date' => $negotiation->completion_date,
+                'completion_date' => $negotiation->end_date ?? date('Y-m-d H:i:s'),
                 'is_winner' => $is_winner,
                 'final_price' => $participant->final_price ?? 0,
                 'final_results' => $final_results,
