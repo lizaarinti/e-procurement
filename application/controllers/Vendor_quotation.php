@@ -118,6 +118,12 @@ class Vendor_quotation extends CI_Controller
 
         // Choose appropriate view based on tender type
         if ($tender->jenis_pengadaan === 'jasa_konsultasi' || $tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi') {
+            // Debug: Check if view file exists
+            $view_file = APPPATH . 'views/vendor/quotation/create_quotation_consultation.php';
+            if (!file_exists($view_file)) {
+                log_message('error', 'View file not found: ' . $view_file);
+                show_error('View file not found: vendor/quotation/create_quotation_consultation.php');
+            }
             $this->template->load('templates/master', 'vendor/quotation/create_quotation_consultation', $this->data);
         } else {
             $this->template->load('templates/master', 'vendor/quotation/create_quotation', $this->data);
