@@ -549,7 +549,7 @@
                     "type": "POST"
                 },
                 "columnDefs": [{
-                    "targets": [0, 1, 2, 3],
+                    "targets": [0, 1, 2], // No, Aksi, Detail tidak bisa diurutkan
                     "orderable": false
                 }]
             });
@@ -682,6 +682,12 @@
 
         let formId = '#form_keekonomian';
         let formData1 = new FormData($(formId)[0]);
+        
+        // Debug: Log form data
+        console.log('Form data being sent:');
+        for (let [key, value] of formData1.entries()) {
+            console.log(key + ': ' + value);
+        }
 
         $.ajax({
             url: base_url + "purchase_request_investasi/insert_keekonomian",
@@ -1595,6 +1601,8 @@
 
     // Initialize Select2 for Pegawai dropdowns in Investasi Form
     function initSelect2PegawaiInvestasi() {
+        // COMMENTED OUT - Changed to text input
+        /*
         // Initialize Select2 for Pemohon Investasi
         $('.select2-pemohon-investasi').select2({
             dropdownParent: $('#modal_form_keekonomian'),
@@ -1723,8 +1731,11 @@
         $('#penyetuju_nama_investasi').on('select2:clear', function() {
             $('#jabatan_penyetuju_investasi').val('');
         });
+        */
     }
 
+    // COMMENTED OUT - No longer needed for text inputs
+    /*
     // Initialize Select2 when keekonomian modal is shown
     $('#modal_form_keekonomian').on('shown.bs.modal', function() {
         initSelect2PegawaiInvestasi();
@@ -1735,6 +1746,7 @@
         $('.select2-pemohon-investasi').select2('destroy');
         $('.select2-penyetuju-investasi').select2('destroy');
     });
+    */
 
     // Handle Jenis Pengadaan change to show/hide specific fields for investment form
     function handleJenisPengadaanChangeInvestasi() {
@@ -1833,6 +1845,27 @@
 
     // Initialize tooltips
     $('[data-toggle="tooltip"]').tooltip();
+
+    // Function to reload tables
+    function reload_table() {
+        try {
+            if (typeof table !== 'undefined' && table) {
+                table.ajax.reload(null, false);
+            }
+        } catch (e) {}
+
+        try {
+            if (typeof table_investasi !== 'undefined' && table_investasi) {
+                table_investasi.ajax.reload(null, false);
+            }
+        } catch (e) {}
+
+        try {
+            if (typeof table_list_investasi !== 'undefined' && table_list_investasi) {
+                table_list_investasi.ajax.reload(null, false);
+            }
+        } catch (e) {}
+    }
 </script>
 
 <!-- Enhanced Generate Public Tender Modal with Terms & Conditions -->

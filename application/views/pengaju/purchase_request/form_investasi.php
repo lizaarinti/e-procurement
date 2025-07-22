@@ -566,16 +566,14 @@
                                             <div class="col-md-6">
                                                 <div class="form-group">
                                                     <label>Pemohon (Nama / NIK)</label>
-                                                    <select name="pemohon_nama" id="pemohon_nama_investasi" class="form-control select2-pemohon-investasi" style="width: 100%;" required>
-                                                        <option value="">-- Pilih Pemohon --</option>
-                                                    </select>
+                                                    <input type="text" name="pemohon_nama" id="pemohon_nama_investasi" class="form-control" placeholder="Masukkan Nama / NIK Pemohon" required>
                                                 </div>
                                             </div>
 
                                             <div class="col-md-6">
                                                 <div class="form-group">
                                                     <label>Pemohon (Jabatan)</label>
-                                                    <input type="text" name="jabatan_pemohon" id="jabatan_pemohon_investasi" class="form-control" placeholder="Jabatan akan terisi otomatis" readonly style="background-color: #f8f9fa;">
+                                                    <input type="text" name="jabatan_pemohon" id="jabatan_pemohon_investasi" class="form-control" placeholder="Masukkan Jabatan Pemohon">
                                                 </div>
                                             </div>
 
@@ -583,16 +581,14 @@
                                             <div class="col-md-6">
                                                 <div class="form-group">
                                                     <label>Penyetuju (Nama / NIK)</label>
-                                                    <select name="penyetuju_nama" id="penyetuju_nama_investasi" class="form-control select2-penyetuju-investasi" style="width: 100%;" required>
-                                                        <option value="">-- Pilih Penyetuju --</option>
-                                                    </select>
+                                                    <input type="text" name="penyetuju_nama" id="penyetuju_nama_investasi" class="form-control" placeholder="Masukkan Nama / NIK Penyetuju" required>
                                                 </div>
                                             </div>
 
                                             <div class="col-md-6">
                                                 <div class="form-group">
                                                     <label>Penyetuju (Jabatan)</label>
-                                                    <input type="text" name="jabatan_penyetuju" id="jabatan_penyetuju_investasi" class="form-control" placeholder="Jabatan akan terisi otomatis" readonly style="background-color: #f8f9fa;">
+                                                    <input type="text" name="jabatan_penyetuju" id="jabatan_penyetuju_investasi" class="form-control" placeholder="Masukkan Jabatan Penyetuju">
                                                 </div>
                                             </div>
 
@@ -662,19 +658,19 @@
                                                 <th>Aksi</th>
                                                 <th>Detail</th>
                                                 <th>Status</th>
-                                                <th>Lokasi</th>
-                                                <th>Alamat</th>
-                                                <th>Tanggal Pengiriman</th>
-                                                <th>No Order</th>
-                                                <th>Order Text</th>
+                                                <th>Wilayah Operasi</th>
+                                                <th>Perusahaan</th>
+                                                <th>Waktu Pengerjaan</th>
+                                                <th>Nama Investasi</th>
+                                                <th>Justifikasi</th>
                                                 <th>PR Number</th>
                                                 <th>Document Date</th>
-                                                <th>Recepient</th>
-                                                <th>Requisitioner</th>
-                                                <th>Pemohon</th>
-                                                <th>Jabatan Pemohon</th>
-                                                <th>Penyetuju</th>
-                                                <th>Jabatan Penyetuju</th>
+                                                <th>Unit Layanan</th>
+                                                <th>Direktur</th>
+                                                <th>Nilai Investasi</th>
+                                                <th>Tahun Anggaran</th>
+                                                <th>Jenis Pengadaan</th>
+                                                <th>Status Keekonomian</th>
                                             </tr>
                                         </thead>
                                         <tbody>

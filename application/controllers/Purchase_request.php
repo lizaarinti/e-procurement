@@ -936,6 +936,8 @@ class Purchase_request extends CI_Controller
         switch ($jenis_pengadaan) {
             case 'barang':
                 // Required fields for Barang
+                // COMMENTED OUT - Spesifikasi teknis dan garansi sekarang opsional
+                /*
                 if (empty($post['spesifikasi_teknis'])) {
                     $data['inputerror'][]   = 'spesifikasi_teknis';
                     $data['error_string'][] = 'Spesifikasi teknis tidak boleh kosong untuk pengadaan barang';
@@ -947,6 +949,7 @@ class Purchase_request extends CI_Controller
                     $data['error_string'][] = 'Garansi tidak boleh kosong untuk pengadaan barang';
                     $data['status']         = false;
                 }
+                */
                 break;
 
             case 'jasa_konsultasi':
