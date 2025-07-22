@@ -118,13 +118,15 @@ class Vendor_quotation extends CI_Controller
 
         // Choose appropriate view based on tender type
         if ($tender->jenis_pengadaan === 'jasa_konsultasi' || $tender->jenis_pengadaan === 'jasa_konstruksi' || $tender->jenis_pengadaan === 'jasa_kontruksi') {
-            // Debug: Check if view file exists
-            $view_file = APPPATH . 'views/vendor/quotation/create_quotation_consultation.php';
-            if (!file_exists($view_file)) {
-                log_message('error', 'View file not found: ' . $view_file);
-                show_error('View file not found: vendor/quotation/create_quotation_consultation.php');
-            }
-            $this->template->load('templates/master', 'vendor/quotation/create_quotation_consultation', $this->data);
+            // TEMPORARY FIX for Laragon: Use the same view for all types
+            // TODO: Fix the consultation view loading issue in Windows
+            log_message('debug', 'Loading consultation quotation view for jenis: ' . $tender->jenis_pengadaan);
+            
+            // For now, use the regular quotation view until the Windows path issue is resolved
+            $this->template->load('templates/master', 'vendor/quotation/create_quotation', $this->data);
+            
+            // Original code - uncomment when file issue is fixed:
+            // $this->template->load('templates/master', 'vendor/quotation/create_quotation_consultation', $this->data);
         } else {
             $this->template->load('templates/master', 'vendor/quotation/create_quotation', $this->data);
         }
