@@ -34,12 +34,29 @@ class M_vendor extends CI_Model
      */
     public function get_by_id($id_vendor)
     {
+        // Debug logging
+        log_message('debug', 'M_vendor->get_by_id called with vendor ID: ' . $id_vendor);
+        log_message('debug', 'Vendor ID type: ' . gettype($id_vendor));
+        
         $this->db->select('vendor.*, user.nama as user_name, user.email as user_email');
         $this->db->from($this->table);
         $this->db->join('user', 'user.user_id = vendor.user_id', 'left');
         $this->db->where('vendor.id_vendor', $id_vendor);
         
-        return $this->db->get()->row();
+        // Log the actual SQL query
+        $sql = $this->db->get_compiled_select();
+        log_message('debug', 'SQL query for vendor lookup: ' . $sql);
+        
+        // Reset the query and execute it
+        $this->db->select('vendor.*, user.nama as user_name, user.email as user_email');
+        $this->db->from($this->table);
+        $this->db->join('user', 'user.user_id = vendor.user_id', 'left');
+        $this->db->where('vendor.id_vendor', $id_vendor);
+        
+        $result = $this->db->get()->row();
+        log_message('debug', 'Vendor query result: ' . ($result ? json_encode($result) : 'NULL'));
+        
+        return $result;
     }
 
     /**

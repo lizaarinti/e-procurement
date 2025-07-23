@@ -2260,12 +2260,12 @@ class Purchase_request_investasi extends CI_Controller
             $id_investasi = decrypt_url($id);
             log_message('debug', 'Decrypted ID: ' . $id_investasi);
 
-            // QUERY MANUAL untuk tabel investasi yang benar
-            $this->db->select('pbi.*, k.id_keekonomian, k.npv, k.irr, k.pp, k.pi');
-            $this->db->from('pengajuan_pembelian_investasi pbi');
-            $this->db->join('keekonomian k', 'k.id_pengajuan_pembelian_investasi = pbi.id_pengajuan_pembelian_investasi', 'left');
-            $this->db->where('pbi.id_pengajuan_pembelian_investasi', $id_investasi);
-            $this->db->order_by('pbi.id_pengajuan_pembelian_investasi', 'DESC');
+            // QUERY MANUAL untuk tabel non investasi dengan filter jenis pengadaan barang
+            $this->db->select('*');
+            $this->db->from('pengajuan_pembelian_non_investasi');
+            $this->db->where('id_pengajuan_pembelian_investasi', $id_investasi);
+            $this->db->where('jenis_pengadaan', 'barang'); // Filter hanya untuk barang
+            $this->db->order_by('id_pengajuan_pembelian_non_investasi', 'DESC');
 
             // Pagination
             $start = $this->input->post('start') ?: 0;
@@ -2275,9 +2275,9 @@ class Purchase_request_investasi extends CI_Controller
             $list = $this->db->get()->result();
 
             // Count total
-            $this->db->from('pengajuan_pembelian_investasi pbi');
-            $this->db->join('keekonomian k', 'k.id_pengajuan_pembelian_investasi = pbi.id_pengajuan_pembelian_investasi', 'left');
-            $this->db->where('pbi.id_pengajuan_pembelian_investasi', $id_investasi);
+            $this->db->from('pengajuan_pembelian_non_investasi');
+            $this->db->where('id_pengajuan_pembelian_investasi', $id_investasi);
+            $this->db->where('jenis_pengadaan', 'barang'); // Filter hanya untuk barang
             $total_records = $this->db->count_all_results();
 
             $data = [];
@@ -2289,8 +2289,8 @@ class Purchase_request_investasi extends CI_Controller
 
                 $row[] = $no;
 
-                // Tombol Aksi - MENGGUNAKAN ID INVESTASI YANG BENAR
-                $id_item = "'" . encrypt_url($item->id_pengajuan_pembelian_investasi) . "'";
+                // Tombol Aksi - MENGGUNAKAN ID NON INVESTASI
+                $id_item = "'" . encrypt_url($item->id_pengajuan_pembelian_non_investasi) . "'";
                 $actions = '<button class="btn btn-sm btn-primary" onclick="edit_pr(' . $id_item . ')">
                         <i class="fe-edit"></i> Edit
                     </button>';
@@ -2301,30 +2301,24 @@ class Purchase_request_investasi extends CI_Controller
                         <i class="fe-eye"></i> Detail
                     </button>';
 
-                // Status - Tambahkan status keekonomian
-                $status_text = $item->status ?? 'Draft';
-                if ($item->id_keekonomian) {
-                    $status_text .= ' (Approved)';
-                    $status_badge = '<span class="badge badge-success">' . $status_text . '</span>';
-                } else {
-                    $status_badge = '<span class="badge badge-info">' . $status_text . '</span>';
-                }
+                // Status
+                $status_badge = '<span class="badge badge-info">' . ucfirst($item->status ?? 'Draft') . '</span>';
                 $row[] = $status_badge;
 
-                // Data untuk investasi (sesuaikan dengan kolom yang ada)
-                $row[] = $item->wilayah_operasi ?? '-'; // Lokasi
-                $row[] = $item->perusahaan ?? '-'; // Alamat/Perusahaan
-                $row[] = $item->waktu_pengerjaan ? date('d/m/Y', strtotime($item->waktu_pengerjaan)) : '-'; // Tanggal
-                $row[] = $item->investasi ?? '-'; // No Order -> nama investasi
-                $row[] = $item->justifikasi ?? '-'; // Order Text -> justifikasi
-                $row[] = $item->pr_number ?? '-';
-                $row[] = date('d/m/Y') ?? '-'; // Document Date -> tanggal saat ini
-                $row[] = $item->unit_layanan ?? '-'; // Recepient -> unit layanan
-                $row[] = $item->direktur ?? '-'; // Requisitioner -> direktur
-                $row[] = $item->nilai_investasi ? number_format($item->nilai_investasi, 0, ',', '.') : '-'; // Nilai investasi
-                $row[] = $item->tahun_anggaran ?? '-'; // Tahun anggaran
-                $row[] = $item->jenis_pengadaan ?? '-'; // Jenis pengadaan
-                $row[] = $item->id_keekonomian ? 'Approved' : 'Pending'; // Status keekonomian
+                // Data lainnya dari tabel non investasi
+                $row[] = $item->location ?? '-'; // Lokasi
+                $row[] = $item->address ?? '-'; // Alamat
+                $row[] = $item->delivery_date ? date('d/m/Y', strtotime($item->delivery_date)) : '-'; // Tanggal Pengiriman
+                $row[] = $item->no_order ?? '-'; // No Order
+                $row[] = $item->order_text ?? '-'; // Order Text
+                $row[] = $item->pr_number ?? '-'; // PR Number
+                $row[] = $item->document_date ? date('d/m/Y', strtotime($item->document_date)) : '-'; // Document Date
+                $row[] = $item->recepient ?? '-'; // Recepient
+                $row[] = $item->requisitioner ?? '-'; // Requisitioner
+                $row[] = $item->pemohon ?? '-'; // Pemohon
+                $row[] = $item->jabatan_pemohon ?? '-'; // Jabatan Pemohon
+                $row[] = $item->penyetuju ?? '-'; // Penyetuju
+                $row[] = $item->jabatan_penyetuju ?? '-'; // Jabatan Penyetuju
 
                 $data[] = $row;
             }

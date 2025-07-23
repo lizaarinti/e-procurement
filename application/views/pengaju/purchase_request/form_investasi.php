@@ -658,19 +658,19 @@
                                                 <th>Aksi</th>
                                                 <th>Detail</th>
                                                 <th>Status</th>
-                                                <th>Wilayah Operasi</th>
-                                                <th>Perusahaan</th>
-                                                <th>Waktu Pengerjaan</th>
-                                                <th>Nama Investasi</th>
-                                                <th>Justifikasi</th>
+                                                <th>Lokasi</th>
+                                                <th>Alamat</th>
+                                                <th>Tanggal Pengiriman</th>
+                                                <th>No Order</th>
+                                                <th>Order Text</th>
                                                 <th>PR Number</th>
                                                 <th>Document Date</th>
-                                                <th>Unit Layanan</th>
-                                                <th>Direktur</th>
-                                                <th>Nilai Investasi</th>
-                                                <th>Tahun Anggaran</th>
-                                                <th>Jenis Pengadaan</th>
-                                                <th>Status Keekonomian</th>
+                                                <th>Recepient</th>
+                                                <th>Requisitioner</th>
+                                                <th>Pemohon</th>
+                                                <th>Jabatan Pemohon</th>
+                                                <th>Penyetuju</th>
+                                                <th>Jabatan Penyetuju</th>
                                             </tr>
                                         </thead>
                                         <tbody>

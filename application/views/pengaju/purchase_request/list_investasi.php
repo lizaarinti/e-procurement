@@ -537,8 +537,16 @@
             $('#list_pr_investasi').DataTable().destroy();
         }
 
+        // Remove existing event handlers to prevent multiple bindings
+        $('#modal_form_keekonomian').off('shown.bs.modal.keekonomian');
+
         // Inisialisasi DataTable setelah modal terbuka
-        $('#modal_form_keekonomian').on('shown.bs.modal', function() {
+        $('#modal_form_keekonomian').on('shown.bs.modal.keekonomian', function() {
+            // Destroy table again to ensure fresh data
+            if ($.fn.DataTable.isDataTable('#list_pr_investasi')) {
+                $('#list_pr_investasi').DataTable().destroy();
+            }
+            
             table_list_investasi = $('#list_pr_investasi').DataTable({
                 "processing": true,
                 "serverSide": true,
@@ -546,12 +554,19 @@
                 "destroy": true,
                 "ajax": {
                     "url": base_url + "Purchase_request_investasi/ajax_list_investasi/" + id_encrypted,
-                    "type": "POST"
+                    "type": "POST",
+                    "error": function(xhr, error, code) {
+                        console.log('DataTable AJAX error:', error);
+                        console.log('XHR:', xhr);
+                    }
                 },
                 "columnDefs": [{
                     "targets": [0, 1, 2], // No, Aksi, Detail tidak bisa diurutkan
                     "orderable": false
-                }]
+                }],
+                "drawCallback": function(settings) {
+                    console.log('DataTable draw completed for keekonomian modal');
+                }
             });
 
             console.log('DataTable modal keekonomian diinisialisasi untuk ID: ' + id_encrypted);
@@ -640,6 +655,9 @@
         if ($.fn.DataTable.isDataTable('#list_pr_investasi')) {
             $('#list_pr_investasi').DataTable().destroy();
         }
+        
+        // Remove event handlers
+        $('#modal_form_keekonomian').off('shown.bs.modal.keekonomian');
         
         // Reset validation state dan cleanup
         $('#form_keekonomian')[0].reset();
@@ -1416,6 +1434,12 @@
                         $("#berkas_memo_investasi").val(null);
                         $("#berkas_memo_investasi_name").html('Choose file...');
                         $('#btnSateInvestasiPR').html('<i class="fe-save"></i> Save').attr('disabled', false);
+                        
+                        // Force reload table_list_investasi specifically
+                        if (typeof table_list_investasi !== 'undefined' && table_list_investasi) {
+                            console.log('Reloading table_list_investasi after data save');
+                            table_list_investasi.ajax.reload(null, false);
+                        }
                         reload_table();
                     });
                 } else {
