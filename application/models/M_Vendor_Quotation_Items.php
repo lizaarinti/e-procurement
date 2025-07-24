@@ -52,6 +52,8 @@ class M_Vendor_Quotation_Items extends CI_Model {
             // Insert items
             if (!empty($items_data)) {
                 $this->insert_quotation_items($quotation_id, $items_data);
+                // Recalculate totals after inserting items
+                $this->recalculate_quotation_totals($quotation_id);
             }
             
             $this->db->trans_complete();
@@ -116,6 +118,8 @@ class M_Vendor_Quotation_Items extends CI_Model {
             // Insert updated items
             if (!empty($items_data)) {
                 $this->insert_quotation_items($quotation_id, $items_data);
+                // Recalculate totals after updating items
+                $this->recalculate_quotation_totals($quotation_id);
             }
             
             $this->db->trans_complete();
@@ -364,9 +368,32 @@ class M_Vendor_Quotation_Items extends CI_Model {
      */
     public function recalculate_quotation_totals($quotation_id) {
         try {
-            // Call stored procedure for recalculation
-            $this->db->query("CALL sp_update_quotation_totals(?)", array($quotation_id));
-            return true;
+            // Calculate total from items
+            $this->db->select('SUM(quantity * monthly_rental_price * rental_period_months) as total_price');
+            $this->db->select('COUNT(*) as total_items_count');
+            $this->db->select('SUM(quantity) as total_quantity');
+            $this->db->from($this->items_table);
+            $this->db->where('id_quotation', $quotation_id);
+            $this->db->where('is_active', true);
+            
+            $result = $this->db->get()->row();
+            
+            if ($result) {
+                // Update quotation table with calculated totals
+                $update_data = [
+                    'total_price' => $result->total_price ?? 0,
+                    'total_items_count' => $result->total_items_count ?? 0,
+                    'total_quantity' => $result->total_quantity ?? 0,
+                    'updated_at' => date('Y-m-d H:i:s')
+                ];
+                
+                $this->db->where('id_quotation', $quotation_id);
+                $this->db->update($this->quotation_table, $update_data);
+                
+                return true;
+            }
+            
+            return false;
         } catch (Exception $e) {
             log_message('error', 'Error recalculating totals: ' . $e->getMessage());
             return false;
