@@ -55,6 +55,13 @@ class Purchase_request extends CI_Controller
         echo json_encode(['pr_number' => $pr_number]);
     }
 
+    public function get_next_order_number()
+    {
+        header('Content-Type: application/json');
+        $order_number = $this->generate_order_number();
+        echo json_encode(['order_number' => $order_number]);
+    }
+
     public function ajax_list()
     {
         $list = $this->purchase_request->get_datatables();
@@ -402,6 +409,33 @@ class Purchase_request extends CI_Controller
         $pr_number = $prefix . str_pad($new_number, 4, '0', STR_PAD_LEFT);
         
         return $pr_number;
+    }
+
+    private function generate_order_number()
+    {
+        $year = date('Y');
+        $month = date('m');
+        $day = date('d');
+        
+        // Format: ORD/YYYY/MM/DD/0001
+        $prefix = "ORD/{$year}/{$month}/{$day}/";
+        
+        // Cari order number terakhir untuk hari ini
+        $query = "SELECT no_order FROM pengajuan_pembelian_non_investasi 
+                  WHERE no_order LIKE '{$prefix}%' 
+                  ORDER BY no_order DESC LIMIT 1";
+        $result = $this->db->query($query)->row();
+        
+        if ($result) {
+            // Extract nomor urut dari order number terakhir
+            $last_number = (int) substr($result->no_order, -4);
+            $new_number = $last_number + 1;
+        } else {
+            $new_number = 1;
+        }
+        
+        // Format dengan leading zero (4 digit)
+        return $prefix . str_pad($new_number, 4, '0', STR_PAD_LEFT);
     }
 
     public function insert()

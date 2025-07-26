@@ -7,35 +7,21 @@ class M_pengajuan_pembelian_investasi extends CI_Model
     public $id    = 'id_pengajuan_pembelian_investasi'; // Primary key column name
 
     public $column_order = [
-        'pengajuan_pembelian_investasi.perusahaan',
-        'pengajuan_pembelian_investasi.direktur',
-        'pengajuan_pembelian_investasi.nik',
-        'pengajuan_pembelian_investasi.investasi',
-        'pengajuan_pembelian_investasi.id_klasifikasi',
-        'pengajuan_pembelian_investasi.sifat',
-        'pengajuan_pembelian_investasi.nilai_investasi',
-        'pengajuan_pembelian_investasi.wilayah_operasi',
-        'pengajuan_pembelian_investasi.unit_bisnis',
-        'pengajuan_pembelian_investasi.justifikasi',
-        'pengajuan_pembelian_investasi.pajak',
-        'pengajuan_pembelian_investasi.unit_layanan',
-        'pengajuan_pembelian_investasi.tahun_anggaran',
-        'pengajuan_pembelian_investasi.file_fsnbd',
-        'pengajuan_pembelian_investasi.equity',
-        'pengajuan_pembelian_investasi.kurs',
-        'pengajuan_pembelian_investasi.interest_rate',
-        'pengajuan_pembelian_investasi.usia_ekonomis',
-        'pengajuan_pembelian_investasi.company_tax',
-        'pengajuan_pembelian_investasi.jumlah_unit',
-        'pengajuan_pembelian_investasi.waktu_pengerjaan',
-        'pengajuan_pembelian_investasi.bagian',
-        'pengajuan_pembelian_investasi.mata_anggaran',
-        'pengajuan_pembelian_investasi.pr_number',
-        'pengajuan_pembelian_investasi.jenis_pengadaan',
-        'pengajuan_pembelian_investasi.status',
-        'pengajuan_pembelian_investasi.is_approve_admin',
-        'pengajuan_pembelian_investasi.is_approve_cpi',
-        'pengajuan_pembelian_investasi.is_approve_direktur',
+        null, // No
+        null, // Aksi
+        'pengajuan_pembelian_investasi.status', // Status
+        null, // Detail
+        null, // Generate Tender (untuk Admin) atau null untuk role lain
+        'pengajuan_pembelian_investasi.pr_number', // PR Number
+        'pengajuan_pembelian_investasi.jenis_pengadaan', // Jenis Pengadaan
+        'pengajuan_pembelian_investasi.perusahaan', // Perusahaan
+        'pengajuan_pembelian_investasi.investasi', // Investasi
+        'pengajuan_pembelian_investasi.id_klasifikasi', // Klasifikasi
+        'pengajuan_pembelian_investasi.sifat', // Sifat
+        'pengajuan_pembelian_investasi.nilai_investasi', // Nilai Investasi
+        'pengajuan_pembelian_investasi.jumlah_unit', // Jumlah Unit
+        'pengajuan_pembelian_investasi.wilayah_operasi', // Wilayah Operasi
+        'pengajuan_pembelian_investasi.file_fsnbd', // File FSNBD
     ];
 
     public $column_search = [
@@ -70,7 +56,7 @@ class M_pengajuan_pembelian_investasi extends CI_Model
         'pengajuan_pembelian_investasi.is_approve_direktur',
     ];
 
-    public $order = ['pengajuan_pembelian_investasi.id_pengajuan_pembelian_investasi' => 'DESC'];
+    public $order = ['pengajuan_pembelian_investasi.pr_number' => 'DESC'];
 
     public function __construct()
     {

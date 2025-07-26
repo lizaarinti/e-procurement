@@ -473,7 +473,7 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
     table = $('#table_non_investasi').DataTable({
       "processing": true,
       "serverSide": true,
-      "order": [],
+      "order": [[10, "desc"]], // Mengurutkan berdasarkan Document Date (kolom ke-10) secara descending
       "ajax": {
         "url": base_url + "Purchase_request/ajax_list",
         "type": "POST"
@@ -544,6 +544,9 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
       // Auto-generate PR number when modal opens
       loadNextPRNumber();
       
+      // Auto-generate Order number when modal opens
+      loadNextOrderNumber();
+      
       // Show the modal first
       console.log('Showing modal #modal_form_non_investasi');
       $('#modal_form_non_investasi').modal('show');
@@ -594,6 +597,31 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
       error: function(xhr, status, error) {
         $('#pr_number').attr('placeholder', 'Error generating PR Number');
         console.error('Error loading PR number:', error);
+      }
+    });
+  }
+
+  // Function to load auto-generated Order number
+  function loadNextOrderNumber() {
+    // Show loading placeholder
+    $('[name="no_order"]').attr('placeholder', 'Generating Order Number...');
+    
+    $.ajax({
+      url: base_url + 'Purchase_request/get_next_order_number',
+      type: 'GET',
+      dataType: 'json',
+      success: function(response) {
+        if (response && response.order_number) {
+          $('[name="no_order"]').val(response.order_number);
+          $('[name="no_order"]').attr('placeholder', 'Order Number auto-generated');
+        } else {
+          $('[name="no_order"]').attr('placeholder', 'Error generating Order Number');
+          console.error('Invalid response:', response);
+        }
+      },
+      error: function(xhr, status, error) {
+        $('[name="no_order"]').attr('placeholder', 'Error: ' + error);
+        console.error('AJAX error:', status, error);
       }
     });
   }

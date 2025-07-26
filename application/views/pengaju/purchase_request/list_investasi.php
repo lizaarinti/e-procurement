@@ -242,6 +242,7 @@
                     destroy: true, // jaga-jaga kalau dipanggil ulang
                     processing: true,
                     serverSide: true,
+                    order: [[5, "desc"]], // Mengurutkan berdasarkan PR Number (index 5) secara descending untuk data terbaru
                     ajax: {
                         url: base_url + "Purchase_request_investasi/ajax_list",
                         type: "POST",
@@ -550,7 +551,7 @@
             table_list_investasi = $('#list_pr_investasi').DataTable({
                 "processing": true,
                 "serverSide": true,
-                "order": [],
+                "order": [[5, "desc"]], // Mengurutkan berdasarkan PR Number (index 5) secara descending untuk data terbaru
                 "destroy": true,
                 "ajax": {
                     "url": base_url + "Purchase_request_investasi/ajax_list_investasi/" + id_encrypted,
