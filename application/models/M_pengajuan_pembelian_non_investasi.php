@@ -118,9 +118,13 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
             if (isset($this->column_order[$_POST['order'][0]['column']])) {
                 $this->db->order_by($this->column_order[$_POST['order'][0]['column']], $_POST['order'][0]['dir']);
             }
-        } else if (isset($this->order)) {
-            $order = $this->order;
-            $this->db->order_by(key($order), $order[key($order)]);
+        } else {
+            // Try to order by created_at if exists, fallback to ID
+            if ($this->db->field_exists('created_at', $this->table)) {
+                $this->db->order_by($this->table . '.created_at', 'DESC');
+            } else {
+                $this->db->order_by($this->table . '.id_pengajuan_pembelian_non_investasi', 'DESC');
+            }
         }
     }
 
@@ -193,9 +197,13 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
             if (isset($this->column_order[$_POST['order'][0]['column']])) {
                 $this->db->order_by($this->column_order[$_POST['order'][0]['column']], $_POST['order'][0]['dir']);
             }
-        } else if (isset($this->order)) {
-            $order = $this->order;
-            $this->db->order_by(key($order), $order[key($order)]);
+        } else {
+            // Try to order by created_at if exists, fallback to ID
+            if ($this->db->field_exists('created_at', $this->table)) {
+                $this->db->order_by($this->table . '.created_at', 'DESC');
+            } else {
+                $this->db->order_by($this->table . '.id_pengajuan_pembelian_non_investasi', 'DESC');
+            }
         }
         
         // Apply limit
@@ -460,7 +468,7 @@ private function _get_datatables_query_by_investasi($id_investasi)
         $column_order = ['pr_number', 'location', 'status', 'delivery_date']; // Sesuaikan dengan kolom
         $this->db->order_by($column_order[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
     } else {
-        $this->db->order_by('id_pengajuan_pembelian_non_investasi', 'DESC');
+        $this->db->order_by('pr_number', 'DESC');
     }
 }
 }

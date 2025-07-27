@@ -473,7 +473,7 @@ $active_tab = (in_array($role, [4, 6, 7])) ? 'investasi' : 'non-investasi'; // d
     table = $('#table_non_investasi').DataTable({
       "processing": true,
       "serverSide": true,
-      "order": [[10, "desc"]], // Mengurutkan berdasarkan Document Date (kolom ke-10) secara descending
+      "order": [[9, "desc"]], // Mengurutkan berdasarkan PR Number (kolom ke-9) secara descending
       "ajax": {
         "url": base_url + "Purchase_request/ajax_list",
         "type": "POST"
