@@ -9,6 +9,9 @@ class Dashboard extends CI_Controller
         is_logged_in();
         $this->load->model('M_admin');
         $this->load->model('M_pegawai', 'pegawai');
+        
+        // Load text helper for character_limiter function
+        $this->load->helper('text');
 
         // Load models yang diperlukan untuk role-based dashboard
         if ($this->db->table_exists('vendor')) {
@@ -646,13 +649,7 @@ class Dashboard extends CI_Controller
     private function _safe_get_my_recent_pengajuan($user_id, $limit = 5)
     {
         try {
-            if (!$this->db->table_exists('pengajuan_pembelian_non_investasi') || empty($user_id)) {
-                return array();
-            }
-
-            $this->db->reset_query();
-            $this->db->from('pengajuan_pembelian_non_investasi');
-            $this->db->where('type !=', 'investasi');
+            $all_pengajuan = array();
             
             // Get user name for fallback
             $db2 = $this->load->database('', TRUE);
@@ -664,23 +661,61 @@ class Dashboard extends CI_Controller
             }
             $db2->close();
             
-            // Apply filter: prioritize created_by, fallback to pemohon
-            $this->db->group_start();
-            $this->db->where('created_by', $user_id);
-            
-            if (!empty($user_name)) {
-                $this->db->or_group_start();
-                $this->db->where('(created_by IS NULL OR created_by = "" OR created_by = "0")');
-                $this->db->where('pemohon', $user_name);
+            // Get Non-Investasi pengajuan
+            if ($this->db->table_exists('pengajuan_pembelian_non_investasi') && !empty($user_id)) {
+                $this->db->reset_query();
+                $this->db->select('pr_number, jenis_pengadaan, status, document_date, order_text as nama_barang, "non_investasi" as type');
+                $this->db->from('pengajuan_pembelian_non_investasi');
+                $this->db->where('type !=', 'investasi');
+                
+                // Apply filter: prioritize created_by, fallback to pemohon
+                $this->db->group_start();
+                $this->db->where('created_by', $user_id);
+                
+                if (!empty($user_name)) {
+                    $this->db->or_group_start();
+                    $this->db->where('(created_by IS NULL OR created_by = "" OR created_by = "0")');
+                    $this->db->where('pemohon', $user_name);
+                    $this->db->group_end();
+                }
+                
                 $this->db->group_end();
+                
+                $non_investasi = $this->db->get()->result_array();
+                $all_pengajuan = array_merge($all_pengajuan, $non_investasi);
             }
             
-            $this->db->group_end();
+            // Get Investasi pengajuan
+            if ($this->db->table_exists('pengajuan_pembelian_investasi') && !empty($user_id)) {
+                $this->db->reset_query();
+                // Use CURRENT_DATE() as document_date since the column might not exist
+                $this->db->select('pr_number, jenis_pengadaan, status, CURRENT_DATE() as document_date, investasi as nama_barang, "investasi" as type');
+                $this->db->from('pengajuan_pembelian_investasi');
+                
+                // Apply filter: prioritize created_by, fallback to perusahaan
+                $this->db->group_start();
+                $this->db->where('created_by', $user_id);
+                
+                if (!empty($user_name)) {
+                    $this->db->or_group_start();
+                    $this->db->where('(created_by IS NULL OR created_by = "" OR created_by = "0")');
+                    $this->db->where('perusahaan', $user_name);
+                    $this->db->group_end();
+                }
+                
+                $this->db->group_end();
+                
+                $investasi = $this->db->get()->result_array();
+                $all_pengajuan = array_merge($all_pengajuan, $investasi);
+            }
             
-            $this->db->order_by('document_date', 'DESC');
-            $this->db->limit($limit);
+            // Sort by date and limit
+            usort($all_pengajuan, function($a, $b) {
+                return strtotime($b['document_date']) - strtotime($a['document_date']);
+            });
             
-            return $this->db->get()->result_array();
+            return array_slice($all_pengajuan, 0, $limit);
+            
         } catch (Exception $e) {
             log_message('error', 'Error getting my recent pengajuan: ' . $e->getMessage());
             return array();

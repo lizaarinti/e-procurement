@@ -427,13 +427,18 @@
                                     <?php foreach ($my_recent_pengajuan as $pengajuan): ?>
                                         <tr>
                                             <td><?= $pengajuan['pr_number'] ?? $pengajuan['no_pengajuan'] ?? 'N/A' ?></td>
-                                            <td><?= $pengajuan['nama_barang'] ?? 'Item pengajuan' ?></td>
                                             <td>
-                                                <span class="badge badge-<?= ($pengajuan['status'] ?? 'pending') == 'pending' ? 'warning' : 'success' ?>">
+                                                <?= character_limiter($pengajuan['nama_barang'] ?? 'Item pengajuan', 30) ?>
+                                                <?php if(isset($pengajuan['type']) && $pengajuan['type'] == 'investasi'): ?>
+                                                    <span class="badge badge-info badge-sm">Investasi</span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td>
+                                                <span class="badge badge-<?= ($pengajuan['status'] ?? 'pending') == 'disetujui' ? 'success' : (($pengajuan['status'] ?? 'pending') == 'ditolak' ? 'danger' : (($pengajuan['status'] ?? 'pending') == 'direview' ? 'info' : 'warning')) ?>">
                                                     <?= ucfirst($pengajuan['status'] ?? 'pending') ?>
                                                 </span>
                                             </td>
-                                            <td><?= date('d/m/Y', strtotime($pengajuan['created_at'] ?? $pengajuan['document_date'] ?? date('Y-m-d'))) ?></td>
+                                            <td><?= date('d/m/Y', strtotime($pengajuan['document_date'] ?? $pengajuan['created_at'] ?? date('Y-m-d'))) ?></td>
                                         </tr>
                                     <?php endforeach; ?>
                                 </tbody>

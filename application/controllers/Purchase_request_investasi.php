@@ -537,10 +537,42 @@ class Purchase_request_investasi extends CI_Controller
         $id   = decrypt_url($id_encrypted);
         $data = $this->purchase_request_investasi->get_by_id($id);
 
-        // Investasi tidak memiliki items dan rekanan seperti non-investasi
-        // Jadi kita tidak perlu mengambil data items dan rekanan
-        $data->items   = []; // Kosongkan items untuk investasi
-        $data->rekanan = []; // Kosongkan rekanan untuk investasi
+        // Get items from ALL related non-investasi PRs
+        $data->items = [];
+        $data->rekanan = [];
+        
+        // First, get all non-investasi PRs related to this investasi
+        $this->db->select('id_pengajuan_pembelian_non_investasi');
+        $this->db->from('pengajuan_pembelian_non_investasi');
+        $this->db->where('id_pengajuan_pembelian_investasi', $id);
+        $non_investasi_prs = $this->db->get()->result();
+        
+        if (!empty($non_investasi_prs)) {
+            // Collect all non-investasi IDs
+            $non_investasi_ids = array_map(function($pr) {
+                return $pr->id_pengajuan_pembelian_non_investasi;
+            }, $non_investasi_prs);
+            
+            // Get items from ALL pengajuan_pembelian_non_investasi_item tables
+            $this->db->select('item, material_number, description, qty, unit, price, currency, note');
+            $this->db->from('pengajuan_pembelian_non_investasi_item');
+            $this->db->where_in('id_pengajuan_pembelian_non_investasi', $non_investasi_ids);
+            $items_result = $this->db->get();
+            
+            if ($items_result->num_rows() > 0) {
+                $data->items = $items_result->result();
+            }
+            
+            // Get rekanan from ALL pengajuan_pembelian_non_investasi_rekan tables
+            $this->db->select('name');
+            $this->db->from('pengajuan_pembelian_non_investasi_rekan');
+            $this->db->where_in('id_pengajuan_pembelian_non_investasi', $non_investasi_ids);
+            $rekanan_result = $this->db->get();
+            
+            if ($rekanan_result->num_rows() > 0) {
+                $data->rekanan = $rekanan_result->result();
+            }
+        }
 
         // Debug: log data before sending
         log_message('debug', 'Get by ID data: ' . json_encode($data));

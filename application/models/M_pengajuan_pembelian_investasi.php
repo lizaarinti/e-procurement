@@ -132,27 +132,26 @@ class M_pengajuan_pembelian_investasi extends CI_Model
                 keekonomian.file_spesifikasi,
                 keekonomian.file_additional,
 
-                pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi,
-                pengajuan_pembelian_non_investasi.status AS non_investasi_status,
-                pengajuan_pembelian_non_investasi.location AS non_investasi_location,
-                pengajuan_pembelian_non_investasi.address AS non_investasi_address,
-                pengajuan_pembelian_non_investasi.delivery_date AS non_investasi_delivery_date,
-                pengajuan_pembelian_non_investasi.no_order AS non_investasi_no_order,
-                pengajuan_pembelian_non_investasi.order_text AS non_investasi_order_text,
-                pengajuan_pembelian_non_investasi.pr_number AS non_investasi_pr_number,
-                pengajuan_pembelian_non_investasi.document_date AS non_investasi_document_date,
-                pengajuan_pembelian_non_investasi.recepient AS non_investasi_recepient,
-                pengajuan_pembelian_non_investasi.requisitioner AS non_investasi_requisitioner,
-                pengajuan_pembelian_non_investasi.pemohon AS non_investasi_pemohon,
-                pengajuan_pembelian_non_investasi.jabatan_pemohon AS non_investasi_jabatan_pemohon,
-                pengajuan_pembelian_non_investasi.penyetuju AS non_investasi_penyetuju,
-                pengajuan_pembelian_non_investasi.jabatan_penyetuju AS non_investasi_jabatan_penyetuju,
-                pengajuan_pembelian_non_investasi.jenis_pengadaan AS non_investasi_jenis_pengadaan,
-                pengajuan_pembelian_non_investasi.memo AS non_investasi_memo
+                (SELECT id_pengajuan_pembelian_non_investasi FROM pengajuan_pembelian_non_investasi WHERE pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi ORDER BY id_pengajuan_pembelian_non_investasi DESC LIMIT 1) as id_pengajuan_pembelian_non_investasi,
+                (SELECT status FROM pengajuan_pembelian_non_investasi WHERE pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi ORDER BY id_pengajuan_pembelian_non_investasi DESC LIMIT 1) as non_investasi_status,
+                (SELECT location FROM pengajuan_pembelian_non_investasi WHERE pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi ORDER BY id_pengajuan_pembelian_non_investasi DESC LIMIT 1) as non_investasi_location,
+                (SELECT address FROM pengajuan_pembelian_non_investasi WHERE pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi ORDER BY id_pengajuan_pembelian_non_investasi DESC LIMIT 1) as non_investasi_address,
+                (SELECT delivery_date FROM pengajuan_pembelian_non_investasi WHERE pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi ORDER BY id_pengajuan_pembelian_non_investasi DESC LIMIT 1) as non_investasi_delivery_date,
+                (SELECT no_order FROM pengajuan_pembelian_non_investasi WHERE pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi ORDER BY id_pengajuan_pembelian_non_investasi DESC LIMIT 1) as non_investasi_no_order,
+                (SELECT order_text FROM pengajuan_pembelian_non_investasi WHERE pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi ORDER BY id_pengajuan_pembelian_non_investasi DESC LIMIT 1) as non_investasi_order_text,
+                (SELECT pr_number FROM pengajuan_pembelian_non_investasi WHERE pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi ORDER BY id_pengajuan_pembelian_non_investasi DESC LIMIT 1) as non_investasi_pr_number,
+                (SELECT document_date FROM pengajuan_pembelian_non_investasi WHERE pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi ORDER BY id_pengajuan_pembelian_non_investasi DESC LIMIT 1) as non_investasi_document_date,
+                (SELECT recepient FROM pengajuan_pembelian_non_investasi WHERE pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi ORDER BY id_pengajuan_pembelian_non_investasi DESC LIMIT 1) as non_investasi_recepient,
+                (SELECT requisitioner FROM pengajuan_pembelian_non_investasi WHERE pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi ORDER BY id_pengajuan_pembelian_non_investasi DESC LIMIT 1) as non_investasi_requisitioner,
+                (SELECT pemohon FROM pengajuan_pembelian_non_investasi WHERE pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi ORDER BY id_pengajuan_pembelian_non_investasi DESC LIMIT 1) as non_investasi_pemohon,
+                (SELECT jabatan_pemohon FROM pengajuan_pembelian_non_investasi WHERE pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi ORDER BY id_pengajuan_pembelian_non_investasi DESC LIMIT 1) as non_investasi_jabatan_pemohon,
+                (SELECT penyetuju FROM pengajuan_pembelian_non_investasi WHERE pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi ORDER BY id_pengajuan_pembelian_non_investasi DESC LIMIT 1) as non_investasi_penyetuju,
+                (SELECT jabatan_penyetuju FROM pengajuan_pembelian_non_investasi WHERE pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi ORDER BY id_pengajuan_pembelian_non_investasi DESC LIMIT 1) as non_investasi_jabatan_penyetuju,
+                (SELECT jenis_pengadaan FROM pengajuan_pembelian_non_investasi WHERE pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi ORDER BY id_pengajuan_pembelian_non_investasi DESC LIMIT 1) as non_investasi_jenis_pengadaan,
+                (SELECT memo FROM pengajuan_pembelian_non_investasi WHERE pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi ORDER BY id_pengajuan_pembelian_non_investasi DESC LIMIT 1) as non_investasi_memo
             ');
             $this->db->from($this->table); // ← hanya sekali
             $this->db->join('keekonomian', 'keekonomian.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi', 'left');
-            $this->db->join('pengajuan_pembelian_non_investasi', 'pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi', 'left');
 
             if (in_array($role, ['Direktur', 'VP'])) {
                 $this->db->where('keekonomian.id_keekonomian IS NOT NULL');
@@ -194,6 +193,7 @@ class M_pengajuan_pembelian_investasi extends CI_Model
     public function get_datatables()
     {
         $this->_get_datatables_query();
+        
         if (isset($_POST['length']) && $_POST['length'] != -1) {
             $start = isset($_POST['start']) ? (int)$_POST['start'] : 0;
             $length = (int)$_POST['length'];
