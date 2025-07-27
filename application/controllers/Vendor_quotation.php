@@ -312,6 +312,13 @@ class Vendor_quotation extends CI_Controller
         // Get quotation items if exists
         $quotation_items = $this->M_quotation_items->get_quotation_with_items($id_quotation);
         
+        // Recalculate totals if total_price is 0 or null
+        if (empty($quotation->total_price) || $quotation->total_price == 0) {
+            $this->M_quotation_items->recalculate_quotation_totals($id_quotation);
+            // Refresh quotation data after recalculation
+            $quotation = $this->M_quotation->get_by_id($id_quotation);
+        }
+        
         // Get PR data if exists  
         $pr_data = null;
         if (isset($quotation->id_pr) && $quotation->id_pr) {

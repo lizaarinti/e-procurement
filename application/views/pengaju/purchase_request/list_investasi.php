@@ -242,6 +242,7 @@
                     destroy: true, // jaga-jaga kalau dipanggil ulang
                     processing: true,
                     serverSide: true,
+                    order: [[5, "desc"]], // Mengurutkan berdasarkan PR Number (index 5) secara descending untuk data terbaru
                     ajax: {
                         url: base_url + "Purchase_request_investasi/ajax_list",
                         type: "POST",
@@ -537,24 +538,66 @@
             $('#list_pr_investasi').DataTable().destroy();
         }
 
-        // Inisialisasi DataTable setelah modal terbuka
-        $('#modal_form_keekonomian').on('shown.bs.modal', function() {
+        // Remove existing event handlers to prevent multiple bindings
+        $('#modal_form_keekonomian').off('shown.bs.modal.keekonomian');
+
+        // Inisialisasi DataTable dan load order number setelah modal terbuka
+        $('#modal_form_keekonomian').on('shown.bs.modal.keekonomian', function() {
+            console.log('Modal keekonomian fully shown, loading order number...');
+            // Load next order number when modal is fully shown
+            loadNextOrderNumberKeekonomian();
+            // Destroy table again to ensure fresh data
+            if ($.fn.DataTable.isDataTable('#list_pr_investasi')) {
+                $('#list_pr_investasi').DataTable().destroy();
+            }
+            
             table_list_investasi = $('#list_pr_investasi').DataTable({
                 "processing": true,
                 "serverSide": true,
-                "order": [],
+                "order": [[5, "desc"]], // Mengurutkan berdasarkan PR Number (index 5) secara descending untuk data terbaru
                 "destroy": true,
                 "ajax": {
                     "url": base_url + "Purchase_request_investasi/ajax_list_investasi/" + id_encrypted,
-                    "type": "POST"
+                    "type": "POST",
+                    "error": function(xhr, error, code) {
+                        console.log('DataTable AJAX error:', error);
+                        console.log('XHR:', xhr);
+                    }
                 },
                 "columnDefs": [{
-                    "targets": [0, 1, 2, 3],
+                    "targets": [0, 1, 2], // No, Aksi, Detail tidak bisa diurutkan
                     "orderable": false
-                }]
+                }],
+                "drawCallback": function(settings) {
+                    console.log('DataTable draw completed for keekonomian modal');
+                }
             });
 
             console.log('DataTable modal keekonomian diinisialisasi untuk ID: ' + id_encrypted);
+        });
+    }
+
+    // Function to load next order number for keekonomian
+    function loadNextOrderNumberKeekonomian() {
+        console.log('Loading next order number for keekonomian...');
+        $.ajax({
+            url: '<?= site_url('Purchase_request/get_next_order_number') ?>',
+            type: 'GET',
+            dataType: 'json',
+            success: function(response) {
+                console.log('Order number response:', response);
+                if (response.status) {
+                    $('#no_order_keekonomian').val(response.order_number);
+                    console.log('Order number set to:', response.order_number);
+                } else {
+                    console.log('Failed to get order number:', response.message);
+                    $('#no_order_keekonomian').val('ORD-ERROR');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.log('AJAX error loading order number:', error);
+                $('#no_order_keekonomian').val('ORD-ERROR');
+            }
         });
     }
 
@@ -641,8 +684,19 @@
             $('#list_pr_investasi').DataTable().destroy();
         }
         
+        // Remove event handlers
+        $('#modal_form_keekonomian').off('shown.bs.modal.keekonomian');
+        
         // Reset validation state dan cleanup
         $('#form_keekonomian')[0].reset();
+        
+        // Reset form investasi PR tapi preserve no_order_keekonomian value
+        var preserveOrderNumber = $('#no_order_keekonomian').val();
+        $('#form_investasi_pr')[0].reset();
+        if (preserveOrderNumber && preserveOrderNumber !== 'Auto-generated') {
+            $('#no_order_keekonomian').val(preserveOrderNumber);
+        }
+        
         $('#form_keekonomian .form-control').removeClass('is-valid is-invalid');
         $('#submit_keekonomian_status').prop('disabled', true);
         $('.custom-file-label').text('Choose file...');
@@ -682,6 +736,12 @@
 
         let formId = '#form_keekonomian';
         let formData1 = new FormData($(formId)[0]);
+        
+        // Debug: Log form data
+        console.log('Form data being sent:');
+        for (let [key, value] of formData1.entries()) {
+            console.log(key + ': ' + value);
+        }
 
         $.ajax({
             url: base_url + "purchase_request_investasi/insert_keekonomian",
@@ -1410,6 +1470,12 @@
                         $("#berkas_memo_investasi").val(null);
                         $("#berkas_memo_investasi_name").html('Choose file...');
                         $('#btnSateInvestasiPR').html('<i class="fe-save"></i> Save').attr('disabled', false);
+                        
+                        // Force reload table_list_investasi specifically
+                        if (typeof table_list_investasi !== 'undefined' && table_list_investasi) {
+                            console.log('Reloading table_list_investasi after data save');
+                            table_list_investasi.ajax.reload(null, false);
+                        }
                         reload_table();
                     });
                 } else {
@@ -1595,6 +1661,8 @@
 
     // Initialize Select2 for Pegawai dropdowns in Investasi Form
     function initSelect2PegawaiInvestasi() {
+        // COMMENTED OUT - Changed to text input
+        /*
         // Initialize Select2 for Pemohon Investasi
         $('.select2-pemohon-investasi').select2({
             dropdownParent: $('#modal_form_keekonomian'),
@@ -1723,8 +1791,11 @@
         $('#penyetuju_nama_investasi').on('select2:clear', function() {
             $('#jabatan_penyetuju_investasi').val('');
         });
+        */
     }
 
+    // COMMENTED OUT - No longer needed for text inputs
+    /*
     // Initialize Select2 when keekonomian modal is shown
     $('#modal_form_keekonomian').on('shown.bs.modal', function() {
         initSelect2PegawaiInvestasi();
@@ -1735,6 +1806,7 @@
         $('.select2-pemohon-investasi').select2('destroy');
         $('.select2-penyetuju-investasi').select2('destroy');
     });
+    */
 
     // Handle Jenis Pengadaan change to show/hide specific fields for investment form
     function handleJenisPengadaanChangeInvestasi() {
@@ -1833,6 +1905,27 @@
 
     // Initialize tooltips
     $('[data-toggle="tooltip"]').tooltip();
+
+    // Function to reload tables
+    function reload_table() {
+        try {
+            if (typeof table !== 'undefined' && table) {
+                table.ajax.reload(null, false);
+            }
+        } catch (e) {}
+
+        try {
+            if (typeof table_investasi !== 'undefined' && table_investasi) {
+                table_investasi.ajax.reload(null, false);
+            }
+        } catch (e) {}
+
+        try {
+            if (typeof table_list_investasi !== 'undefined' && table_list_investasi) {
+                table_list_investasi.ajax.reload(null, false);
+            }
+        } catch (e) {}
+    }
 </script>
 
 <!-- Enhanced Generate Public Tender Modal with Terms & Conditions -->

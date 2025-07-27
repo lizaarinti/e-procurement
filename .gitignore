@@ -2,6 +2,7 @@
 /vendor/
 application/third_party/vendor/
 **/vendor/
+!application/views/vendor/
 node_modules/
 
 # Composer files (keep composer.json, ignore lock file)

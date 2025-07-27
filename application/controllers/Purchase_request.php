@@ -55,6 +55,23 @@ class Purchase_request extends CI_Controller
         echo json_encode(['pr_number' => $pr_number]);
     }
 
+    public function get_next_order_number()
+    {
+        header('Content-Type: application/json');
+        try {
+            $order_number = $this->generate_order_number();
+            echo json_encode([
+                'status' => true,
+                'order_number' => $order_number
+            ]);
+        } catch (Exception $e) {
+            echo json_encode([
+                'status' => false,
+                'message' => 'Failed to generate order number: ' . $e->getMessage()
+            ]);
+        }
+    }
+
     public function ajax_list()
     {
         $list = $this->purchase_request->get_datatables();
@@ -404,6 +421,33 @@ class Purchase_request extends CI_Controller
         return $pr_number;
     }
 
+    private function generate_order_number()
+    {
+        $year = date('Y');
+        $month = date('m');
+        $day = date('d');
+        
+        // Format: ORD/YYYY/MM/DD/0001
+        $prefix = "ORD/{$year}/{$month}/{$day}/";
+        
+        // Cari order number terakhir untuk hari ini
+        $query = "SELECT no_order FROM pengajuan_pembelian_non_investasi 
+                  WHERE no_order LIKE '{$prefix}%' 
+                  ORDER BY no_order DESC LIMIT 1";
+        $result = $this->db->query($query)->row();
+        
+        if ($result) {
+            // Extract nomor urut dari order number terakhir
+            $last_number = (int) substr($result->no_order, -4);
+            $new_number = $last_number + 1;
+        } else {
+            $new_number = 1;
+        }
+        
+        // Format dengan leading zero (4 digit)
+        return $prefix . str_pad($new_number, 4, '0', STR_PAD_LEFT);
+    }
+
     public function insert()
     {
         ini_set('upload_max_filesize', '10M');
@@ -518,7 +562,29 @@ class Purchase_request extends CI_Controller
             'total_pengajuan'                      => 1,
             'memo'                                 => $file_name ?? '',
             'type'                                 => 'non_investasi',
+            'id_pengajuan_pembelian_investasi'     => decrypt_url($post['id_pengajuan_pembelian_investasi_keekonomian'] ?? ''), // Add connection to investasi
+            'created_by'                           => (string) $this->session->userdata('user_id'), // Add created_by field
         ];
+        
+        // Validate session before insert
+        $session_user_id = $this->session->userdata('user_id');
+        $session_role_id = $this->session->userdata('role_id');
+        
+        // Debug log for created_by
+        log_message('debug', 'INSERT DEBUG - user_id from session: ' . ($session_user_id ?: 'EMPTY'));
+        log_message('debug', 'INSERT DEBUG - role_id from session: ' . ($session_role_id ?: 'EMPTY'));
+        log_message('debug', 'INSERT DEBUG - created_by value: ' . ($session_user_id ?: 'EMPTY'));
+        log_message('debug', 'INSERT DEBUG - pemohon field: ' . ($post['pemohon_nama'] ?? 'EMPTY'));
+        
+        // Jika session user_id kosong, return error
+        if (empty($session_user_id)) {
+            echo json_encode([
+                'status' => false,
+                'message' => 'Session expired. Please login again.',
+                'debug' => 'user_id from session is empty'
+            ]);
+            return;
+        }
 
         // Add procurement type specific fields based on jenis_pengadaan
         $jenis_pengadaan = $post['jenis_pengadaan'] ?? '';
@@ -540,7 +606,16 @@ class Purchase_request extends CI_Controller
             $data['justifikasi_kebutuhan_konstruksi'] = $post['justifikasi_kebutuhan_konstruksi'] ?? '';
             $data['dokumen_tor_konstruksi'] = $uploaded_files['dokumen_tor_konstruksi'] ?? '';
         }
+        // Debug: Log data sebelum insert
+        log_message('debug', 'INSERT DEBUG - Data to insert: ' . json_encode($data));
+        
         $insert_header = $this->purchase_request->insert($data);
+        
+        // Debug: Check database error after insert
+        $db_error = $this->db->error();
+        if (!empty($db_error['code'])) {
+            log_message('error', 'INSERT ERROR - Database error: ' . json_encode($db_error));
+        }
 
         // DEBUG: apakah insert header berhasil?
         if (! $insert_header) {
@@ -936,6 +1011,8 @@ class Purchase_request extends CI_Controller
         switch ($jenis_pengadaan) {
             case 'barang':
                 // Required fields for Barang
+                // COMMENTED OUT - Spesifikasi teknis dan garansi sekarang opsional
+                /*
                 if (empty($post['spesifikasi_teknis'])) {
                     $data['inputerror'][]   = 'spesifikasi_teknis';
                     $data['error_string'][] = 'Spesifikasi teknis tidak boleh kosong untuk pengadaan barang';
@@ -947,6 +1024,7 @@ class Purchase_request extends CI_Controller
                     $data['error_string'][] = 'Garansi tidak boleh kosong untuk pengadaan barang';
                     $data['status']         = false;
                 }
+                */
                 break;
 
             case 'jasa_konsultasi':
@@ -1943,8 +2021,8 @@ class Purchase_request extends CI_Controller
             $this->load->model('M_vendor');
             $this->load->model('M_PurchaseOrder');
 
-            // Get vendor data
-            $vendor = $this->M_vendor->get_by_id($vendor_id);
+            // Get vendor data (using user_id since frontend sends vendor.user_id)
+            $vendor = $this->M_vendor->get_by_user_id($vendor_id);
             if (!$vendor) {
                 throw new Exception('Vendor tidak ditemukan');
             }
@@ -1956,11 +2034,42 @@ class Purchase_request extends CI_Controller
                 throw new Exception('Vendor belum disetujui. Status saat ini: ' . $vendor->registration_status);
             }
 
-            // Start transaction
+            // Start transaction with strict mode
             $this->db->trans_start();
+            $this->db->trans_strict(TRUE); // Enable strict transaction mode for better error reporting
 
             // Create PO directly (without tender/quotation)
             $po_number = $this->M_PurchaseOrder->generate_po_number();
+            
+            // Check if PO number already exists and generate unique one
+            $max_attempts = 10;
+            $attempt = 0;
+            
+            log_message('debug', 'Initial PO number generated: ' . $po_number);
+            
+            // Force a fresh check outside of any transaction context
+            $check_query = "SELECT id_po FROM purchase_orders WHERE po_number = " . $this->db->escape($po_number);
+            log_message('debug', 'Duplicate check query: ' . $check_query);
+            
+            while ($attempt < $max_attempts) {
+                $existing_po = $this->db->query($check_query)->row();
+                
+                log_message('debug', 'Checking PO number ' . $po_number . ' - Found: ' . ($existing_po ? 'YES' : 'NO'));
+                
+                if (!$existing_po) {
+                    log_message('debug', 'PO number ' . $po_number . ' is unique, proceeding');
+                    break; // PO number is unique
+                }
+                
+                log_message('warning', 'PO number already exists: ' . $po_number . ', generating new one');
+                // Generate a new one with timestamp to ensure uniqueness
+                $po_number = 'PO/' . date('Y/m/') . sprintf('%04d', mt_rand(1000, 9999));
+                $attempt++;
+            }
+            
+            if ($attempt >= $max_attempts) {
+                throw new Exception('Tidak dapat membuat nomor PO yang unik setelah ' . $max_attempts . ' percobaan');
+            }
             
             // Calculate tax (10%)
             $tax_rate = 0.10;
@@ -1973,9 +2082,9 @@ class Purchase_request extends CI_Controller
                 'po_number' => $po_number,
                 'id_tender' => 0, // Use 0 as default for direct PO (no tender)
                 'id_quotation' => 0, // Use 0 as default for direct PO (no quotation)
-                'id_vendor' => $vendor_id,
+                'id_vendor' => (int)$vendor->id_vendor, // Use the numeric id_vendor from database (cast to int)
                 'po_date' => date('Y-m-d'),
-                'delivery_date' => $pr->delivery_date,
+                'delivery_date' => (!empty($pr->delivery_date) && $pr->delivery_date != '0000-00-00') ? $pr->delivery_date : date('Y-m-d', strtotime('+7 days')),
                 'status' => 'approved', // Direct PO sudah langsung approved karena admin yang buat
                 'total_amount' => $manual_price,
                 'tax_amount' => $tax_amount,
@@ -2007,12 +2116,55 @@ class Purchase_request extends CI_Controller
             log_message('debug', 'PO data to insert (filtered): ' . json_encode($po_data));
             log_message('debug', 'Fields being inserted: ' . implode(', ', array_keys($po_data)));
 
+            // Get next ID manually since AUTO_INCREMENT is not set
+            $max_id_result = $this->db->query("SELECT COALESCE(MAX(id_po), 0) + 1 as next_id FROM purchase_orders")->row();
+            $next_id = $max_id_result ? $max_id_result->next_id : 1;
+            
+            // Add id_po to the data
+            $po_data['id_po'] = $next_id;
+            log_message('debug', 'Manually setting id_po to: ' . $next_id);
+            
             $this->db->insert('purchase_orders', $po_data);
             $insert_error = $this->db->error();
-            $po_id = $this->db->insert_id();
+            $po_id = $next_id; // Use the manually generated ID
+            
+            // If insert_id returns 0, try alternative method
+            if (!$po_id && empty($insert_error['message'])) {
+                // Try to get the last inserted ID using a query
+                $last_po = $this->db->query("SELECT LAST_INSERT_ID() as last_id")->row();
+                if ($last_po && $last_po->last_id) {
+                    $po_id = $last_po->last_id;
+                    log_message('debug', 'Got PO ID using LAST_INSERT_ID(): ' . $po_id);
+                }
+            }
 
             log_message('debug', 'Insert result - PO ID: ' . $po_id);
             log_message('debug', 'Database error after insert: ' . json_encode($insert_error));
+            
+            // Additional debug for insert failure
+            if (!$po_id) {
+                $last_query = $this->db->last_query();
+                log_message('error', 'PO insert failed. Last query: ' . $last_query);
+                log_message('error', 'Database error: ' . json_encode($this->db->error()));
+                
+                // Check if it's a duplicate key issue
+                $db_error = $this->db->error();
+                if ($db_error['code'] == 1062) {
+                    log_message('error', 'Duplicate entry detected: ' . $db_error['message']);
+                }
+                
+                // Try to get more info about the table
+                $table_status = $this->db->query("SHOW TABLE STATUS LIKE 'purchase_orders'")->row();
+                log_message('error', 'Table AUTO_INCREMENT value: ' . ($table_status ? $table_status->Auto_increment : 'Unknown'));
+                log_message('error', 'Table status: ' . json_encode($table_status));
+                
+                // Check if we're in a transaction
+                log_message('error', 'Transaction status: ' . ($this->db->trans_status() ? 'TRUE' : 'FALSE'));
+                
+                // Try a simple insert to test if inserts work at all
+                $test_result = $this->db->query("SELECT 1 as test")->row();
+                log_message('error', 'Database connection test: ' . ($test_result ? 'OK' : 'FAILED'));
+            }
 
             if (!$po_id) {
                 $error_msg = 'Gagal membuat Purchase Order';
@@ -2199,7 +2351,9 @@ class Purchase_request extends CI_Controller
             $this->db->trans_complete();
 
             if ($this->db->trans_status() === FALSE) {
-                throw new Exception('Gagal menyimpan data ke database');
+                $trans_error = $this->db->error();
+                log_message('error', 'Transaction failed with error: ' . json_encode($trans_error));
+                throw new Exception('Gagal menyimpan data ke database: ' . ($trans_error['message'] ?: 'Unknown error'));
             }
             
             // Update PR status SETELAH transaction berhasil (di luar transaction)
@@ -2218,7 +2372,7 @@ class Purchase_request extends CI_Controller
                 'data' => array(
                     'po_id' => $po_id,
                     'po_number' => $po_number,
-                    'vendor_name' => $vendor->nama,
+                    'vendor_name' => $vendor->company_name,
                     'total_amount' => $grand_total
                 )
             );
@@ -2612,6 +2766,65 @@ class Purchase_request extends CI_Controller
         } catch (Exception $e) {
             log_message('error', 'Error sending SPK upload notification email: ' . $e->getMessage());
             return false;
+        }
+    }
+    
+    public function test_ajax_debug()
+    {
+        try {
+            echo "<h2>Test Ajax Response Debug</h2>";
+            
+            // Simulate DataTables POST data
+            $_POST = [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'search' => ['value' => ''],
+                'order' => [['column' => 0, 'dir' => 'asc']]
+            ];
+            
+            echo "<h3>Session Info:</h3>";
+            echo "<p>User ID: " . $this->session->userdata('user_id') . "</p>";
+            echo "<p>Role ID: " . $this->session->userdata('role_id') . "</p>";
+            
+            echo "<h3>1. Test Simple Query First</h3>";
+            $this->db->reset_query();
+            $this->db->select('*');
+            $this->db->from('pengajuan_pembelian_non_investasi');
+            $this->db->where('type !=', 'investasi');
+            $this->db->limit(5);
+            $query = $this->db->get();
+            $simple_data = $query->result();
+            echo "<p>✅ Simple query berhasil. Jumlah data: " . count($simple_data) . "</p>";
+            
+            echo "<h3>2. Test get_datatables()</h3>";
+            $data = $this->purchase_request->get_datatables();
+            echo "<p>✅ get_datatables() berhasil. Jumlah data: " . count($data) . "</p>";
+            
+            echo "<h3>3. Test count_all()</h3>";
+            $count_all = $this->purchase_request->count_all();
+            echo "<p>✅ count_all() berhasil. Total: " . $count_all . "</p>";
+            
+            echo "<h3>4. Test count_filtered()</h3>";
+            $count_filtered = $this->purchase_request->count_filtered();
+            echo "<p>✅ count_filtered() berhasil. Filtered: " . $count_filtered . "</p>";
+            
+            echo "<h3>5. Test Ajax Response Format</h3>";
+            $output = [
+                "draw" => $_POST['draw'],
+                "recordsTotal" => $count_all,
+                "recordsFiltered" => $count_filtered,
+                "data" => []
+            ];
+            echo "<p>✅ Ajax response format:</p>";
+            echo "<pre>" . json_encode($output, JSON_PRETTY_PRINT) . "</pre>";
+            
+        } catch (Exception $e) {
+            echo "<p style='color: red;'>❌ Error: " . $e->getMessage() . "</p>";
+            echo "<p>File: " . $e->getFile() . "</p>";
+            echo "<p>Line: " . $e->getLine() . "</p>";
+            echo "<p>Stack trace:</p>";
+            echo "<pre>" . $e->getTraceAsString() . "</pre>";
         }
     }
 }

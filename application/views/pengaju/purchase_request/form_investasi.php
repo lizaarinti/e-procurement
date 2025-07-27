@@ -521,7 +521,7 @@
                                             <div class="col-md-12">
                                                 <div class="form-group">
                                                     <label>No Order</label>
-                                                    <input type="text" name="no_order" class="form-control" placeholder="">
+                                                    <input type="text" name="no_order" id="no_order_keekonomian" class="form-control" placeholder="Auto-generated" readonly style="background-color: #f8f9fa; cursor: not-allowed;">
                                                 </div>
                                             </div>
                                             <div class="col-md-12">
@@ -544,7 +544,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="col-md-12">
+                                            <div class="col-md-12" style="display: none;">
                                                 <div class="form-group">
                                                     <label>Rekanan yang Disarankan</label>
                                                     <div id="vendor_list_investasi">
@@ -566,16 +566,14 @@
                                             <div class="col-md-6">
                                                 <div class="form-group">
                                                     <label>Pemohon (Nama / NIK)</label>
-                                                    <select name="pemohon_nama" id="pemohon_nama_investasi" class="form-control select2-pemohon-investasi" style="width: 100%;" required>
-                                                        <option value="">-- Pilih Pemohon --</option>
-                                                    </select>
+                                                    <input type="text" name="pemohon_nama" id="pemohon_nama_investasi" class="form-control" placeholder="Masukkan Nama / NIK Pemohon" required>
                                                 </div>
                                             </div>
 
                                             <div class="col-md-6">
                                                 <div class="form-group">
                                                     <label>Pemohon (Jabatan)</label>
-                                                    <input type="text" name="jabatan_pemohon" id="jabatan_pemohon_investasi" class="form-control" placeholder="Jabatan akan terisi otomatis" readonly style="background-color: #f8f9fa;">
+                                                    <input type="text" name="jabatan_pemohon" id="jabatan_pemohon_investasi" class="form-control" placeholder="Masukkan Jabatan Pemohon">
                                                 </div>
                                             </div>
 
@@ -583,16 +581,14 @@
                                             <div class="col-md-6">
                                                 <div class="form-group">
                                                     <label>Penyetuju (Nama / NIK)</label>
-                                                    <select name="penyetuju_nama" id="penyetuju_nama_investasi" class="form-control select2-penyetuju-investasi" style="width: 100%;" required>
-                                                        <option value="">-- Pilih Penyetuju --</option>
-                                                    </select>
+                                                    <input type="text" name="penyetuju_nama" id="penyetuju_nama_investasi" class="form-control" placeholder="Masukkan Nama / NIK Penyetuju" required>
                                                 </div>
                                             </div>
 
                                             <div class="col-md-6">
                                                 <div class="form-group">
                                                     <label>Penyetuju (Jabatan)</label>
-                                                    <input type="text" name="jabatan_penyetuju" id="jabatan_penyetuju_investasi" class="form-control" placeholder="Jabatan akan terisi otomatis" readonly style="background-color: #f8f9fa;">
+                                                    <input type="text" name="jabatan_penyetuju" id="jabatan_penyetuju_investasi" class="form-control" placeholder="Masukkan Jabatan Penyetuju">
                                                 </div>
                                             </div>
 
