@@ -58,8 +58,18 @@ class Purchase_request extends CI_Controller
     public function get_next_order_number()
     {
         header('Content-Type: application/json');
-        $order_number = $this->generate_order_number();
-        echo json_encode(['order_number' => $order_number]);
+        try {
+            $order_number = $this->generate_order_number();
+            echo json_encode([
+                'status' => true,
+                'order_number' => $order_number
+            ]);
+        } catch (Exception $e) {
+            echo json_encode([
+                'status' => false,
+                'message' => 'Failed to generate order number: ' . $e->getMessage()
+            ]);
+        }
     }
 
     public function ajax_list()
@@ -553,7 +563,28 @@ class Purchase_request extends CI_Controller
             'memo'                                 => $file_name ?? '',
             'type'                                 => 'non_investasi',
             'id_pengajuan_pembelian_investasi'     => decrypt_url($post['id_pengajuan_pembelian_investasi_keekonomian'] ?? ''), // Add connection to investasi
+            'created_by'                           => (string) $this->session->userdata('user_id'), // Add created_by field
         ];
+        
+        // Validate session before insert
+        $session_user_id = $this->session->userdata('user_id');
+        $session_role_id = $this->session->userdata('role_id');
+        
+        // Debug log for created_by
+        log_message('debug', 'INSERT DEBUG - user_id from session: ' . ($session_user_id ?: 'EMPTY'));
+        log_message('debug', 'INSERT DEBUG - role_id from session: ' . ($session_role_id ?: 'EMPTY'));
+        log_message('debug', 'INSERT DEBUG - created_by value: ' . ($session_user_id ?: 'EMPTY'));
+        log_message('debug', 'INSERT DEBUG - pemohon field: ' . ($post['pemohon_nama'] ?? 'EMPTY'));
+        
+        // Jika session user_id kosong, return error
+        if (empty($session_user_id)) {
+            echo json_encode([
+                'status' => false,
+                'message' => 'Session expired. Please login again.',
+                'debug' => 'user_id from session is empty'
+            ]);
+            return;
+        }
 
         // Add procurement type specific fields based on jenis_pengadaan
         $jenis_pengadaan = $post['jenis_pengadaan'] ?? '';
@@ -575,7 +606,16 @@ class Purchase_request extends CI_Controller
             $data['justifikasi_kebutuhan_konstruksi'] = $post['justifikasi_kebutuhan_konstruksi'] ?? '';
             $data['dokumen_tor_konstruksi'] = $uploaded_files['dokumen_tor_konstruksi'] ?? '';
         }
+        // Debug: Log data sebelum insert
+        log_message('debug', 'INSERT DEBUG - Data to insert: ' . json_encode($data));
+        
         $insert_header = $this->purchase_request->insert($data);
+        
+        // Debug: Check database error after insert
+        $db_error = $this->db->error();
+        if (!empty($db_error['code'])) {
+            log_message('error', 'INSERT ERROR - Database error: ' . json_encode($db_error));
+        }
 
         // DEBUG: apakah insert header berhasil?
         if (! $insert_header) {
@@ -2726,6 +2766,65 @@ class Purchase_request extends CI_Controller
         } catch (Exception $e) {
             log_message('error', 'Error sending SPK upload notification email: ' . $e->getMessage());
             return false;
+        }
+    }
+    
+    public function test_ajax_debug()
+    {
+        try {
+            echo "<h2>Test Ajax Response Debug</h2>";
+            
+            // Simulate DataTables POST data
+            $_POST = [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+                'search' => ['value' => ''],
+                'order' => [['column' => 0, 'dir' => 'asc']]
+            ];
+            
+            echo "<h3>Session Info:</h3>";
+            echo "<p>User ID: " . $this->session->userdata('user_id') . "</p>";
+            echo "<p>Role ID: " . $this->session->userdata('role_id') . "</p>";
+            
+            echo "<h3>1. Test Simple Query First</h3>";
+            $this->db->reset_query();
+            $this->db->select('*');
+            $this->db->from('pengajuan_pembelian_non_investasi');
+            $this->db->where('type !=', 'investasi');
+            $this->db->limit(5);
+            $query = $this->db->get();
+            $simple_data = $query->result();
+            echo "<p>✅ Simple query berhasil. Jumlah data: " . count($simple_data) . "</p>";
+            
+            echo "<h3>2. Test get_datatables()</h3>";
+            $data = $this->purchase_request->get_datatables();
+            echo "<p>✅ get_datatables() berhasil. Jumlah data: " . count($data) . "</p>";
+            
+            echo "<h3>3. Test count_all()</h3>";
+            $count_all = $this->purchase_request->count_all();
+            echo "<p>✅ count_all() berhasil. Total: " . $count_all . "</p>";
+            
+            echo "<h3>4. Test count_filtered()</h3>";
+            $count_filtered = $this->purchase_request->count_filtered();
+            echo "<p>✅ count_filtered() berhasil. Filtered: " . $count_filtered . "</p>";
+            
+            echo "<h3>5. Test Ajax Response Format</h3>";
+            $output = [
+                "draw" => $_POST['draw'],
+                "recordsTotal" => $count_all,
+                "recordsFiltered" => $count_filtered,
+                "data" => []
+            ];
+            echo "<p>✅ Ajax response format:</p>";
+            echo "<pre>" . json_encode($output, JSON_PRETTY_PRINT) . "</pre>";
+            
+        } catch (Exception $e) {
+            echo "<p style='color: red;'>❌ Error: " . $e->getMessage() . "</p>";
+            echo "<p>File: " . $e->getFile() . "</p>";
+            echo "<p>Line: " . $e->getLine() . "</p>";
+            echo "<p>Stack trace:</p>";
+            echo "<pre>" . $e->getTraceAsString() . "</pre>";
         }
     }
 }

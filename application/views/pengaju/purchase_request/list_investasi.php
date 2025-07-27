@@ -541,8 +541,11 @@
         // Remove existing event handlers to prevent multiple bindings
         $('#modal_form_keekonomian').off('shown.bs.modal.keekonomian');
 
-        // Inisialisasi DataTable setelah modal terbuka
+        // Inisialisasi DataTable dan load order number setelah modal terbuka
         $('#modal_form_keekonomian').on('shown.bs.modal.keekonomian', function() {
+            console.log('Modal keekonomian fully shown, loading order number...');
+            // Load next order number when modal is fully shown
+            loadNextOrderNumberKeekonomian();
             // Destroy table again to ensure fresh data
             if ($.fn.DataTable.isDataTable('#list_pr_investasi')) {
                 $('#list_pr_investasi').DataTable().destroy();
@@ -571,6 +574,30 @@
             });
 
             console.log('DataTable modal keekonomian diinisialisasi untuk ID: ' + id_encrypted);
+        });
+    }
+
+    // Function to load next order number for keekonomian
+    function loadNextOrderNumberKeekonomian() {
+        console.log('Loading next order number for keekonomian...');
+        $.ajax({
+            url: '<?= site_url('Purchase_request/get_next_order_number') ?>',
+            type: 'GET',
+            dataType: 'json',
+            success: function(response) {
+                console.log('Order number response:', response);
+                if (response.status) {
+                    $('#no_order_keekonomian').val(response.order_number);
+                    console.log('Order number set to:', response.order_number);
+                } else {
+                    console.log('Failed to get order number:', response.message);
+                    $('#no_order_keekonomian').val('ORD-ERROR');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.log('AJAX error loading order number:', error);
+                $('#no_order_keekonomian').val('ORD-ERROR');
+            }
         });
     }
 
@@ -662,6 +689,14 @@
         
         // Reset validation state dan cleanup
         $('#form_keekonomian')[0].reset();
+        
+        // Reset form investasi PR tapi preserve no_order_keekonomian value
+        var preserveOrderNumber = $('#no_order_keekonomian').val();
+        $('#form_investasi_pr')[0].reset();
+        if (preserveOrderNumber && preserveOrderNumber !== 'Auto-generated') {
+            $('#no_order_keekonomian').val(preserveOrderNumber);
+        }
+        
         $('#form_keekonomian .form-control').removeClass('is-valid is-invalid');
         $('#submit_keekonomian_status').prop('disabled', true);
         $('.custom-file-label').text('Choose file...');

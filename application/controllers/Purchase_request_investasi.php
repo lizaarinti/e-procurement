@@ -494,6 +494,7 @@ class Purchase_request_investasi extends CI_Controller
             'pr_number'                        => $pr_number, // Use auto-generated PR number
             'jenis_pengadaan'                  => $post['jenis_pengadaan'] ?? '',
             'status'                           => 'diproses',
+            'created_by'                       => (string) $this->session->userdata('user_id'), // Add created_by field
             
             // Add procurement type specific fields (only for consulting and construction)
             'nama_pekerjaan_konsultasi'        => $post['nama_pekerjaan_konsultasi'] ?? '',

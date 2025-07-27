@@ -59,61 +59,47 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
 
     private function _get_datatables_query()
     {
-        // Penting: Pastikan kolom 'status' terpilih.
-        // Kode Anda sebelumnya sudah menggunakan SELECT *, yang seharusnya sudah mencakup kolom 'status'.
-        // Untuk kejelasan, kita bisa menggunakan SELECT explisit pada nama tabel.
-        // Misalnya, $this->db->select($this->table . '.*');
-
-        // Logika filtering berdasarkan role_id Anda:
-        if ($this->session->userdata('role_id') == 1) {
-            $this->db->select($this->table . '.*'); // Pilih semua kolom dari tabel utama
-            $this->db->from($this->table);
-            $this->db->where('type !=', 'investasi');
-        } else if ($this->session->userdata('role_id') == 2) {
-            $this->db->select($this->table . '.*');
-            $this->db->from($this->table);
-            $this->db->where('type !=', 'investasi');
-        } else if ($this->session->userdata('role_id') == 3) { // Approver
-            $this->db->select($this->table . '.*');
-            $this->db->from($this->table);
-            $this->db->where('type !=', 'investasi');
-                                                                   // Opsional: Jika approver hanya boleh melihat status tertentu di tabel utama mereka
-                                                                   // $this->db->where_in($this->table . '.status', ['diproses', 'direview']);
-        } else if ($this->session->userdata('role_id') == 4) { // Pengaju
-                                                                   // Query untuk role_id 4 (pengaju) dari kode Anda:
-                                                                   // Perlu diperhatikan: JOIN ke tabel itu sendiri (pengajuan_pembelian_non_investasi)
-                                                                   // biasanya tidak diperlukan kecuali ada alasan spesifik.
-                                                                   // Jika tujuannya adalah memfilter berdasarkan data pengguna yang login,
-                                                                   // biasanya cukup dengan WHERE clause.
-
-            // $this->db->select($this->table . '.*, unit_usaha.nama_unit_usaha'); // Contoh jika ada kolom nama_unit_usaha
-            $this->db->from($this->table);
-            $this->db->where('type !=', 'investasi');
-            // Contoh filter berdasarkan ID user pembuat, jika ada kolomnya
-            // $this->db->where($this->table . '.created_by_user_id', $this->session->userdata('user_id'));
-
-            // Menggunakan filter unit dari Applikasi helper Anda
-            // Pastikan field ini ada di tabel $this->table
-            // $this->db->where($this->table . '.id_unit_level', $this->App->aplikasi()['id_unit_level']);
-            // $this->db->where($this->table . '.id_unit_bisnis', $this->App->aplikasi()['id_unit_bisnis']);
-            // ... tambahkan filter unit lainnya jika ada dan relevan
-
-            // Join ke unit_usaha jika memang diperlukan untuk filtering atau display
-            // Pastikan foreign key dan primary key untuk join sudah benar
-            // $this->db->join('unit_usaha', 'unit_usaha.id_unit_usaha = ' . $this->table . '.id_unit_usaha', 'left');
-
-            // Hapus join ke tabel itu sendiri jika tidak diperlukan:
-            // $this->db->join('pengajuan_pembelian_non_investasi', 'pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi = pengajuan_pembelian_non_investasi.id_pengajuan_pembelian_non_investasi', 'left');
-        } else {
-            // Default jika role tidak terdefinisi
-            $this->db->select($this->table . '.*');
-            $this->db->from($this->table);
-            $this->db->where('type !=', 'investasi');
+        // Reset query builder to prevent conflicts
+        $this->db->reset_query();
+        
+        // Start building the base query
+        $this->db->select($this->table . '.*');
+        $this->db->from($this->table);
+        $this->db->where('type !=', 'investasi');
+        
+        // Apply role-specific filters
+        $role_id = $this->session->userdata('role_id');
+        
+        if ($role_id == 3) { // Pengaju
+            // Filter berdasarkan user yang membuat pengajuan
+            $user_id = $this->session->userdata('user_id');
+            $app_data = $this->App->aplikasi();
+            $user_name = $app_data['nama']; // Nama dari App->aplikasi()
+            
+            if (!empty($user_id)) {
+                // Filter berdasarkan created_by atau pemohon untuk data lama
+                $where_clause = "(";
+                $where_clause .= $this->table . ".created_by = '" . $this->db->escape_str($user_id) . "'";
+                
+                // Fallback untuk data lama yang memiliki created_by = 0, NULL, atau empty
+                if (!empty($user_name)) {
+                    $where_clause .= " OR (";
+                    $where_clause .= "(" . $this->table . ".created_by IS NULL OR " . $this->table . ".created_by = '' OR " . $this->table . ".created_by = '0')";
+                    $where_clause .= " AND " . $this->table . ".pemohon = '" . $this->db->escape_str($user_name) . "'";
+                    $where_clause .= ")";
+                }
+                $where_clause .= ")";
+                
+                $this->db->where($where_clause);
+            } else {
+                // Jika user_id kosong, tampilkan data kosong
+                $this->db->where('1=0');
+            }
         }
 
         $i = 0;
         foreach ($this->column_search as $item) {
-            if ($_POST['search']['value']) {
+            if (isset($_POST['search']['value']) && !empty($_POST['search']['value'])) {
                 if ($i === 0) {
                     $this->db->group_start();
                     $this->db->like($item, $_POST['search']['value']);
@@ -127,10 +113,10 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
             $i++;
         }
 
-        if (isset($_POST['order'])) {
+        if (isset($_POST['order']) && isset($_POST['order'][0]['column'])) {
             // Pastikan index kolom pada $_POST['order']['0']['column'] valid
-            if (isset($this->column_order[$_POST['order']['0']['column']])) {
-                $this->db->order_by($this->column_order[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
+            if (isset($this->column_order[$_POST['order'][0]['column']])) {
+                $this->db->order_by($this->column_order[$_POST['order'][0]['column']], $_POST['order'][0]['dir']);
             }
         } else if (isset($this->order)) {
             $order = $this->order;
@@ -140,10 +126,85 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
 
     public function get_datatables()
     {
-        $this->_get_datatables_query();
-        if ($_POST['length'] != -1) {
-            $this->db->limit($_POST['length'], $_POST['start']);
+        $this->db->reset_query();
+        $this->db->select($this->table . '.*');
+        $this->db->from($this->table);
+        $this->db->where('type !=', 'investasi');
+        
+        // Apply role-based filtering - HANYA untuk role_id = 3 (Pengaju)
+        $role_id = $this->session->userdata('role_id');
+        if ($role_id == 3) { // HANYA Pengaju yang difilter berdasarkan user
+            $user_id = $this->session->userdata('user_id');
+            
+            if (!empty($user_id)) {
+                // Create a separate database instance to get user name without interfering with main query
+                $db2 = $this->load->database('', TRUE);
+                $user_query = $db2->get_where('user', ['user_id' => $user_id]);
+                $user_name = null;
+                if ($user_query->num_rows() > 0) {
+                    $user_data = $user_query->row();
+                    $user_name = isset($user_data->nama) ? $user_data->nama : (isset($user_data->name) ? $user_data->name : null);
+                    
+                    // Debug log untuk melihat nama user dari database vs session
+                    log_message('debug', 'FILTER DEBUG - user_id: ' . $user_id);
+                    log_message('debug', 'FILTER DEBUG - nama from db: ' . $user_name);
+                }
+                $db2->close();
+                
+                // Apply filter: prioritize created_by, fallback to pemohon
+                $this->db->group_start();
+                
+                // Filter berdasarkan created_by yang valid
+                $this->db->where($this->table . '.created_by', $user_id);
+                
+                // ATAU data lama dengan created_by kosong/0 DAN pemohon yang sesuai
+                if (!empty($user_name)) {
+                    $this->db->or_group_start();
+                    $this->db->where('(' . $this->table . '.created_by IS NULL OR ' . $this->table . '.created_by = "" OR ' . $this->table . '.created_by = "0")');
+                    $this->db->where($this->table . '.pemohon', $user_name);
+                    $this->db->group_end();
+                }
+                
+                $this->db->group_end();
+            } else {
+                $this->db->where('1=0'); // No user_id, show nothing
+            }
         }
+        // Role selain 3 (Admin, CPI, VP, Direktur) dapat melihat SEMUA data tanpa filter tambahan
+        
+        // Apply search filter
+        if (isset($_POST['search']['value']) && !empty($_POST['search']['value'])) {
+            $search_value = $_POST['search']['value'];
+            $this->db->group_start();
+            $first = true;
+            foreach ($this->column_search as $item) {
+                if ($first) {
+                    $this->db->like($item, $search_value);
+                    $first = false;
+                } else {
+                    $this->db->or_like($item, $search_value);
+                }
+            }
+            $this->db->group_end();
+        }
+        
+        // Apply ordering
+        if (isset($_POST['order']) && isset($_POST['order'][0]['column'])) {
+            if (isset($this->column_order[$_POST['order'][0]['column']])) {
+                $this->db->order_by($this->column_order[$_POST['order'][0]['column']], $_POST['order'][0]['dir']);
+            }
+        } else if (isset($this->order)) {
+            $order = $this->order;
+            $this->db->order_by(key($order), $order[key($order)]);
+        }
+        
+        // Apply limit
+        if (isset($_POST['length']) && $_POST['length'] != -1) {
+            $start = isset($_POST['start']) ? (int)$_POST['start'] : 0;
+            $length = (int)$_POST['length'];
+            $this->db->limit($length, $start);
+        }
+        
         $query = $this->db->get();
         return $query->result();
     }
@@ -157,35 +218,115 @@ class M_pengajuan_pembelian_non_investasi extends CI_Model
 
     public function count_filtered()
     {
-        $this->_get_datatables_query();
-        $query = $this->db->get();
-        return $query->num_rows();
+        $this->db->reset_query();
+        $this->db->from($this->table);
+        $this->db->where('type !=', 'investasi');
+        
+        // Apply role-based filtering - HANYA untuk role_id = 3 (Pengaju)
+        $role_id = $this->session->userdata('role_id');
+        if ($role_id == 3) { // HANYA Pengaju yang difilter berdasarkan user
+            $user_id = $this->session->userdata('user_id');
+            
+            if (!empty($user_id)) {
+                // Create a separate database instance to get user name
+                $db2 = $this->load->database('', TRUE);
+                $user_query = $db2->get_where('user', ['user_id' => $user_id]);
+                $user_name = null;
+                if ($user_query->num_rows() > 0) {
+                    $user_data = $user_query->row();
+                    $user_name = isset($user_data->nama) ? $user_data->nama : (isset($user_data->name) ? $user_data->name : null);
+                }
+                $db2->close();
+                
+                // Apply filter
+                $where_parts = [];
+                
+                // If user_id is valid (not '0'), look for exact match
+                if ($user_id !== '0' && $user_id !== 0) {
+                    $where_parts[] = $this->table . ".created_by = '" . $this->db->escape_str($user_id) . "'";
+                }
+                
+                // Always include fallback for data with NULL/empty/0 created_by AND matching pemohon
+                if (!empty($user_name)) {
+                    $where_parts[] = "((" . $this->table . ".created_by IS NULL OR " . $this->table . ".created_by = '' OR " . $this->table . ".created_by = '0') AND " . $this->table . ".pemohon = '" . $this->db->escape_str($user_name) . "')";
+                }
+                
+                if (!empty($where_parts)) {
+                    $this->db->where('(' . implode(' OR ', $where_parts) . ')');
+                } else {
+                    $this->db->where('1=0');
+                }
+            } else {
+                $this->db->where('1=0');
+            }
+        }
+        // Role selain 3 (Admin, CPI, VP, Direktur) dapat melihat SEMUA data tanpa filter tambahan
+        
+        // Apply search filter if exists
+        if (isset($_POST['search']['value']) && !empty($_POST['search']['value'])) {
+            $search_value = $_POST['search']['value'];
+            $this->db->group_start();
+            $first = true;
+            foreach ($this->column_search as $item) {
+                if ($first) {
+                    $this->db->like($item, $search_value);
+                    $first = false;
+                } else {
+                    $this->db->or_like($item, $search_value);
+                }
+            }
+            $this->db->group_end();
+        }
+        
+        return $this->db->count_all_results();
     }
 
     public function count_all()
     {
-        // Untuk count_all, Anda mungkin ingin menghitung semua baris di tabel
-        // tanpa filter pencarian, tetapi mungkin dengan filter role dasar.
-        // Cara sederhana:
-        // $this->db->from($this->table);
-        // return $this->db->count_all_results();
-
-        // Atau, jika ingin konsisten dengan filter dasar dari _get_datatables_query (tanpa search/order/limit)
-        // Buat query dasar berdasarkan role:
-        if ($this->session->userdata('role_id') == 1) {
-            $this->db->from($this->table);
-        } else if ($this->session->userdata('role_id') == 2) {
-            $this->db->from($this->table);
-        } else if ($this->session->userdata('role_id') == 3) {
-            $this->db->from($this->table);
-            // $this->db->where_in($this->table . '.status', ['diproses', 'direview']); // Jika perlu
-        } else if ($this->session->userdata('role_id') == 4) {
-            $this->db->from($this->table);
-            // $this->db->where($this->table . '.id_unit_level', $this->App->aplikasi()['id_unit_level']);
-            // ... filter unit lainnya
-        } else {
-            $this->db->from($this->table);
+        $this->db->reset_query();
+        $this->db->from($this->table);
+        $this->db->where('type !=', 'investasi');
+        
+        // Apply role-based filtering - HANYA untuk role_id = 3 (Pengaju)
+        $role_id = $this->session->userdata('role_id');
+        if ($role_id == 3) { // HANYA Pengaju yang difilter berdasarkan user
+            $user_id = $this->session->userdata('user_id');
+            
+            if (!empty($user_id)) {
+                // Create a separate database instance to get user name
+                $db2 = $this->load->database('', TRUE);
+                $user_query = $db2->get_where('user', ['user_id' => $user_id]);
+                $user_name = null;
+                if ($user_query->num_rows() > 0) {
+                    $user_data = $user_query->row();
+                    $user_name = isset($user_data->nama) ? $user_data->nama : (isset($user_data->name) ? $user_data->name : null);
+                }
+                $db2->close();
+                
+                // Apply filter
+                $where_parts = [];
+                
+                // If user_id is valid (not '0'), look for exact match
+                if ($user_id !== '0' && $user_id !== 0) {
+                    $where_parts[] = $this->table . ".created_by = '" . $this->db->escape_str($user_id) . "'";
+                }
+                
+                // Always include fallback for data with NULL/empty/0 created_by AND matching pemohon
+                if (!empty($user_name)) {
+                    $where_parts[] = "((" . $this->table . ".created_by IS NULL OR " . $this->table . ".created_by = '' OR " . $this->table . ".created_by = '0') AND " . $this->table . ".pemohon = '" . $this->db->escape_str($user_name) . "')";
+                }
+                
+                if (!empty($where_parts)) {
+                    $this->db->where('(' . implode(' OR ', $where_parts) . ')');
+                } else {
+                    $this->db->where('1=0');
+                }
+            } else {
+                $this->db->where('1=0');
+            }
         }
+        // Role selain 3 (Admin, CPI, VP, Direktur) dapat melihat SEMUA data tanpa filter tambahan
+        
         return $this->db->count_all_results();
     }
 

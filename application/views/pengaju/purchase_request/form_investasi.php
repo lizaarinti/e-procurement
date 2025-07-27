@@ -521,7 +521,7 @@
                                             <div class="col-md-12">
                                                 <div class="form-group">
                                                     <label>No Order</label>
-                                                    <input type="text" name="no_order" class="form-control" placeholder="">
+                                                    <input type="text" name="no_order" id="no_order_keekonomian" class="form-control" placeholder="Auto-generated" readonly style="background-color: #f8f9fa; cursor: not-allowed;">
                                                 </div>
                                             </div>
                                             <div class="col-md-12">
@@ -544,7 +544,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="col-md-12">
+                                            <div class="col-md-12" style="display: none;">
                                                 <div class="form-group">
                                                     <label>Rekanan yang Disarankan</label>
                                                     <div id="vendor_list_investasi">

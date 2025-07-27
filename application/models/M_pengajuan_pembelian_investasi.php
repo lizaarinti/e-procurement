@@ -71,13 +71,55 @@ class M_pengajuan_pembelian_investasi extends CI_Model
 
     private function _get_datatables_query()
     {
+        // Reset query builder to prevent conflicts
+        $this->db->reset_query();
+        
         $role = $this->App->aplikasi()['role'];
+        $role_id = $this->session->userdata('role_id');
+        
         if ($role == 'Admin') {
             $this->db->select($this->table . '.*');
             $this->db->from($this->table);
         } else if ($role == 'Pengaju') {
             $this->db->select($this->table . '.*');
             $this->db->from($this->table);
+            
+            // Apply user-based filtering HANYA untuk role Pengaju (role_id = 3)
+            if ($role_id == 3) {
+                $user_id = $this->session->userdata('user_id');
+                
+                if (!empty($user_id)) {
+                    // Create a separate database instance to get user name
+                    $db2 = $this->load->database('', TRUE);
+                    $user_query = $db2->get_where('user', ['user_id' => $user_id]);
+                    $user_name = null;
+                    if ($user_query->num_rows() > 0) {
+                        $user_data = $user_query->row();
+                        $user_name = isset($user_data->nama) ? $user_data->nama : (isset($user_data->name) ? $user_data->name : null);
+                    }
+                    $db2->close();
+                    
+                    // Apply filter: prioritize created_by, fallback to perusahaan (for investasi)
+                    $this->db->group_start();
+                    
+                    // Filter berdasarkan created_by yang valid
+                    $this->db->where($this->table . '.created_by', $user_id);
+                    
+                    // ATAU data lama dengan created_by kosong/0 DAN perusahaan yang sesuai
+                    if (!empty($user_name)) {
+                        $this->db->or_group_start();
+                        $this->db->where('(' . $this->table . '.created_by IS NULL OR ' . $this->table . '.created_by = "" OR ' . $this->table . '.created_by = "0")');
+                        $this->db->where($this->table . '.perusahaan', $user_name);
+                        $this->db->group_end();
+                    }
+                    
+                    $this->db->group_end();
+                } else {
+                    $this->db->where('1=0'); // No user_id, show nothing
+                }
+            }
+            // Role selain 3 (Admin, CPI, VP, Direktur) dapat melihat SEMUA data tanpa filter tambahan
+            
         } else if (in_array($role, ['CPI', 'Direktur', 'VP'])) {
             $this->db->select($this->table . '.*,
                 keekonomian.id_keekonomian,
@@ -152,8 +194,10 @@ class M_pengajuan_pembelian_investasi extends CI_Model
     public function get_datatables()
     {
         $this->_get_datatables_query();
-        if ($_POST['length'] != -1) {
-            $this->db->limit($_POST['length'], $_POST['start']);
+        if (isset($_POST['length']) && $_POST['length'] != -1) {
+            $start = isset($_POST['start']) ? (int)$_POST['start'] : 0;
+            $length = (int)$_POST['length'];
+            $this->db->limit($length, $start);
         }
         $query = $this->db->get();
         return $query->result();
@@ -162,39 +206,51 @@ class M_pengajuan_pembelian_investasi extends CI_Model
     public function count_filtered()
     {
         $this->_get_datatables_query();
-        $query = $this->db->get();
-        return $query->num_rows();
+        return $this->db->count_all_results();
     }
 
     public function count_all()
     {
-        // Untuk count_all, Anda mungkin ingin menghitung semua baris di tabel
-        // tanpa filter pencarian, tetapi mungkin dengan filter role dasar.
-        // Cara sederhana:
-        // $this->db->from($this->table);
-        // return $this->db->count_all_results();
-
-        // Atau, jika ingin konsisten dengan filter dasar dari _get_datatables_query (tanpa search/order/limit)
-        // Buat query dasar berdasarkan role:
-        // if ($this->session->userdata('role_id') == 1) {
-        //     $this->db->from($this->table);
-        // } else if ($this->session->userdata('role_id') == 2) {
-        //     $this->db->from($this->table);
-        // } else if ($this->session->userdata('role_id') == 3) {
-        //     $this->db->from($this->table);
-        //     // $this->db->where_in($this->table . '.perusahaan', ['diproses', 'direview']); // Jika perlu
-        // } else if ($this->session->userdata('role_id') == 4) {
-        //     $this->db->from($this->table);
-        //     // $this->db->where($this->table . '.id_unit_level', $this->App->aplikasi()['id_unit_level']);
-        //     // ... filter unit lainnya
-        // } else {
-        //     $this->db->from($this->table);
-        // }
-        // return $this->db->count_all_results();
+        $this->db->reset_query();
+        
         $role = $this->App->aplikasi()['role'];
+        $role_id = $this->session->userdata('role_id');
 
         if (in_array($role, ['Admin', 'Pengaju', 'CPI', 'Vendor'])) {
             $this->db->from($this->table);
+            
+            // Apply user-based filtering HANYA untuk role Pengaju (role_id = 3)
+            if ($role == 'Pengaju' && $role_id == 3) {
+                $user_id = $this->session->userdata('user_id');
+                
+                if (!empty($user_id)) {
+                    // Create a separate database instance to get user name
+                    $db2 = $this->load->database('', TRUE);
+                    $user_query = $db2->get_where('user', ['user_id' => $user_id]);
+                    $user_name = null;
+                    if ($user_query->num_rows() > 0) {
+                        $user_data = $user_query->row();
+                        $user_name = isset($user_data->nama) ? $user_data->nama : (isset($user_data->name) ? $user_data->name : null);
+                    }
+                    $db2->close();
+                    
+                    // Apply filter: prioritize created_by, fallback to perusahaan
+                    $this->db->group_start();
+                    $this->db->where($this->table . '.created_by', $user_id);
+                    
+                    if (!empty($user_name)) {
+                        $this->db->or_group_start();
+                        $this->db->where('(' . $this->table . '.created_by IS NULL OR ' . $this->table . '.created_by = "" OR ' . $this->table . '.created_by = "0")');
+                        $this->db->where($this->table . '.perusahaan', $user_name);
+                        $this->db->group_end();
+                    }
+                    
+                    $this->db->group_end();
+                } else {
+                    $this->db->where('1=0');
+                }
+            }
+            
         } else if (in_array($role, ['Direktur', 'VP'])) {
             $this->db->from($this->table);
             $this->db->join('keekonomian', 'keekonomian.id_pengajuan_pembelian_investasi = ' . $this->table . '.id_pengajuan_pembelian_investasi', 'left');

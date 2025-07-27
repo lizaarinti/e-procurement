@@ -99,14 +99,15 @@ class Dashboard extends CI_Controller
      */
     private function _get_pengaju_data()
     {
-        $id_pegawai = $this->session->userdata('id_pegawai');
+        $user_id = $this->session->userdata('user_id');
 
         return array(
-            'my_total_pengajuan' => $this->_safe_count_my_pengajuan($id_pegawai),
-            'my_pending_pengajuan' => $this->_safe_count_my_pending_pengajuan($id_pegawai),
-            'my_approved_pengajuan' => $this->_safe_count_my_approved_pengajuan($id_pegawai),
-            'my_recent_pengajuan' => $this->_safe_get_my_recent_pengajuan($id_pegawai),
-            'my_pending_approvals' => $this->_safe_get_my_pending_approvals($id_pegawai)
+            'my_total_pengajuan' => $this->_safe_count_my_pengajuan($user_id),
+            'my_pending_pengajuan' => $this->_safe_count_my_pending_pengajuan($user_id),
+            'my_approved_pengajuan' => $this->_safe_count_my_approved_pengajuan($user_id),
+            'available_tenders' => $this->_safe_count_available_tenders(),
+            'my_recent_pengajuan' => $this->_safe_get_my_recent_pengajuan($user_id),
+            'my_pending_approvals' => $this->_safe_get_my_pending_approvals($user_id)
         );
     }
 
@@ -379,88 +380,307 @@ class Dashboard extends CI_Controller
     }
 
     // Methods untuk data pengaju
-    private function _safe_count_my_pengajuan($id_pegawai)
+    private function _safe_count_my_pengajuan($user_id)
     {
         try {
-            if (!$this->db->table_exists('pengajuan_pembelian_non_investasi') || empty($id_pegawai)) {
+            if (!$this->db->table_exists('pengajuan_pembelian_non_investasi') || empty($user_id)) {
                 return 0;
             }
 
-            // GANTI id_pegawai dengan kolom yang ada di tabel
-            // Berdasarkan search results, kemungkinan kolom yang ada:
-            // - requisitioner (yang membuat permintaan)
-            // - pemohon (nama pemohon)
-            // - atau kolom lain yang relate ke pegawai
-
-            // OPTION 1: Gunakan requisitioner jika itu yang menyimpan ID pegawai
-            $this->db->where('requisitioner', $id_pegawai);
-            return $this->db->count_all_results('pengajuan_pembelian_non_investasi');
+            // Use same logic as in model filter
+            $this->db->reset_query();
+            $this->db->from('pengajuan_pembelian_non_investasi');
+            $this->db->where('type !=', 'investasi');
+            
+            // Get user name for fallback
+            $db2 = $this->load->database('', TRUE);
+            $user_query = $db2->get_where('user', ['user_id' => $user_id]);
+            $user_name = null;
+            if ($user_query->num_rows() > 0) {
+                $user_data = $user_query->row();
+                $user_name = isset($user_data->nama) ? $user_data->nama : (isset($user_data->name) ? $user_data->name : null);
+            }
+            $db2->close();
+            
+            // Apply filter: prioritize created_by, fallback to pemohon
+            $this->db->group_start();
+            $this->db->where('created_by', $user_id);
+            
+            if (!empty($user_name)) {
+                $this->db->or_group_start();
+                $this->db->where('(created_by IS NULL OR created_by = "" OR created_by = "0")');
+                $this->db->where('pemohon', $user_name);
+                $this->db->group_end();
+            }
+            
+            $this->db->group_end();
+            
+            $count_non_investasi = $this->db->count_all_results();
+            
+            // Also count investasi data
+            $count_investasi = $this->_safe_count_my_pengajuan_investasi($user_id);
+            
+            return $count_non_investasi + $count_investasi;
         } catch (Exception $e) {
             log_message('error', 'Error counting my total pengajuan: ' . $e->getMessage());
             return 0;
         }
     }
-
-    private function _safe_count_my_pending_pengajuan($id_pegawai)
+    
+    private function _safe_count_my_pengajuan_investasi($user_id)
     {
         try {
-            if (!$this->db->table_exists('pengajuan_pembelian_non_investasi') || empty($id_pegawai)) {
+            if (!$this->db->table_exists('pengajuan_pembelian_investasi') || empty($user_id)) {
                 return 0;
             }
 
-            $this->db->where('requisitioner', $id_pegawai); // GANTI dari id_pegawai
-            $this->db->where('status', 'pending');
-            return $this->db->count_all_results('pengajuan_pembelian_non_investasi');
+            // Use same logic as in model filter for investasi
+            $this->db->reset_query();
+            $this->db->from('pengajuan_pembelian_investasi');
+            
+            // Get user name for fallback
+            $db2 = $this->load->database('', TRUE);
+            $user_query = $db2->get_where('user', ['user_id' => $user_id]);
+            $user_name = null;
+            if ($user_query->num_rows() > 0) {
+                $user_data = $user_query->row();
+                $user_name = isset($user_data->nama) ? $user_data->nama : (isset($user_data->name) ? $user_data->name : null);
+            }
+            $db2->close();
+            
+            // Apply filter: prioritize created_by, fallback to perusahaan (for investasi)
+            $this->db->group_start();
+            $this->db->where('created_by', $user_id);
+            
+            if (!empty($user_name)) {
+                $this->db->or_group_start();
+                $this->db->where('(created_by IS NULL OR created_by = "" OR created_by = "0")');
+                $this->db->where('perusahaan', $user_name);
+                $this->db->group_end();
+            }
+            
+            $this->db->group_end();
+            
+            return $this->db->count_all_results();
+        } catch (Exception $e) {
+            log_message('error', 'Error counting my investasi pengajuan: ' . $e->getMessage());
+            return 0;
+        }
+    }
+
+    private function _safe_count_my_pending_pengajuan($user_id)
+    {
+        try {
+            if (!$this->db->table_exists('pengajuan_pembelian_non_investasi') || empty($user_id)) {
+                return 0;
+            }
+
+            $this->db->reset_query();
+            $this->db->from('pengajuan_pembelian_non_investasi');
+            $this->db->where('type !=', 'investasi');
+            $this->db->where_in('status', ['diproses', 'pending', 'direview']);
+            
+            // Get user name for fallback
+            $db2 = $this->load->database('', TRUE);
+            $user_query = $db2->get_where('user', ['user_id' => $user_id]);
+            $user_name = null;
+            if ($user_query->num_rows() > 0) {
+                $user_data = $user_query->row();
+                $user_name = isset($user_data->nama) ? $user_data->nama : (isset($user_data->name) ? $user_data->name : null);
+            }
+            $db2->close();
+            
+            // Apply filter: prioritize created_by, fallback to pemohon
+            $this->db->group_start();
+            $this->db->where('created_by', $user_id);
+            
+            if (!empty($user_name)) {
+                $this->db->or_group_start();
+                $this->db->where('(created_by IS NULL OR created_by = "" OR created_by = "0")');
+                $this->db->where('pemohon', $user_name);
+                $this->db->group_end();
+            }
+            
+            $this->db->group_end();
+            
+            $count_non_investasi = $this->db->count_all_results();
+            
+            // Also count investasi pending data
+            $count_investasi = $this->_safe_count_my_pending_pengajuan_investasi($user_id);
+            
+            return $count_non_investasi + $count_investasi;
         } catch (Exception $e) {
             log_message('error', 'Error counting my pending pengajuan: ' . $e->getMessage());
             return 0;
         }
     }
-
-    private function _safe_count_my_approved_pengajuan($id_pegawai)
+    
+    private function _safe_count_my_pending_pengajuan_investasi($user_id)
     {
         try {
-            if (!$this->db->table_exists('pengajuan_pembelian_non_investasi') || empty($id_pegawai)) {
+            if (!$this->db->table_exists('pengajuan_pembelian_investasi') || empty($user_id)) {
                 return 0;
             }
 
-            $this->db->where('requisitioner', $id_pegawai); // GANTI dari id_pegawai
-            $this->db->where('status', 'approved');
-            return $this->db->count_all_results('pengajuan_pembelian_non_investasi');
+            $this->db->reset_query();
+            $this->db->from('pengajuan_pembelian_investasi');
+            $this->db->where_in('status', ['diproses', 'pending', 'direview']);
+            
+            // Get user name for fallback
+            $db2 = $this->load->database('', TRUE);
+            $user_query = $db2->get_where('user', ['user_id' => $user_id]);
+            $user_name = null;
+            if ($user_query->num_rows() > 0) {
+                $user_data = $user_query->row();
+                $user_name = isset($user_data->nama) ? $user_data->nama : (isset($user_data->name) ? $user_data->name : null);
+            }
+            $db2->close();
+            
+            // Apply filter: prioritize created_by, fallback to perusahaan
+            $this->db->group_start();
+            $this->db->where('created_by', $user_id);
+            
+            if (!empty($user_name)) {
+                $this->db->or_group_start();
+                $this->db->where('(created_by IS NULL OR created_by = "" OR created_by = "0")');
+                $this->db->where('perusahaan', $user_name);
+                $this->db->group_end();
+            }
+            
+            $this->db->group_end();
+            
+            return $this->db->count_all_results();
+        } catch (Exception $e) {
+            log_message('error', 'Error counting my pending investasi pengajuan: ' . $e->getMessage());
+            return 0;
+        }
+    }
+
+    private function _safe_count_my_approved_pengajuan($user_id)
+    {
+        try {
+            if (!$this->db->table_exists('pengajuan_pembelian_non_investasi') || empty($user_id)) {
+                return 0;
+            }
+
+            $this->db->reset_query();
+            $this->db->from('pengajuan_pembelian_non_investasi');
+            $this->db->where('type !=', 'investasi');
+            $this->db->where_in('status', ['disetujui', 'approved']);
+            
+            // Get user name for fallback
+            $db2 = $this->load->database('', TRUE);
+            $user_query = $db2->get_where('user', ['user_id' => $user_id]);
+            $user_name = null;
+            if ($user_query->num_rows() > 0) {
+                $user_data = $user_query->row();
+                $user_name = isset($user_data->nama) ? $user_data->nama : (isset($user_data->name) ? $user_data->name : null);
+            }
+            $db2->close();
+            
+            // Apply filter: prioritize created_by, fallback to pemohon
+            $this->db->group_start();
+            $this->db->where('created_by', $user_id);
+            
+            if (!empty($user_name)) {
+                $this->db->or_group_start();
+                $this->db->where('(created_by IS NULL OR created_by = "" OR created_by = "0")');
+                $this->db->where('pemohon', $user_name);
+                $this->db->group_end();
+            }
+            
+            $this->db->group_end();
+            
+            $count_non_investasi = $this->db->count_all_results();
+            
+            // Also count investasi approved data
+            $count_investasi = $this->_safe_count_my_approved_pengajuan_investasi($user_id);
+            
+            return $count_non_investasi + $count_investasi;
         } catch (Exception $e) {
             log_message('error', 'Error counting my approved pengajuan: ' . $e->getMessage());
             return 0;
         }
     }
-    private function _safe_get_my_recent_pengajuan($id_pegawai, $limit = 5)
+    
+    private function _safe_count_my_approved_pengajuan_investasi($user_id)
     {
         try {
-            if (!$this->db->table_exists('pengajuan_pembelian_non_investasi') || empty($id_pegawai)) {
+            if (!$this->db->table_exists('pengajuan_pembelian_investasi') || empty($user_id)) {
+                return 0;
+            }
+
+            $this->db->reset_query();
+            $this->db->from('pengajuan_pembelian_investasi');
+            $this->db->where_in('status', ['disetujui', 'approved']);
+            
+            // Get user name for fallback
+            $db2 = $this->load->database('', TRUE);
+            $user_query = $db2->get_where('user', ['user_id' => $user_id]);
+            $user_name = null;
+            if ($user_query->num_rows() > 0) {
+                $user_data = $user_query->row();
+                $user_name = isset($user_data->nama) ? $user_data->nama : (isset($user_data->name) ? $user_data->name : null);
+            }
+            $db2->close();
+            
+            // Apply filter: prioritize created_by, fallback to perusahaan
+            $this->db->group_start();
+            $this->db->where('created_by', $user_id);
+            
+            if (!empty($user_name)) {
+                $this->db->or_group_start();
+                $this->db->where('(created_by IS NULL OR created_by = "" OR created_by = "0")');
+                $this->db->where('perusahaan', $user_name);
+                $this->db->group_end();
+            }
+            
+            $this->db->group_end();
+            
+            return $this->db->count_all_results();
+        } catch (Exception $e) {
+            log_message('error', 'Error counting my approved investasi pengajuan: ' . $e->getMessage());
+            return 0;
+        }
+    }
+    private function _safe_get_my_recent_pengajuan($user_id, $limit = 5)
+    {
+        try {
+            if (!$this->db->table_exists('pengajuan_pembelian_non_investasi') || empty($user_id)) {
                 return array();
             }
 
-            $columns = $this->db->list_fields('pengajuan_pembelian_non_investasi');
-
-            $this->db->where('requisitioner', $id_pegawai); // GANTI dari id_pegawai
-
-            // Check untuk date columns - berbagai kemungkinan nama
-            if (in_array('created_at', $columns)) {
-                $this->db->order_by('created_at', 'DESC');
-            } elseif (in_array('document_date', $columns)) {
-                $this->db->order_by('document_date', 'DESC');
-            } elseif (in_array('tanggal_pengajuan', $columns)) {
-                $this->db->order_by('tanggal_pengajuan', 'DESC');
-            } elseif (in_array('date_created', $columns)) {
-                $this->db->order_by('date_created', 'DESC');
-            } else {
-                // Fallback order by ID jika tidak ada date column
-                if (in_array('id_pengajuan_pembelian_non_investasi', $columns)) {
-                    $this->db->order_by('id_pengajuan_pembelian_non_investasi', 'DESC');
-                }
+            $this->db->reset_query();
+            $this->db->from('pengajuan_pembelian_non_investasi');
+            $this->db->where('type !=', 'investasi');
+            
+            // Get user name for fallback
+            $db2 = $this->load->database('', TRUE);
+            $user_query = $db2->get_where('user', ['user_id' => $user_id]);
+            $user_name = null;
+            if ($user_query->num_rows() > 0) {
+                $user_data = $user_query->row();
+                $user_name = isset($user_data->nama) ? $user_data->nama : (isset($user_data->name) ? $user_data->name : null);
             }
-
+            $db2->close();
+            
+            // Apply filter: prioritize created_by, fallback to pemohon
+            $this->db->group_start();
+            $this->db->where('created_by', $user_id);
+            
+            if (!empty($user_name)) {
+                $this->db->or_group_start();
+                $this->db->where('(created_by IS NULL OR created_by = "" OR created_by = "0")');
+                $this->db->where('pemohon', $user_name);
+                $this->db->group_end();
+            }
+            
+            $this->db->group_end();
+            
+            $this->db->order_by('document_date', 'DESC');
             $this->db->limit($limit);
-            return $this->db->get('pengajuan_pembelian_non_investasi')->result_array();
+            
+            return $this->db->get()->result_array();
         } catch (Exception $e) {
             log_message('error', 'Error getting my recent pengajuan: ' . $e->getMessage());
             return array();
@@ -468,35 +688,45 @@ class Dashboard extends CI_Controller
     }
 
 
-    private function _safe_get_my_pending_approvals($id_pegawai, $limit = 5)
+    private function _safe_get_my_pending_approvals($user_id, $limit = 5)
     {
         try {
-            if (!$this->db->table_exists('pengajuan_pembelian_non_investasi') || empty($id_pegawai)) {
+            if (!$this->db->table_exists('pengajuan_pembelian_non_investasi') || empty($user_id)) {
                 return array();
             }
 
-            $columns = $this->db->list_fields('pengajuan_pembelian_non_investasi');
-
-            $this->db->where('requisitioner', $id_pegawai); // GANTI dari id_pegawai
-            $this->db->where('status', 'pending');
-
-            // Check untuk date columns
-            if (in_array('created_at', $columns)) {
-                $this->db->order_by('created_at', 'DESC');
-            } elseif (in_array('document_date', $columns)) {
-                $this->db->order_by('document_date', 'DESC');
-            } elseif (in_array('tanggal_pengajuan', $columns)) {
-                $this->db->order_by('tanggal_pengajuan', 'DESC');
-            } elseif (in_array('date_created', $columns)) {
-                $this->db->order_by('date_created', 'DESC');
-            } else {
-                if (in_array('id_pengajuan_pembelian_non_investasi', $columns)) {
-                    $this->db->order_by('id_pengajuan_pembelian_non_investasi', 'DESC');
-                }
+            $this->db->reset_query();
+            $this->db->from('pengajuan_pembelian_non_investasi');
+            $this->db->where('type !=', 'investasi');
+            $this->db->where_in('status', ['diproses', 'pending', 'direview']);
+            
+            // Get user name for fallback
+            $db2 = $this->load->database('', TRUE);
+            $user_query = $db2->get_where('user', ['user_id' => $user_id]);
+            $user_name = null;
+            if ($user_query->num_rows() > 0) {
+                $user_data = $user_query->row();
+                $user_name = isset($user_data->nama) ? $user_data->nama : (isset($user_data->name) ? $user_data->name : null);
             }
-
+            $db2->close();
+            
+            // Apply filter: prioritize created_by, fallback to pemohon
+            $this->db->group_start();
+            $this->db->where('created_by', $user_id);
+            
+            if (!empty($user_name)) {
+                $this->db->or_group_start();
+                $this->db->where('(created_by IS NULL OR created_by = "" OR created_by = "0")');
+                $this->db->where('pemohon', $user_name);
+                $this->db->group_end();
+            }
+            
+            $this->db->group_end();
+            
+            $this->db->order_by('document_date', 'DESC');
             $this->db->limit($limit);
-            return $this->db->get('pengajuan_pembelian_non_investasi')->result_array();
+            
+            return $this->db->get()->result_array();
         } catch (Exception $e) {
             log_message('error', 'Error getting my pending approvals: ' . $e->getMessage());
             return array();
