@@ -37,13 +37,19 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="perusahaan">Perusahaan</label>
-                                    <input type="text" name="perusahaan" id="perusahaan" class="form-control" placeholder="Masukkan Perusahaan" required>
+                                    <input type="text" name="perusahaan" id="perusahaan" class="form-control" value="PT Bakti Timah Medika Pangkalpinang" readonly style="background-color: #f8f9fa;">
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="unit_bisnis">Unit Bisnis</label>
-                                    <input type="text" name="unit_bisnis" id="unit_bisnis" class="form-control" placeholder="Masukkan Unit Bisnis" required>
+                                    <select name="unit_bisnis" id="unit_bisnis" class="form-control" required>
+                                        <option value="">-- Pilih Unit Bisnis --</option>
+                                        <option value="RS Bakti Timah Medika Pangkalpinang">RS Bakti Timah Medika Pangkalpinang</option>
+                                        <option value="RS Bakti Timah Sungailiat">RS Bakti Timah Sungailiat</option>
+                                        <option value="RS Bakti Timah Muntok">RS Bakti Timah Muntok</option>
+                                        <option value="RS Bakti Timah Karimun">RS Bakti Timah Karimun</option>
+                                    </select>
                                 </div>
                             </div>
 
@@ -75,44 +81,47 @@
                                 </div>
                             </div>
 
-                            <div class="col-md-4">
+                            <!-- Hidden fields - Pajak, Equity, Kurs -->
+                            <div class="col-md-4" style="display: none;">
                                 <div class="form-group">
                                     <label for="pajak">Pajak (%)</label>
-                                    <input type="number" name="pajak" id="pajak" class="form-control" placeholder="Masukkan Pajak" required>
+                                    <input type="number" name="pajak" id="pajak" class="form-control" placeholder="Masukkan Pajak">
                                 </div>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-4" style="display: none;">
                                 <div class="form-group">
                                     <label for="equity">Equity (Sumber Pendanaan) (%)</label>
-                                    <input type="number" name="equity" id="equity" class="form-control" placeholder="Masukkan Equity" required>
+                                    <input type="number" name="equity" id="equity" class="form-control" placeholder="Masukkan Equity">
                                 </div>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-4" style="display: none;">
                                 <div class="form-group">
                                     <label for="kurs">Kurs Nilai Tukar (Rp)</label>
-                                    <input type="number" name="kurs" id="kurs" class="form-control" placeholder="Masukkan Kurs Nilai Tukar" required>
+                                    <input type="number" name="kurs" id="kurs" class="form-control" placeholder="Masukkan Kurs Nilai Tukar">
                                 </div>
                             </div>
 
 
-                            <div class="col-md-6">
+                            <!-- Hidden fields - Interest Rate, Usia Ekonomis -->
+                            <div class="col-md-6" style="display: none;">
                                 <div class="form-group">
                                     <label for="interest_rate">Interest Rate (Tingkat Bunga %)</label>
-                                    <input type="number" step="0.01" name="interest_rate" id="interest_rate" class="form-control" placeholder="Masukkan Interest Rate" required>
+                                    <input type="number" step="0.01" name="interest_rate" id="interest_rate" class="form-control" placeholder="Masukkan Interest Rate">
                                 </div>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-6" style="display: none;">
                                 <div class="form-group">
                                     <label for="usia_ekonomis">Usia Ekonomis Investasi (Tahun)</label>
-                                    <input type="number" name="usia_ekonomis" id="usia_ekonomis" class="form-control" placeholder="Masukkan Usia Ekonomis" required>
+                                    <input type="number" name="usia_ekonomis" id="usia_ekonomis" class="form-control" placeholder="Masukkan Usia Ekonomis">
                                 </div>
                             </div>
 
 
-                            <div class="col-md-6">
+                            <!-- Hidden field - Company Tax -->
+                            <div class="col-md-6" style="display: none;">
                                 <div class="form-group">
                                     <label for="company_tax">Company Tax (%)</label>
-                                    <input type="number" name="company_tax" id="company_tax" class="form-control" placeholder="Masukkan Company Tax" required>
+                                    <input type="number" name="company_tax" id="company_tax" class="form-control" placeholder="Masukkan Company Tax">
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -145,38 +154,41 @@
                             </div>
 
 
-                            <div class="col-md-6">
+                            <!-- Hidden fields - Waktu Pengerjaan, Bagian -->
+                            <div class="col-md-6" style="display: none;">
                                 <div class="form-group">
                                     <label for="waktu_pengerjaan">Waktu Pengerjaan</label>
-                                    <input type="text" name="waktu_pengerjaan" id="waktu_pengerjaan" class="form-control" placeholder="Masukkan Waktu Pengerjaan" required>
+                                    <input type="text" name="waktu_pengerjaan" id="waktu_pengerjaan" class="form-control" placeholder="Masukkan Waktu Pengerjaan">
                                 </div>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-6" style="display: none;">
                                 <div class="form-group">
                                     <label for="bagian">Bagian</label>
-                                    <input type="text" name="bagian" id="bagian" class="form-control" placeholder="Masukkan Bagian" required>
+                                    <input type="text" name="bagian" id="bagian" class="form-control" placeholder="Masukkan Bagian">
                                 </div>
                             </div>
 
 
-                            <div class="col-md-6">
+                            <!-- Hidden fields - Unit Layanan, Mata Anggaran -->
+                            <div class="col-md-6" style="display: none;">
                                 <div class="form-group">
                                     <label for="unit_layanan">Unit Layanan</label>
-                                    <input type="text" name="unit_layanan" id="unit_layanan" class="form-control" placeholder="Masukkan Unit Layanan" required>
+                                    <input type="text" name="unit_layanan" id="unit_layanan" class="form-control" placeholder="Masukkan Unit Layanan">
                                 </div>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-6" style="display: none;">
                                 <div class="form-group">
                                     <label for="mata_anggaran">Mata Anggaran</label>
-                                    <input type="text" name="mata_anggaran" id="mata_anggaran" class="form-control" placeholder="Masukkan Mata Anggaran" required>
+                                    <input type="text" name="mata_anggaran" id="mata_anggaran" class="form-control" placeholder="Masukkan Mata Anggaran">
                                 </div>
                             </div>
 
 
-                            <div class="col-md-6">
+                            <!-- Hidden field - Tahun Anggaran -->
+                            <div class="col-md-6" style="display: none;">
                                 <div class="form-group">
                                     <label for="tahun_anggaran">Tahun Anggaran</label>
-                                    <input type="number" name="tahun_anggaran" id="tahun_anggaran" class="form-control" placeholder="Masukkan Tahun Anggaran" required>
+                                    <input type="number" name="tahun_anggaran" id="tahun_anggaran" class="form-control" placeholder="Masukkan Tahun Anggaran">
                                 </div>
                             </div>
 
