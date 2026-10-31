@@ -1,6 +1,9 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
-
+ 
+    // "Setiap kali Controller Auth ini diakses, method __construct akan
+    // dijalankan pertama kali. Tugasnya adalah memuat library form_validation
+    // yang akan kita gunakan untuk memeriksa input dari form login."
 class Auth extends CI_Controller 
 {
     public function __construct()
@@ -8,30 +11,41 @@ class Auth extends CI_Controller
         parent::__construct();
         $this->load->library('form_validation');
     }
-
+// "Method 'index' adalah yang pertama kali dijalankan saat pengguna mengakses
+    // halaman login. Logikanya adalah, jika pengguna SUDAH login (memiliki session),
+    // ia akan langsung diarahkan ke dashboard. Jika BELUM, maka akan ditampilkan
+    // halaman login."
     public function index()
     {
         if ($this->session->userdata('email')) {
             redirect('dashboard');
         }
-
+// "Di sini kita menetapkan aturan validasi untuk form:
+        // 'email' harus diisi, formatnya harus email yang valid, dan tidak ada spasi.
+        // 'password' juga harus diisi."
         $this->form_validation->set_rules('email', 'Email', 'trim|required|valid_email');
         $this->form_validation->set_rules('password', 'Password', 'trim|required');
-
+// "Selanjutnya, kita jalankan validasi."
         if ($this->form_validation->run() == false) {
+             // "Jika validasi gagal, yang artinya pengguna baru membuka halaman
+            // atau mengosongkan form, maka kita tampilkan halaman login (view)."
             $data['title'] = 'Login Admin Page';
             $this->load->view('admin/auth/login',$data);
         } else {
-            // validasinya success
+            // "Jika form sudah diisi dan validasi dasar berhasil, kita panggil
+            // method '_login' untuk memulai proses verifikasi."
             $this->_login();
         }
     }
-
+  // "Method '_login' inilah yang menjadi jantung dari proses autentikasi.
+    // Ini adalah method private, artinya hanya bisa dipanggil dari dalam controller ini
     private function _login()
     {
+        // " mengambil data email dan password dari form."
         $email      = $this->input->post('email');
         $password   = $this->input->post('password');
-
+// ", Controller melakukan query langsung ke database untuk
+        // mencari data pengguna berdasarkan email."
         $user = $this->db->get_where('user', ['email' => $email])->row_array();
 
         // jika usernya ada
@@ -49,9 +63,10 @@ class Auth extends CI_Controller
                     // bcrypt hash - untuk new users
                     $password_valid = password_verify($password, $user['password']);
                 }
-                
+                //jika password valid
                 if ($password_valid) {
-                    // BASIC SESSION DATA - YANG PASTI ADA UNTUK SEMUA USER
+                   // "Jika password cocok, kita siapkan data untuk dimasukkan ke dalam SESSION."
+                    // "Ini adalah data dasar yang dimiliki semua pengguna."
                     $data = [
                         'user_id'         => $user['user_id'],
                         'email'           => $user['email'],
